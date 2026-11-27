@@ -860,6 +860,21 @@ the compiler to complain:
         return s.joinIntoString ("\n");
     }
 
+    inline juce::String buildNoChangeFallbackMessage()
+    {
+        juce::StringArray s;
+        s.add ("Your reply contained no code: no \"edits\", no \"assembly\" and no \"html\".");
+        s.add ("");
+        s.add (vstai::u8 ("If my message was only a QUESTION, or needs no change, that is fine: reply with an"));
+        s.add ("\"explanation\" that starts with \"No code change:\" and do not claim you changed anything.");
+        s.add ("");
+        s.add (vstai::u8 ("If it asked for a change (a redesign, matching a reference image, new or better"));
+        s.add (vstai::u8 ("presets, a feature), make it NOW: return the COMPLETE updated \"html\" and/or"));
+        s.add ("\"assembly\" (no \"edits\" array) and keep the parameter indices stable. Never say you");
+        s.add ("changed something unless the code for it is in this reply.");
+        return s.joinIntoString ("\n");
+    }
+
     // =====================================================================
     //  "Bring your own chatbot" — the free, no-API-key, no-token path.
     //  The user copies a prompt into Claude (claude.ai), then

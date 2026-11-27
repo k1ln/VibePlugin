@@ -130,6 +130,10 @@ void LockedEditor::resized()
         nextButton.setBounds (bar.removeFromRight (30));
         nameButton.setBounds (bar.reduced (4, 0));
     }
+    // The web view is a native view and always paints over JUCE's resize corner, so leave a strip
+    // under it where the corner shows. Hosts that give the window no frame of its own (Logic's
+    // Audio Unit windows) can then still be resized.
+    bounds.removeFromBottom (kResizeStripHeight);
     if (web != nullptr) web->setBounds (bounds);
 }
 

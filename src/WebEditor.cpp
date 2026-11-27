@@ -1131,7 +1131,8 @@ void WebEditor::trackDialog (juce::Component* c)
 
 void WebEditor::resized()
 {
-    if (web != nullptr) web->setBounds (getLocalBounds());
+    // Strip under the web view for JUCE's resize corner (a native view hides it); see LockedEditor.
+    if (web != nullptr) web->setBounds (getLocalBounds().withTrimmedBottom (kResizeStripHeight));
 }
 
 void WebEditor::timerCallback()

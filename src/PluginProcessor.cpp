@@ -652,21 +652,45 @@ void VstaiAudioProcessor::requestBuild (const juce::String& prompt, BuildProgres
             // this happens in practice. (resolveEdits has already written the
             // patched sources in when it applied an edits array, so a real patch
             // still looks like a change here.)
-            if (auto* ao = artifact.getDynamicObject())
+            auto replyHasChange = [] (const juce::var& a)
             {
-                auto* eds = ao->getProperty ("edits").getArray();
-                const bool gotEdits = (eds != nullptr && ! eds->isEmpty());
-                const bool gotFiles = ao->getProperty ("assembly").toString().isNotEmpty()
-                                   || ao->getProperty ("html").toString().isNotEmpty();
+                if (auto* ao = a.getDynamicObject())
+                {
+                    auto* eds = ao->getProperty ("edits").getArray();
+                    return (eds != nullptr && ! eds->isEmpty())
+                        || ao->getProperty ("assembly").toString().isNotEmpty()
+                        || ao->getProperty ("html").toString().isNotEmpty();
+                }
+                return true;
+            };
 
-                if (! gotEdits && ! gotFiles)
+            if (! replyHasChange (artifact))
+            {
+                // Typical for "make it look like this image": the prompt says "patch only", the
+                // change rewrites the whole GUI, and the model answers with just an explanation.
+                // Ask once for the complete files before giving up.
+                const auto said = artifact.getProperty ("explanation", {}).toString();
+                VSTAI_LOG ("no-op reply: neither edits nor assembly/html present - it said: \"" + said.trim()
+                           + "\" - requesting full files");
+                reportProgress ("Retrying with full files...");
+                streamThinking ("\n[build] the model returned no code change - requesting full files...\n");
+                addMsg ("assistant", juce::JSON::toString (artifact, true));
+                addMsg ("user", vstai::buildNoChangeFallbackMessage());
+                if (! llm.callMessages (messages, artifact, error)) return false;
+                if (! vstai::resolveEdits (fullAsm, fullHtml, artifact, error)) return false;
+
+                if (! replyHasChange (artifact))
                 {
                     const auto why = artifact.getProperty ("explanation", {}).toString();
-                    error = "the AI replied without any code change"
+                    // A reply that only answers ("No code change: ...") is shown as is; anything else
+                    // claims work that is not in the reply, so say nothing was changed.
+                    const bool answeredOnly = why.trim().startsWithIgnoreCase ("no code change");
+                    error = juce::String (answeredOnly ? "the AI replied without any code change"
+                                                       : "the AI described a change but sent no code, so nothing was changed")
                             + (why.isEmpty() ? juce::String()
                                              : juce::String (vstai::u8 (" — it said: \"")) + why.trim() + "\"")
                             + ". Try rephrasing, or ask for the complete files.";
-                    VSTAI_LOG ("no-op reply: neither edits nor assembly/html present");
+                    VSTAI_LOG ("no-op reply again after retry: " + why.trim());
                     streamThinking ("\n[build] the model returned no code change - stopping.\n");
                     return false;
                 }

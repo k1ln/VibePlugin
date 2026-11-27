@@ -55,6 +55,7 @@ private:
     // into the GUI). The buttons just post a message into the page; the name follows
     // whatever the browser (or a prev/next press) last loaded.
     static constexpr int kPresetBarHeight = 28;
+    static constexpr int kResizeStripHeight = 14;
     juce::TextButton prevButton, nameButton, nextButton, saveButton;
     juce::String shownPresetName;
     int nameTick = 0;

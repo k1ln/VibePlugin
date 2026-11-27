@@ -31,8 +31,11 @@ public:
     ~WebEditor() override;
 
     void resized() override;
+    void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff0e1319)); }
 
 private:
+    static constexpr int kResizeStripHeight = 14;
+
     // Resource provider: shell.html, ui assets, Monaco, and the /preview document.
     std::optional<juce::WebBrowserComponent::Resource> provideResource (const juce::String& url);
 
