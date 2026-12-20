@@ -62,6 +62,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Git Bash on the GitHub Windows runners no longer ships `unzip` (2026-12); later steps
+      # call `unzip -q <zip> -d <dir>`, so provide that much of it via 7-Zip (or Windows' bsdtar).
+      - name: unzip shim (Windows)
+        if: matrix.os == 'windows'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/shim"
+          cat > "$RUNNER_TEMP/shim/unzip" <<'SHIM'
+          #!/usr/bin/env bash
+          zip=""; dir="."
+          while [ $# -gt 0 ]; do case "$1" in -q|-o) ;; -d) dir="$2"; shift ;; *) zip="$1" ;; esac; shift; done
+          mkdir -p "$dir"
+          if command -v 7z >/dev/null 2>&1; then 7z x -y "-o$dir" "$zip" >/dev/null
+          else /c/Windows/System32/tar.exe -xf "$zip" -C "$dir"; fi
+          SHIM
+          chmod +x "$RUNNER_TEMP/shim/unzip"
+          echo "$RUNNER_TEMP/shim" >> "$GITHUB_PATH"
+
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
