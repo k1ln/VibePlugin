@@ -78,7 +78,14 @@ echo "    $URL"
 curl -fSL "$URL" -o "$TMP/node.${EXT}"
 
 if [ "$PLAT" = "win" ]; then
-  ( cd "$TMP" && unzip -q "node.${EXT}" )
+  # Git Bash on the GitHub Windows runners no longer ships `unzip` (2026-12): fall back to 7z, then PowerShell.
+  if command -v unzip >/dev/null 2>&1; then
+    ( cd "$TMP" && unzip -q "node.${EXT}" )
+  elif command -v 7z >/dev/null 2>&1; then
+    ( cd "$TMP" && 7z x -y "node.${EXT}" >/dev/null )
+  else
+    powershell -NoProfile -Command "Expand-Archive -Force -Path '$(cygpath -w "$TMP/node.${EXT}")' -DestinationPath '$(cygpath -w "$TMP")'"
+  fi
   cp "$TMP/${DL}/node.exe" vstai-node.exe
   echo "built ./vstai-node.exe + ./asc-bundle.mjs"
 else
