@@ -11,7 +11,7 @@ for (const name of ["getState","setModel","setGenerationSource","setApplyDesignS
                     "buildManualPrompt","buildManualUpdatePrompt","applyManualReply","applyManualParts","manualFixPrompt","newDoc","compile","fixWithAI",
                     "save","load","galleryIndex","galleryLoad","applyPreset","publish","exportPlugin","exportWebClap","getStandardUi","saveStandardUi","resetStandardUi",
                     "getSettings","saveSettings","getDesigns","setDesign","removeDesign","exportDesign","importDesign",
-                    "getUiLibs","setUiLib","showUiLibExample",
+                    "getUiLibs","setUiLib","showUiLibExample","getDspLanguage","setDspLanguage",
                     "getDiagnostics","clearDiagnostics","getPreviewHtml",
                     "openAccount","getAccount","openKeys","getHistory","restoreRevision","ready"])
   N[name] = getNativeFunction(name);
@@ -321,12 +321,35 @@ async function loadMonaco(){
       }
     } catch (e) { console.warn("monaco: disabling language workers failed:", e); }
 
+    // Faust has no built-in Monaco language: a small Monarch grammar (main-thread, no worker).
+    monaco.languages.register({ id: "faust" });
+    monaco.languages.setMonarchTokensProvider("faust", {
+      keywords: ["process","import","declare","with","letrec","environment","component","library","case","par","seq","sum","prod","effect","int","float"],
+      builtins: ["button","checkbox","hslider","vslider","nentry","hbargraph","vbargraph","hgroup","vgroup","tgroup","attach","enable","control","select2","select3","rdtable","rwtable","waveform","soundfile","min","max","abs","sin","cos","tan","exp","log","pow","sqrt","floor","ceil","fmod"],
+      tokenizer: {
+        root: [
+          [/\/\/.*$/, "comment"], [/\/\*/, "comment", "@comment"],
+          [/"[^"]*"/, "string"],
+          [/\b\d+(\.\d+)?([eE][+-]?\d+)?\b/, "number"],
+          [/\b(?:[a-z]{2})\.[A-Za-z_][\w]*/, "type.identifier"],
+          [/[A-Za-z_][\w]*/, { cases: { "@keywords": "keyword", "@builtins": "predefined", "@default": "identifier" } }],
+          [/(<:|:>|~|:|,|;|@|')/, "operator"],
+        ],
+        comment: [[/[^/*]+/, "comment"], [/\*\//, "comment", "@pop"], [/[/*]/, "comment"]],
+      },
+    });
+    monaco.languages.setLanguageConfiguration("faust", {
+      comments: { lineComment: "//", blockComment: ["/*", "*/"] },
+      brackets: [["(", ")"], ["{", "}"], ["[", "]"]],
+      autoClosingPairs: [{ open: "(", close: ")" }, { open: "{", close: "}" }, { open: "[", close: "]" }, { open: '"', close: '"' }],
+    });
+
     const mk = (host, lang) => monaco.editor.create($(host), {
       value: "", language: lang, theme: "vstai", automaticLayout: true,
       minimap: { enabled: false }, fontSize: 13, scrollBeyondLastLine: false,
       fontFamily: "ui-monospace, Menlo, monospace"
     });
-    editors.dsp  = mk("dspEditor", "typescript");
+    editors.dsp  = mk("dspEditor", state && state.language === "faust" ? "faust" : "typescript");
     editors.html = mk("htmlEditor", "html");
     editors.std  = mk("stdEditor", "html");
     const save = () => doCompile();
@@ -347,6 +370,21 @@ async function loadMonaco(){
 const edGet = (k) => editors[k] ? editors[k].getValue() : "";
 const edSet = (k, v) => { if (editors[k]) editors[k].setValue(v || ""); };
 
+/* ---------- DSP language (AssemblyScript / Faust) ---------------------- */
+// The DSP tab, the editor's syntax highlighting and the chatbot paste labels follow the
+// language of the plugin being edited (state.language) - not the Settings default, which
+// only decides it for the next NEW plugin.
+function setDspLanguageUi(lang, name){
+  const faust = lang === "faust";
+  $("dspTab").textContent = "DSP (" + (name || (faust ? "Faust" : "AssemblyScript")) + ")";
+  const tag = $("asmPasteTag"); if (tag) tag.textContent = faust ? "Faust · .dsp" : "AssemblyScript · index.ts";
+  const ta = $("asmPaste");     if (ta) ta.placeholder  = faust ? "// paste the ```faust block here" : "// paste the ```assemblyscript block here";
+  const rp = $("replyPaste");
+  if (rp) rp.placeholder = "paste the chatbot's entire reply here — the ```" + (faust ? "faust" : "assemblyscript") + ", ```html and ```json blocks are detected automatically";
+  if (monaco && editors.dsp && editors.dsp.getModel && editors.dsp.getModel())
+    monaco.editor.setModelLanguage(editors.dsp.getModel(), faust ? "faust" : "typescript");
+}
+
 /* ---------- seed UI from state -------------------------------------- */
 function reseed(s){
   $("kindSub").textContent = s.isInstrument ? "instrument generator" : "audio-effect generator";
@@ -355,6 +393,7 @@ function reseed(s){
   pn.textContent = nm;
   pn.hidden = !nm;
   edSet("dsp", s.assembly);
+  setDspLanguageUi(s.language || "assemblyscript", s.languageName || "AssemblyScript");
   edSet("html", s.html);
   $("styleChk").checked = !!s.applyDesignStyle;
   $("guiBanner").hidden = !(s.hasPlugin && s.guiFollowsHost === false);
@@ -737,6 +776,7 @@ async function renderSettings(){
     $("srcAnthropic").checked = src === "anthropic";
   }
   await renderDesigns();
+  await renderDspLanguage();
   await renderUiLibs();
   await renderDiagnostics();
 }
@@ -853,6 +893,33 @@ async function renderDesigns(){
     });
     grid.append(card);
   }
+}
+/* ---------- DSP language picker (Settings) ------------------------------ */
+async function renderDspLanguage(){
+  const res = await N.getDspLanguage();
+  const grid = $("dspLangGrid");
+  if (!grid || !res) return;
+  grid.innerHTML = "";
+  for (const l of (res.rows || [])){
+    const card = document.createElement("div");
+    card.className = "design-card" + (l.selected ? " on" : "");
+    card.setAttribute("role", "button"); card.tabIndex = 0;
+    const name = document.createElement("div"); name.className = "dc-name"; name.textContent = l.name;
+    const blurb = document.createElement("div"); blurb.className = "dc-blurb"; blurb.textContent = l.blurb || "";
+    card.append(name, blurb);
+    const pick = async () => {
+      const r = await N.setDspLanguage(l.id);
+      $("dspLangStatus").textContent = r ? r.message : "";
+      state = await N.getState(); reseed(state);
+      await renderDspLanguage();
+    };
+    card.addEventListener("click", pick);
+    card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); pick(); } });
+    grid.append(card);
+  }
+  if (res.currentPluginLanguage)
+    $("dspLangStatus").textContent = $("dspLangStatus").textContent
+      || ("The open plugin is written in " + res.currentPluginLanguage + " and stays that way.");
 }
 /* ---------- UI library (webaudio-controls / jQuery Knob / NexusUI) ----- */
 async function renderUiLibs(){
@@ -1007,7 +1074,7 @@ function splitFenced(text){
     }
     return "";
   };
-  out.asm  = pick(["assemblyscript","typescript","ts","javascript","js","as"]);
+  out.asm  = pick(["assemblyscript","faust","dsp","typescript","ts","javascript","js","as"]);
   out.html = pick(["html","htm","xml"]);
   out.json = pick(["json","json5"]);
   // Positional fallback for untagged blocks — never reuse one already claimed by
@@ -1025,7 +1092,7 @@ function splitFenced(text){
 on("splitPasteBtn","click", () => {
   // Operate on whatever's in the AssemblyScript box (paste the whole reply there).
   const src = $("asmPaste").value;
-  if (!/```/.test(src)){ $("chatStatus").textContent = "Paste the full reply into the AssemblyScript box first, then click again."; return; }
+  if (!/```/.test(src)){ $("chatStatus").textContent = "Paste the full reply into the DSP box first, then click again."; return; }
   const p = splitFenced(src);
   if (p.asm)  $("asmPaste").value  = p.asm;
   if (p.html) $("htmlPaste").value = p.html;
@@ -1073,7 +1140,7 @@ on("applyReplyBtn","click", async () => {
   let json = $("jsonPaste").value.trim();
   // Be forgiving: if someone dropped the whole fenced reply into the asm box, split it.
   if (/```/.test(asm)){ const p = splitFenced(asm); asm = p.asm || asm; html = html || p.html; json = json || p.json; }
-  if (!asm){ $("chatStatus").textContent = "Paste the AssemblyScript block first."; return; }
+  if (!asm){ $("chatStatus").textContent = "Paste the DSP code block first."; return; }
   lastBuiltAsm = asm;
   $("chatStatus").textContent = "Compiling pasted code…";
   const r = await N.applyManualParts(asm, html, json, prompt);

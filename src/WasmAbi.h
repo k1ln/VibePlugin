@@ -74,6 +74,19 @@
 //  ~30 times a second via window.vstai.onDisplay(cb) as an array of 16 numbers.
 //  Purely for drawing — they never reach the DSP or the DAW.
 //
+//  OPTIONAL SIDECHAIN INPUT (ducking, gating, keyed effects, stem-aware mastering tools):
+//    getSidechainPtr(): usize   // address of the sidechain input buffer
+//  The effect exposes one optional STEREO sidechain input bus ("Sidechain") to the DAW
+//  (VST3 aux input / AU sidechain). The buffer has the SAME planar layout and stride
+//  as the main input:   channel c, frame f  ->  base + (c * maxFrames + f) * 4 bytes
+//  and is refilled before every process() call with exactly the frames being processed.
+//  When the DAW has not routed anything to the sidechain (or the bus is disabled) the
+//  host writes SILENCE every block, so a module never reads stale data. A mono source
+//  arrives on both channels. A module that omits the export is unaffected: it sees only
+//  the main input exactly as before. Instruments have no sidechain input.
+//  Use it for the signal that KEYS the effect; the main input remains the signal that is
+//  processed and output.
+//
 //  HOST TEMPO: params[kHostTempoParamIndex] (63, the last slot) is written by the
 //  host every block with the DAW's current tempo in BPM (0 if the host reports
 //  none, e.g. a bare monitoring plug-in with no transport). This is a direct
@@ -123,5 +136,6 @@ namespace vstai
         static constexpr const char* controlChange     = "controlChange";     // optional (CC/bend/pressure)
         static constexpr const char* transport         = "transport";         // optional (DAW play state)
         static constexpr const char* getDisplayPtr     = "getDisplayPtr";     // optional (engine → GUI)
+        static constexpr const char* getSidechainPtr   = "getSidechainPtr";   // optional (sidechain input)
     }
 }

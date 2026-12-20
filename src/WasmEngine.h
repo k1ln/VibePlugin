@@ -51,10 +51,14 @@ public:
     // `offset`: the block is split there and process() runs slice by slice, so
     // timing is sample-accurate. Events at the same frame: controllers first.
     // `transport` (null = host reports no position) is passed once, up front.
+    // `sidechain` (null = nothing routed) is the DAW's sidechain input for this block, same
+    // length as `buffer`: 1 or 2 channels. Modules exporting getSidechainPtr() get it in their
+    // sidechain buffer, or silence when it is null, so they never read stale audio.
     void process (juce::AudioBuffer<float>& buffer,
                   const std::vector<NoteEvent>* notes = nullptr,
                   const std::vector<ControlEvent>* controls = nullptr,
-                  const TransportInfo* transport = nullptr);
+                  const TransportInfo* transport = nullptr,
+                  const juce::AudioBuffer<float>* sidechain = nullptr);
 
     void setParam (int index, float value);
     float getParam (int index) const;
@@ -74,6 +78,7 @@ public:
     bool isInstrument() const { return haveNoteOn; }
     bool wantsControllers() const { return haveControl; }
     bool wantsTransport()   const { return haveTransport; }
+    bool wantsSidechain()   const { return haveSidechain; }
 
     // Engine → GUI display values (see WasmAbi.h). Snapshotted after every host
     // block on the audio thread; safe to read from any thread.
@@ -96,7 +101,8 @@ private:
     void callTransport (const TransportInfo& t);
     // Run process() on frames [start, start+len) of `buffer`, via the module's
     // buffers (which always begin at element 0).
-    bool processSlice (juce::AudioBuffer<float>& buffer, int start, int len, int numChannels);
+    bool processSlice (juce::AudioBuffer<float>& buffer, int start, int len, int numChannels,
+                       const juce::AudioBuffer<float>* sidechain);
 
     wasm_engine_t*       engine   = nullptr;
     wasmtime_store_t*    store    = nullptr;
@@ -115,6 +121,8 @@ private:
     std::array<std::atomic<float>, vstai::kDisplaySlots> display {};
     bool                 haveSampleBuffer = false;
     int32_t              inPtr = 0, outPtr = 0, paramsPtr = 0;
+    int32_t              scPtr = 0;
+    bool                 haveSidechain = false;
     int32_t              samplePtr = 0, sampleCap = 0;
 
     double sampleRate   = 44100.0;

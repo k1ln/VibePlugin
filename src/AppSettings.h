@@ -19,6 +19,7 @@
 #include "StandardUi.h"
 #include "Designs.h"
 #include "UiLibs.h"
+#include "DspLanguage.h"
 
 namespace vstai::appsettings
 {
@@ -229,6 +230,20 @@ namespace vstai::appsettings
     inline void setSelectedUiLibId (const juce::String& id)
     {
         file().setValue ("uiLibId", vstai::uilibs::find (id) != nullptr ? id : juce::String());
+        file().saveIfNeeded();
+    }
+
+    // ===== DSP language ====================================================
+    //  What the model writes a NEW plugin's DSP in: AssemblyScript (default) or
+    //  Faust (see DspLanguage.h). An existing plugin keeps its own language - this
+    //  only decides the language of a plugin that does not exist yet.
+    inline juce::String dspLanguage()
+    {
+        return vstai::dsplang::normalise (file().getValue ("dspLanguage"));
+    }
+    inline void setDspLanguage (const juce::String& id)
+    {
+        file().setValue ("dspLanguage", vstai::dsplang::normalise (id));
         file().saveIfNeeded();
     }
 

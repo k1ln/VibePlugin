@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VibePlugin VERSION 0.5.7 LANGUAGES C CXX)
+project(VibePlugin VERSION 0.5.8 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -71,7 +71,8 @@ set(VSTAI_SOURCES
     src/WasmEngine.cpp
     src/VstaiDocument.cpp
     src/LlmClient.cpp
-    src/AssemblyScriptCompiler.cpp)
+    src/AssemblyScriptCompiler.cpp
+    src/FaustCompiler.cpp)
 
 # macOS: NSEvent keyUp monitor — re-injects keyups the host swallows (FL Studio)
 # so GUI keyboard notes release (see src/MacKeyUpMonitor.h).
@@ -276,6 +277,19 @@ if(VSTAI_BUILD_TESTS)
     target_link_libraries(vstai_tests PRIVATE
         ${WASMTIME_LIB}
         juce::juce_audio_basics
+        juce::juce_core
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_warning_flags)
+    # Loads the built VST3 like a DAW and pushes real 4-channel blocks through its sidechain bus
+    # (tests/sidechain_host_test.cpp). Needs the VST3 built first: scripts/test-sidechain.sh.
+    juce_add_console_app(vstai_sidechain_host_test PRODUCT_NAME "vstai_sidechain_host_test")
+    target_sources(vstai_sidechain_host_test PRIVATE tests/sidechain_host_test.cpp)
+    target_compile_definitions(vstai_sidechain_host_test PRIVATE
+        JUCE_STANDALONE_APPLICATION=1 JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+    target_link_libraries(vstai_sidechain_host_test PRIVATE
+        juce::juce_audio_processors
+        juce::juce_audio_basics
+        juce::juce_events
         juce::juce_core
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)

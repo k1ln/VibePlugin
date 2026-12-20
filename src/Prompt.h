@@ -12,6 +12,8 @@
 #include <vector>
 #include "Utf8.h"
 #include "UiLibs.h"
+#include "DspLanguage.h"
+#include "FaustPrompt.h"
 
 namespace vstai
 {
@@ -59,6 +61,22 @@ INSTRUMENT/synth modules ALSO export:
   export function noteOn(noteId: i32, freq: f32, velocity: f32): void
   export function noteOff(noteId: i32): void
 The host converts MIDI note numbers to frequency (Hz) and calls these.
+
+OPTIONAL SIDECHAIN INPUT (EFFECTS ONLY) - for ducking, gating, keyed or stem-aware effects.
+If the effect needs a SECOND audio signal (a kick that should duck a bass, a vocal that keys a
+de-esser, a stem that controls a rider) export:
+  export function getSidechainPtr(): usize   // address of the sidechain input buffer
+The host then offers the DAW a stereo "Sidechain" input. The buffer has the SAME planar layout
+as the main input (sample(channel c, frame f) at element c * MAX_FRAMES + f) and is refilled
+before every process() call with the frames being processed. When nothing is routed to it the
+host writes SILENCE (never stale audio), so a sidechain-aware effect must keep working - and
+pass the main input through unchanged - while the sidechain is silent. A mono source arrives on
+both channels. The main input is still the signal you process and output; the sidechain only
+tells you what to do. Declare it as another static buffer:
+  const scBuf = new StaticArray<f32>(MAX_FRAMES * MAX_CHANNELS);
+  export function getSidechainPtr(): usize { return changetype<usize>(scBuf); }
+Only add this export when the request actually needs a second signal. Mention in the
+explanation that the user has to route a track to the plugin's sidechain input in the DAW.
 
 HOST TEMPO: params[63] (the last slot) is written directly by the host every
 block with the DAW's current tempo in BPM (0 if the host reports none — treat
@@ -472,6 +490,39 @@ plus `params` ([{name,index,min,max,default}]) when they change and `explanation
       "required": ["explanation"]
     })JSON";
 
+    // The system prompt for a plugin's DSP language. AssemblyScript is kSystemPrompt as
+    // always. Faust gets its own DSP section (kFaustDspSpec) followed by the SAME
+    // language-neutral half as above - the GUI contract, the design guidance and the
+    // edit-patch rules - taken from kSystemPrompt so the two never drift apart.
+    inline juce::String systemPromptFor (const juce::String& language)
+    {
+        if (! vstai::dsplang::isFaust (language))
+            return vstai::u8 (kSystemPrompt);
+
+        static const juce::String faust = []
+        {
+            const juce::String full = vstai::u8 (kSystemPrompt);
+            const int at = full.indexOf ("- One HTML doc. Inline all CSS/JS.");
+            jassert (at >= 0);   // the GUI half of kSystemPrompt moved: update this marker
+            const juce::String gui = at >= 0 ? full.substring (at) : juce::String();
+            return vstai::u8 (kFaustDspSpec)
+                 + "============================================================\n"
+                 + gui.replace ("AssemblyScript", "Faust");
+        }();
+        return faust;
+    }
+
+    // Rewrites AssemblyScript wording in a language-neutral message for Faust.
+    inline juce::String forLanguage (juce::String text, const juce::String& language)
+    {
+        if (! vstai::dsplang::isFaust (language)) return text;
+        return text.replace ("AssemblyScript (assembly/index.ts)", "Faust program (the `assembly` field, a .dsp file)")
+                   .replace ("assembly/index.ts", "the Faust program")
+                   .replace ("AssemblyScript", "Faust")
+                   .replace ("assemblyscript", "faust")
+                   .replace ("index.ts", "DSP .dsp file");
+    }
+
     // ---------------------------------------------------------------------
     //  The user message splits into two halves for prompt-caching reasons.
     //
@@ -579,8 +630,10 @@ the compiler to complain:
     inline juce::String buildUserPreamble (bool isSynth,
                                            const juce::String& standardUi = {},
                                            const juce::String& designName = {},
-                                           const juce::String& designPrinciples = {})
+                                           const juce::String& designPrinciples = {},
+                                           const juce::String& language = {})
     {
+        const bool faust = vstai::dsplang::isFaust (language);
         juce::StringArray s;
         s.add (isSynth
             ? juce::String ("TARGET: INSTRUMENT / SYNTH. Ignore the input buffer; synthesize "
@@ -602,8 +655,20 @@ the compiler to complain:
                             "forwarded to it, which plays the note a second time in the host.")
             : juce::String ("TARGET: AUDIO EFFECT. Read the input buffer and write the processed "
                             "output buffer."));
+        if (faust)
+        {
+            // The TARGET sentence above talks about AssemblyScript buffers and exports; for
+            // Faust the same facts are stated in kFaustRules / the system prompt.
+            auto& t = s.getReference (0);
+            t = t.replace ("Ignore the input buffer; synthesize into the output buffer. Export noteOn(noteId, freq, velocity) and "
+                           "noteOff(noteId) - the host converts MIDI notes to Hz and calls them. ",
+                           "`process` has ZERO inputs and is ONE polyphonic voice driven by the freq / gain / gate controls "
+                           "(the host runs a copy per held note). ")
+                 .replace ("Read the input buffer and write the processed output buffer.",
+                           "`process` takes 1 or 2 audio inputs and produces 1 or 2 outputs.");
+        }
         s.add ("");
-        s.add (vstai::u8 (kAsTypeRules));
+        s.add (vstai::u8 (faust ? kFaustRules : kAsTypeRules));
         s.add (vstai::u8 (kGuiHostContract));
 
         // Settings composes "<design principles><marker><UI-library notes>" into the one
@@ -663,7 +728,8 @@ the compiler to complain:
 
     inline juce::String buildUserTask (const juce::String& prompt,
                                        const juce::String& currentAssembly,
-                                       const juce::String& currentHtmlIn)
+                                       const juce::String& currentHtmlIn,
+                                       const juce::String& language = {})
     {
         // Inlined UI libraries go back to their one-line marker: the model neither needs
         // nor should receive 100-330 KB of third-party code on every change request.
@@ -706,7 +772,7 @@ the compiler to complain:
             s.add ("");
             s.add (prompt);
         }
-        return s.joinIntoString ("\n");
+        return forLanguage (s.joinIntoString ("\n"), language);
     }
 
     inline juce::String buildUserMessage (const juce::String& prompt,
@@ -715,18 +781,22 @@ the compiler to complain:
                                           bool isSynth,
                                           const juce::String& standardUi = {},
                                           const juce::String& designName = {},
-                                          const juce::String& designPrinciples = {})
+                                          const juce::String& designPrinciples = {},
+                                          const juce::String& language = {})
     {
         // Preamble + task, exactly as before the split. The Anthropic path sends
         // the two halves as separate cached/uncached blocks instead (see
         // LlmClient::callAnthropic); everything else uses this joined form.
-        return buildUserPreamble (isSynth, standardUi, designName, designPrinciples)
-             + buildUserTask (prompt, currentAssembly, currentHtml);
+        return buildUserPreamble (isSynth, standardUi, designName, designPrinciples, language)
+             + buildUserTask (prompt, currentAssembly, currentHtml, language);
     }
 
     inline juce::String buildFixMessage (const juce::String& assembly,
-                                         const juce::String& diagnostics)
+                                         const juce::String& diagnostics,
+                                         const juce::String& language = {})
     {
+        if (vstai::dsplang::isFaust (language))
+            return buildFaustFixMessage (assembly, diagnostics);
         juce::StringArray s;
         s.add ("The AssemblyScript you returned did NOT compile. Fix it and return the full");
         s.add ("corrected JSON (assembly + html + params + explanation). Keep the HTML and");
@@ -948,11 +1018,12 @@ Do NOT put AssemblyScript or HTML inside the JSON block (other than inside the
                                            const juce::String& currentHtml,
                                            bool isSynth,
                                            const juce::String& designName = {},
-                                           const juce::String& designPrinciples = {})
+                                           const juce::String& designPrinciples = {},
+                                           const juce::String& language = {})
     {
         juce::StringArray s;
-        s.add (vstai::u8 (kSystemPrompt));
-        s.add (vstai::u8 (kManualFormat));
+        s.add (systemPromptFor (language));
+        s.add (forLanguage (vstai::u8 (kManualFormat), language));
         s.add ("");
         s.add ("============================================================");
         s.add ("YOUR TASK");
@@ -960,7 +1031,7 @@ Do NOT put AssemblyScript or HTML inside the JSON block (other than inside the
         // The manual (chatbot) path stays lightweight — it carries the design
         // LANGUAGE so the look is honoured, but not the full component kit.
         s.add (buildUserMessage (prompt, currentAssembly, currentHtml, isSynth,
-                                 {}, designName, designPrinciples));
+                                 {}, designName, designPrinciples, language));
         return s.joinIntoString ("\n");
     }
 
@@ -968,7 +1039,7 @@ Do NOT put AssemblyScript or HTML inside the JSON block (other than inside the
     // still has the system rules and the current code in its context, so we don't
     // re-paste them — this is the manual-path equivalent of prompt caching. It just
     // states the change and steers toward a small `edits` patch.
-    inline juce::String buildManualUpdatePrompt (const juce::String& prompt)
+    inline juce::String buildManualUpdatePrompt (const juce::String& prompt, const juce::String& language = {})
     {
         juce::StringArray s;
         s.add ("Apply this change to the plugin you already built in THIS chat. You still have");
@@ -983,12 +1054,13 @@ Do NOT put AssemblyScript or HTML inside the JSON block (other than inside the
         s.add ("=== CHANGE REQUEST ===");
         s.add (prompt.isNotEmpty() ? prompt : juce::String ("(describe the change you want)"));
         s.add (vstai::u8 (kManualFormat));
-        return s.joinIntoString ("\n");
+        return forLanguage (s.joinIntoString ("\n"), language);
     }
 
     // Prompt to paste back into the chatbot when the pasted code did not compile.
     inline juce::String buildManualFixPrompt (const juce::String& assembly,
-                                              const juce::String& diagnostics)
+                                              const juce::String& diagnostics,
+                                              const juce::String& language = {})
     {
         juce::StringArray s;
         s.add ("The AssemblyScript below did NOT compile. Fix it and reply AGAIN using the same");
@@ -1001,7 +1073,7 @@ Do NOT put AssemblyScript or HTML inside the JSON block (other than inside the
         s.add ("=== THE AssemblyScript THAT FAILED ===");
         s.add (assembly);
         s.add (vstai::u8 (kManualFormat));
-        return s.joinIntoString ("\n");
+        return forLanguage (s.joinIntoString ("\n"), language);
     }
 
     // Extract the fenced code blocks from a pasted chatbot reply and assemble
@@ -1030,7 +1102,7 @@ Do NOT put AssemblyScript or HTML inside the JSON block (other than inside the
         if (blocks.empty())
         {
             errorOut = vstai::u8 ("No code blocks found. Paste the chatbot's full reply — it should contain ") +
-                       "```assemblyscript, ```html and ```json blocks.";
+                       "```assemblyscript (or ```faust), ```html and ```json blocks.";
             return false;
         }
 
@@ -1042,7 +1114,7 @@ Do NOT put AssemblyScript or HTML inside the JSON block (other than inside the
             return nullptr;
         };
 
-        const Block* asmB  = findByLang ({ "assemblyscript", "typescript", "ts", "javascript", "js", "as" });
+        const Block* asmB  = findByLang ({ "assemblyscript", "faust", "dsp", "typescript", "ts", "javascript", "js", "as" });
         const Block* htmlB = findByLang ({ "html", "htm", "xml" });
         const Block* jsonB = findByLang ({ "json", "json5" });
 
@@ -1090,8 +1162,8 @@ Do NOT put AssemblyScript or HTML inside the JSON block (other than inside the
         const juce::String assembly = asmB != nullptr ? asmB->body.trim() : juce::String();
         if (assembly.isEmpty())
         {
-            errorOut = "Couldn't find the AssemblyScript code block. Make sure the reply includes a "
-                       "```assemblyscript block with the DSP code.";
+            errorOut = "Couldn't find the DSP code block. Make sure the reply includes a "
+                       "```assemblyscript (or ```faust) block with the DSP code.";
             return false;
         }
 
@@ -1111,6 +1183,11 @@ Do NOT put AssemblyScript or HTML inside the JSON block (other than inside the
 
         auto* o = new juce::DynamicObject();
         o->setProperty ("assembly", assembly);
+        // A ```faust block says which language the reply is in (an untagged one stays unstamped).
+        if (asmB->lang == "faust" || asmB->lang == "dsp")
+            o->setProperty ("language", vstai::dsplang::kFaust);
+        else if (asmB->lang == "assemblyscript" || asmB->lang == "typescript" || asmB->lang == "ts")
+            o->setProperty ("language", vstai::dsplang::kAssemblyScript);
         o->setProperty ("html", html);
         o->setProperty ("params", params.isArray() ? params : juce::var (juce::Array<juce::var>()));
         o->setProperty ("explanation", explanation.isNotEmpty()

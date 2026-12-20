@@ -8,6 +8,7 @@
 #include "WebClapExport.h"
 #include "LlmClient.h"
 #include "AssemblyScriptCompiler.h"
+#include "DspToolchain.h"
 #include "Prompt.h"
 #include "UiLibs.h"
 #include "DevLog.h"
@@ -57,9 +58,12 @@ auto VstaiAudioProcessor::makeBuses() -> BusesProperties
         return BusesProperties()
             .withOutput ("Output", juce::AudioChannelSet::stereo(), true);
 
+    // Effect: main in/out plus ONE optional stereo sidechain input (disabled until the DAW
+    // routes something to it). Modules that export getSidechainPtr() receive it; see WasmAbi.h.
     return BusesProperties()
-        .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
-        .withOutput ("Output", juce::AudioChannelSet::stereo(), true);
+        .withInput  ("Input",     juce::AudioChannelSet::stereo(), true)
+        .withInput  ("Sidechain", juce::AudioChannelSet::stereo(), false)
+        .withOutput ("Output",    juce::AudioChannelSet::stereo(), true);
 }
 
 const char* vstaiIdentityVendor();   // defined at the end of this file
@@ -94,7 +98,8 @@ VstaiAudioProcessor::VstaiAudioProcessor()
         document.provider = "cloud";
         document.model    = "claude-sonnet-5-5";
     }
-    compiler = std::make_shared<AssemblyScriptCompiler>();
+    toolchain = std::make_shared<DspToolchain>();
+    compiler  = toolchain->assemblyScript;   // WebCLAP export + availability checks use the AssemblyScript half
     // API key + model come from the compiled-in Config.h (or env); the
     // compiler executable is resolved from Config.h / env / the plugin bundle.
     maybeLoadBakedDocument();   // exported/whitelabel build: load the baked creation, lock the UI
@@ -209,6 +214,14 @@ bool VstaiAudioProcessor::exportToBundle (const juce::File& destBundle,
 
 bool VstaiAudioProcessor::exportWebClap (const juce::File& dest, juce::String& messageOut)
 {
+    if (vstai::dsplang::isFaust (document.language))
+    {
+        // The CLAP adapter is compiled together with the plugin's AssemblyScript source;
+        // a Faust plugin has no such source to link against.
+        messageOut = "WebCLAP export is not available for Faust plugins yet. Export the plugin as VST3/AU, "
+                     "or build it in AssemblyScript (Settings > DSP language) to export a WebCLAP.";
+        return false;
+    }
     const bool ok = vstai::webclap::exportBundle (*compiler, document,
                                                   [this] (int i) { return (double) engine.getParam (i); },
                                                   dest, messageOut);
@@ -277,6 +290,13 @@ bool VstaiAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) co
         return false;
     if (! kIsSynth && layouts.getMainInputChannelSet() != out)
         return false;
+    // The sidechain bus (effects only) may be off, mono or stereo.
+    if (! kIsSynth && layouts.inputBuses.size() > 1)
+    {
+        const auto sc = layouts.getChannelSet (true, 1);
+        if (! sc.isDisabled() && sc != juce::AudioChannelSet::mono() && sc != juce::AudioChannelSet::stereo())
+            return false;
+    }
     return true;
 }
 
@@ -331,8 +351,16 @@ void VstaiAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     }
     else
     {
+        // The DAW's sidechain (if routed) is a view onto the extra channels of this same buffer;
+        // an unrouted/disabled bus reaches the engine as null, which it turns into silence.
         // Engine passes audio through unchanged if no module is loaded.
-        engine.process (buffer, nullptr, nullptr, haveTransport ? &transport : nullptr);
+        if (engine.wantsSidechain() && getBusCount (true) > 1 && getBus (true, 1) != nullptr && getBus (true, 1)->isEnabled())
+        {
+            auto sc = getBusBuffer (buffer, true, 1);
+            engine.process (buffer, nullptr, nullptr, haveTransport ? &transport : nullptr, &sc);
+        }
+        else
+            engine.process (buffer, nullptr, nullptr, haveTransport ? &transport : nullptr, nullptr);
     }
 }
 
@@ -441,7 +469,11 @@ void VstaiAudioProcessor::requestBuild (const juce::String& prompt, BuildProgres
     const juce::String genDesignName       = style.designName;
     const juce::String genDesignPrinciples = style.designPrinciples;
     auto               aliveToken  = alive;     // shared_ptr copy keeps the flag alive
-    auto               comp        = compiler;  // shared_ptr: reused JIT'd asc module
+    auto               comp        = toolchain; // shared_ptr: reused JIT'd asc module + the Faust compiler
+    // A plugin keeps the language it was created in; Settings > DSP language only
+    // decides it for a plugin that does not exist yet.
+    const juce::String genLang = curAssembly.isNotEmpty() ? vstai::dsplang::normalise (document.language)
+                                                          : vstai::appsettings::dspLanguage();
 
     // Resolve the provider (explicit choice, else inferred from the model id) and
     // snapshot the matching credentials on the message thread — the worker must
@@ -488,12 +520,12 @@ void VstaiAudioProcessor::requestBuild (const juce::String& prompt, BuildProgres
         });
     };
 
-    auto finishOnUi = [this, aliveToken, done] (bool ok, juce::String message,
-                                                juce::var artifact, std::vector<uint8_t> wasm,
-                                                juce::String prompt)
+    auto finishOnUi = [this, aliveToken, done, genLang] (bool ok, juce::String message,
+                                                         juce::var artifact, std::vector<uint8_t> wasm,
+                                                         juce::String prompt)
     {
         juce::MessageManager::callAsync (
-            [this, aliveToken, done, ok, message, artifact, wasm, prompt]() mutable
+            [this, aliveToken, done, genLang, ok, message, artifact, wasm, prompt]() mutable
             {
                 if (! aliveToken->load()) return; // processor was destroyed
 
@@ -503,6 +535,8 @@ void VstaiAudioProcessor::requestBuild (const juce::String& prompt, BuildProgres
 
                 if (ok)
                 {
+                    if (auto* ao = artifact.getDynamicObject())
+                        ao->setProperty ("language", genLang);   // the plugin now lives in this language
                     document.applyBuildResult (artifact, wasm, prompt);
                     document.isInstrument = kIsSynth;
                     loadDocumentIntoEngine();
@@ -517,7 +551,7 @@ void VstaiAudioProcessor::requestBuild (const juce::String& prompt, BuildProgres
     };
 
     std::thread ([prompt, curAssembly, curHtml, docHasParams, maxFix, isSynth, genModel, genEffort, genThinking, genStandardUi, genImages, imagesDropped,
-                  genDesignName, genDesignPrinciples,
+                  genDesignName, genDesignPrinciples, genLang,
                   provider, genKey, ollamaUrl, glmUrl, cloudUrl, genToken, comp, finishOnUi, reportProgress, streamThinking]
     {
         LlmClient llm;   // stack-local: configured per provider from settings
@@ -546,6 +580,7 @@ void VstaiAudioProcessor::requestBuild (const juce::String& prompt, BuildProgres
         llm.setToken    (genToken);
         llm.setSynth    (isSynth);
         llm.setThinking (genThinking);
+        llm.setLanguage (genLang);
         llm.setThinkingSink (streamThinking);
 
         if (provider == LlmClient::Provider::cloud && genToken.isEmpty())
@@ -585,14 +620,14 @@ void VstaiAudioProcessor::requestBuild (const juce::String& prompt, BuildProgres
         // the volatile task (current source + change request) rides in the message.
         // Providers without prompt caching get them joined back together.
         const auto preamble = vstai::buildUserPreamble (isSynth, genStandardUi,
-                                                        genDesignName, genDesignPrinciples);
+                                                        genDesignName, genDesignPrinciples, genLang);
         const juce::String taskPrompt = genImages.isEmpty() ? prompt
             : prompt + "\n\n[A reference screenshot of the desired GUI is attached. It OVERRIDES any design "
                        "language or house style given earlier: do not apply that palette, typography or "
                        "treatment. Reproduce the screenshot's layout, tabs/pages, colours, typography, "
                        "controls and displays as closely as you can, and wire every control to the "
                        "plugin's parameters. Use the component kit only for working controls.]";
-        const auto task     = vstai::buildUserTask (taskPrompt, curAssembly, curHtml);
+        const auto task     = vstai::buildUserTask (taskPrompt, curAssembly, curHtml, genLang);
 
         if (provider == LlmClient::Provider::anthropic)
         {
@@ -623,6 +658,17 @@ void VstaiAudioProcessor::requestBuild (const juce::String& prompt, BuildProgres
             finishOnUi (false, error, {}, {}, prompt);
             return;
         }
+
+        // PARTIAL WORK: the cloud agent stopped before it finished (credits ran out, a step
+        // limit, a provider error) and sent what it had - the last DSP that compiled and/or
+        // the GUI written so far. Such a reply is kept, never repaired: the repair calls below
+        // would spend credits the user may not have, and a failure there used to throw the
+        // whole thing away. The explanation says what is missing; the user continues with
+        // a normal follow-up request, which edits this very source.
+        const bool partialRun = (bool) artifact.getProperty ("partial", false);
+        if (partialRun)
+            streamThinking ("\n[build] the AI stopped early - keeping the work it finished: "
+                            + artifact.getProperty ("partial_reason", {}).toString() + "\n");
 
         // A reply may be an `edits` patch instead of full files. Resolve it against
         // the latest known full source into a full `assembly`/`html` artifact; if a
@@ -699,11 +745,11 @@ void VstaiAudioProcessor::requestBuild (const juce::String& prompt, BuildProgres
             fullAsm  = artifact.getProperty ("assembly", fullAsm).toString();
             fullHtml = artifact.getProperty ("html",     fullHtml).toString();
 
-            if (fullAsm.trim().isEmpty())
+            if (fullAsm.trim().isEmpty() && ! partialRun)
             {
                 // `error` (not the lambda-local rerr) is what the caller reports.
-                error = "the AI returned no AssemblyScript and there was no existing "
-                        "source to patch.";
+                error = "the AI returned no " + vstai::dsplang::displayName (genLang)
+                        + " and there was no existing source to patch.";
                 return false;
             }
 
@@ -719,9 +765,17 @@ void VstaiAudioProcessor::requestBuild (const juce::String& prompt, BuildProgres
         };
         if (! resolvePatch()) { finishOnUi (false, error, {}, {}, prompt); return; }
 
+        // A partial run that only got as far as the GUI: keep it (there is no DSP to compile).
+        if (partialRun && fullAsm.trim().isEmpty())
+        {
+            streamThinking ("[build] no DSP was written yet - keeping the GUI draft\n");
+            finishOnUi (true, {}, artifact, {}, prompt);
+            return;
+        }
+
         std::vector<uint8_t> wasm;
         juce::String diag;
-        bool guiChecked = false, silenceChecked = false;
+        bool guiChecked = partialRun, silenceChecked = partialRun;   // no repair calls on partial work
         for (int attempt = 1; ; ++attempt)
         {
             const juce::String asmSrc = artifact.getProperty ("assembly", {}).toString();
@@ -738,8 +792,14 @@ void VstaiAudioProcessor::requestBuild (const juce::String& prompt, BuildProgres
                       + " of " + juce::String (maxFix + 1) + " ("
                       + juce::String (asmSrc.length()) + " chars)...\n");
 
-            if (comp->compile (asmSrc, wasm, diag))
+            juce::var derivedParams;   // Faust: the host parameter map read from the program's controls
+            if (comp->compile (genLang, isSynth, asmSrc, wasm, derivedParams, diag))
             {
+                // Faust knows its own controls: the compiler's parameter map replaces whatever
+                // `params` the model wrote, so the host, the DAW and the GUI agree with the source.
+                if (derivedParams.isArray())
+                    if (auto* ao = artifact.getDynamicObject()) ao->setProperty ("params", derivedParams);
+
                 // A GUI that never registers onParam can't follow DAW automation or a
                 // restored project (exports inherit the problem). Ask once for just that
                 // fix; if the model can't deliver, ship what we have rather than fail.
@@ -825,14 +885,23 @@ void VstaiAudioProcessor::requestBuild (const juce::String& prompt, BuildProgres
                 streamThinking ("[build] compile FAILED: "
                                 + (first.isEmpty() ? juce::String ("(no diagnostic)") : first[0]) + "\n");
             }
+            if (partialRun)
+            {
+                // The draft does not compile and there is no budget to repair it: keep the source
+                // in the editor (no sound until it compiles) instead of failing the whole build.
+                VSTAI_LOG ("partial work does not compile - keeping the draft");
+                streamThinking ("[build] the kept DSP draft does not compile yet - saved as a draft\n");
+                finishOnUi (true, {}, artifact, {}, prompt);
+                return;
+            }
             if (attempt > maxFix)
             {
-                finishOnUi (false, "AssemblyScript failed to compile:\n" + diag, {}, {}, prompt);
+                finishOnUi (false, vstai::dsplang::displayName (genLang) + " failed to compile:\n" + diag, {}, {}, prompt);
                 return;
             }
 
             addMsg ("assistant", juce::JSON::toString (artifact, true));
-            addMsg ("user", vstai::buildFixMessage (asmSrc, diag));
+            addMsg ("user", vstai::buildFixMessage (asmSrc, diag, genLang));
             reportProgress ("Fixing errors with AI...");
             streamThinking ("[build] asking the model to fix the compile errors...\n");
             if (! llm.callMessages (messages, artifact, error))
@@ -871,10 +940,21 @@ void VstaiAudioProcessor::requestBuildFromArtifact (const juce::String& prompt, 
         if (ao->getProperty ("html").toString().isEmpty())     ao->setProperty ("html",     document.html);
     }
 
+    // The language of a pasted reply: the one its code block was tagged with (```faust),
+    // else the plugin's own, else the Settings default for a plugin that does not exist yet.
+    juce::String manualLang = document.assembly.isNotEmpty() ? vstai::dsplang::normalise (document.language)
+                                                              : vstai::appsettings::dspLanguage();
+    if (auto* ao = artifact.getDynamicObject())
+    {
+        if (ao->hasProperty ("language")) manualLang = vstai::dsplang::normalise (ao->getProperty ("language").toString());
+        ao->setProperty ("language", manualLang);
+    }
+    const bool manualSynth = kIsSynth;
+
     const juce::String asmSrc = artifact.getProperty ("assembly", {}).toString();
     if (asmSrc.trim().isEmpty())
     {
-        if (done) done (false, "That reply contained no AssemblyScript (and there is no "
+        if (done) done (false, "That reply contained no DSP code (and there is no "
                                "existing source to patch). Paste the complete `assembly` "
                                "and `html`, or an `edits` patch.");
         return;
@@ -882,7 +962,7 @@ void VstaiAudioProcessor::requestBuildFromArtifact (const juce::String& prompt, 
     VSTAI_LOG ("manual build requested (" + juce::String (asmSrc.length()) + " chars of AssemblyScript)");
 
     auto aliveToken = alive;
-    auto comp       = compiler;
+    auto comp       = toolchain;
 
     auto reportProgress = [aliveToken, progress] (juce::String stage)
     {
@@ -915,7 +995,7 @@ void VstaiAudioProcessor::requestBuildFromArtifact (const juce::String& prompt, 
             });
     };
 
-    std::thread ([prompt, artifact, asmSrc, comp, finishOnUi, reportProgress]
+    std::thread ([prompt, artifact, asmSrc, comp, finishOnUi, reportProgress, manualLang, manualSynth]
     {
         if (asmSrc.trim().isEmpty())
         {
@@ -934,8 +1014,11 @@ void VstaiAudioProcessor::requestBuildFromArtifact (const juce::String& prompt, 
         reportProgress ("Compiling pasted code...");
         std::vector<uint8_t> wasm;
         juce::String diag;
-        if (comp->compile (asmSrc, wasm, diag))
+        juce::var derivedParams;
+        if (comp->compile (manualLang, manualSynth, asmSrc, wasm, derivedParams, diag))
         {
+            if (derivedParams.isArray())
+                if (auto* ao = artifact.getDynamicObject()) ao->setProperty ("params", derivedParams);
             VSTAI_LOG ("manual build compiled OK -> " + juce::String ((int) wasm.size()) + " bytes");
             reportProgress ("Installing...");
             finishOnUi (true, {}, artifact, wasm, prompt);
@@ -969,7 +1052,12 @@ void VstaiAudioProcessor::requestRecompile (const juce::String& assembly, const 
     VSTAI_LOG ("recompile requested (" + juce::String (assembly.length()) + " chars)");
 
     auto aliveToken = alive;
-    auto comp       = compiler;
+    auto comp       = toolchain;
+    // Hand edits keep the plugin's language; an empty document takes the Settings default.
+    const juce::String editLang = (document.assembly.isNotEmpty() || ! document.wasm.empty())
+                                      ? vstai::dsplang::normalise (document.language)
+                                      : vstai::appsettings::dspLanguage();
+    const bool editSynth = kIsSynth;
 
     auto reportProgress = [aliveToken, progress] (juce::String stage)
     {
@@ -992,16 +1080,18 @@ void VstaiAudioProcessor::requestRecompile (const juce::String& assembly, const 
     };
 
     // On success, swap in the edited source on the message thread and reload.
-    auto finishOnUi = [this, aliveToken, done] (bool ok, juce::String diag,
-                                                juce::String asmSrc, juce::String htmlSrc,
-                                                std::vector<uint8_t> wasm)
+    auto finishOnUi = [this, aliveToken, done, editLang] (bool ok, juce::String diag,
+                                                          juce::String asmSrc, juce::String htmlSrc,
+                                                          std::vector<uint8_t> wasm, juce::var derivedParams)
     {
         juce::MessageManager::callAsync (
-            [this, aliveToken, done, ok, diag, asmSrc, htmlSrc, wasm]() mutable
+            [this, aliveToken, done, editLang, ok, diag, asmSrc, htmlSrc, wasm, derivedParams]() mutable
             {
                 if (! aliveToken->load()) return;
                 if (ok)
                 {
+                    document.language = editLang;
+                    if (derivedParams.isArray()) document.setParamsFromVar (derivedParams);   // Faust: from the source
                     document.assembly = asmSrc;
                     document.html     = vstai::uilibs::expand (htmlSrc);
                     document.wasm     = wasm;
@@ -1014,13 +1104,13 @@ void VstaiAudioProcessor::requestRecompile (const juce::String& assembly, const 
             });
     };
 
-    std::thread ([assembly, html, comp, finishOnUi, reportProgress, streamThinking]
+    std::thread ([assembly, html, comp, finishOnUi, reportProgress, streamThinking, editLang, editSynth]
     {
         if (! comp->isAvailable())
         {
             finishOnUi (false,
                 "The bundled compiler (vstai-asc) was not found. Build it once with "
-                "compiler/build.sh. See the README.", {}, {}, {});
+                "compiler/build.sh. See the README.", {}, {}, {}, {});
             return;
         }
 
@@ -1030,13 +1120,14 @@ void VstaiAudioProcessor::requestRecompile (const juce::String& assembly, const 
 
         std::vector<uint8_t> wasm;
         juce::String diag;
-        if (comp->compile (assembly, wasm, diag))
+        juce::var derivedParams;
+        if (comp->compile (editLang, editSynth, assembly, wasm, derivedParams, diag))
         {
             VSTAI_LOG ("manual recompile OK -> " + juce::String ((int) wasm.size()) + " bytes");
             streamThinking ("[manual] compiled OK -> " + juce::String ((int) wasm.size())
                             + " bytes of wasm\n");
             reportProgress ("Installing...");
-            finishOnUi (true, {}, assembly, html, wasm);
+            finishOnUi (true, {}, assembly, html, wasm, derivedParams);
         }
         else
         {
@@ -1044,7 +1135,7 @@ void VstaiAudioProcessor::requestRecompile (const juce::String& assembly, const 
             auto first = juce::StringArray::fromLines (diag.trim());
             streamThinking ("[manual] compile FAILED: "
                             + (first.isEmpty() ? juce::String ("(no diagnostic)") : first[0]) + "\n");
-            finishOnUi (false, diag, {}, {}, {});
+            finishOnUi (false, diag, {}, {}, {}, {});
         }
     }).detach();
 }

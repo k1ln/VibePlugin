@@ -14,7 +14,7 @@ import asc from "assemblyscript/asc";
 
 const [, , inPath, outPath, mode] = process.argv;
 if (!inPath || !outPath) {
-  console.error("usage: vstai-asc <in.ts> <out.wasm> [--clap]");
+  console.error("usage: vstai-asc <in.ts> <out.wasm> [--clap | --faust-effect | --faust-instrument]");
   process.exit(2);
 }
 // --clap: <in.ts> is the CLAP adapter and imports its siblings ./plugin and ./meta
@@ -42,48 +42,63 @@ const ARGS = [
   ...(clap ? ["--exportTable"] : []),
 ];
 
-let source;
-try {
-  source = readFileSync(inPath, "utf8");
-} catch (e) {
-  console.error("cannot read " + inPath + ": " + e.message);
-  process.exit(1);
+// --faust-effect / --faust-instrument: the Faust compiler (libfaust) lives in this same
+// bundle. It is only loaded when asked for, so AssemblyScript builds don't pay for it.
+const faustMode = mode === "--faust-effect" ? "effect" : mode === "--faust-instrument" ? "instrument" : null;
+
+function runAsc() {
+  let source;
+  try {
+    source = readFileSync(inPath, "utf8");
+  } catch (e) {
+    console.error("cannot read " + inPath + ": " + e.message);
+    process.exit(1);
+  }
+
+  let wasm = null;
+  let diag = "";
+
+  asc.main(ARGS, {
+    readFile: (n) => {
+      if (n === "input.ts") return source;
+      // sibling files of the adapter, plain names only
+      if (clap && /^[a-z]+\.ts$/.test(n)) {
+        try { return readFileSync(join(dirname(inPath), n), "utf8"); } catch (e) { return null; }
+      }
+      return null;
+    },
+    writeFile: (n, c) => { if (n === "output.wasm" && c instanceof Uint8Array) wasm = c; },
+    listFiles: () => [],
+    stdout: { write: (s) => (diag += s) },
+    stderr: { write: (s) => (diag += s) },
+  })
+    .then(({ error }) => {
+      if (error || !wasm) {
+        console.error(diag || String(error) || "compile failed");
+        process.exit(1);
+      }
+      try {
+        writeFileSync(outPath, Buffer.from(clap ? patchClap(wasm) : wasm));
+        process.exit(0);
+      } catch (e) {
+        console.error("cannot write " + outPath + ": " + e.message);
+        process.exit(1);
+      }
+    })
+    .catch((e) => {
+      console.error(String((e && e.stack) || e));
+      process.exit(1);
+    });
 }
 
-let wasm = null;
-let diag = "";
-
-asc.main(ARGS, {
-  readFile: (n) => {
-    if (n === "input.ts") return source;
-    // sibling files of the adapter, plain names only
-    if (clap && /^[a-z]+\.ts$/.test(n)) {
-      try { return readFileSync(join(dirname(inPath), n), "utf8"); } catch (e) { return null; }
-    }
-    return null;
-  },
-  writeFile: (n, c) => { if (n === "output.wasm" && c instanceof Uint8Array) wasm = c; },
-  listFiles: () => [],
-  stdout: { write: (s) => (diag += s) },
-  stderr: { write: (s) => (diag += s) },
-})
-  .then(({ error }) => {
-    if (error || !wasm) {
-      console.error(diag || String(error) || "compile failed");
-      process.exit(1);
-    }
-    try {
-      writeFileSync(outPath, Buffer.from(clap ? patchClap(wasm) : wasm));
-      process.exit(0);
-    } catch (e) {
-      console.error("cannot write " + outPath + ": " + e.message);
-      process.exit(1);
-    }
-  })
-  .catch((e) => {
-    console.error(String((e && e.stack) || e));
-    process.exit(1);
-  });
+if (faustMode) {
+  import("./faust-driver.mjs")
+    .then((m) => m.runFaust(inPath, outPath, faustMode))
+    .then((code) => process.exit(code))
+    .catch((e) => { console.error(String((e && e.stack) || e)); process.exit(1); });
+} else {
+  runAsc();
+}
 
 // ---- WebCLAP module patching ---------------------------------------------
 // asc exports the table as "table" with a fixed size. A WebCLAP host looks for

@@ -1,0 +1,456 @@
+{
+  "name": "Bottom Lock",
+  "isInstrument": false,
+  "explanation": "Master-bus sub organiser for 20-180 Hz in 16 log-spaced bands, with a real sidechain input. A routing matrix assigns four stem roles (Kick, Bass, Sub/808, Other) to bands in two groups; Morph decides which group ducks the other. Route your kick to the plugin's Sidechain input: the Kick role then listens to the sidechain, the other roles listen to the master minus the sidechain, and ducking is stem-difference (out = master + sum of (gain-1) x band stem), so it is bit-exact passthrough when nothing triggers or no sidechain is routed. Anchor is a slow +-3 dB rider that holds the bottom bands at a target level with auto-learn and a silence freeze. Rest Yield ducks the low content no stem is using while the stems and the anchor work, with per-band depth.",
+  "assembly": "factory/plugins/bottom-lock/assembly.ts",
+  "out": "factory/plugins/bottom-lock/x.vstai",
+  "publishedAt": 1766200000000,
+  "theme": {
+    "accent": "#6fd8bd",
+    "accent2": "#a98bff"
+  },
+  "guiFile": "factory/plugins/bottom-lock/gui.html",
+  "params": [
+    {
+      "name": "Morph",
+      "index": 0,
+      "min": -1,
+      "max": 1,
+      "default": 1
+    },
+    {
+      "name": "Kick Group (0=A,1=B)",
+      "index": 1,
+      "min": 0,
+      "max": 1,
+      "default": 0
+    },
+    {
+      "name": "Kick Depth dB",
+      "index": 2,
+      "min": 0,
+      "max": 24,
+      "default": 6
+    },
+    {
+      "name": "Kick Attack ms",
+      "index": 3,
+      "min": 0.1,
+      "max": 100,
+      "default": 5
+    },
+    {
+      "name": "Kick Release ms",
+      "index": 4,
+      "min": 10,
+      "max": 1000,
+      "default": 120
+    },
+    {
+      "name": "Kick Sensitivity",
+      "index": 5,
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "name": "Kick Match dB",
+      "index": 6,
+      "min": -12,
+      "max": 12,
+      "default": 0
+    },
+    {
+      "name": "Bass Group (0=A,1=B)",
+      "index": 7,
+      "min": 0,
+      "max": 1,
+      "default": 1
+    },
+    {
+      "name": "Bass Depth dB",
+      "index": 8,
+      "min": 0,
+      "max": 24,
+      "default": 6
+    },
+    {
+      "name": "Bass Attack ms",
+      "index": 9,
+      "min": 0.1,
+      "max": 100,
+      "default": 5
+    },
+    {
+      "name": "Bass Release ms",
+      "index": 10,
+      "min": 10,
+      "max": 1000,
+      "default": 120
+    },
+    {
+      "name": "Bass Sensitivity",
+      "index": 11,
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "name": "Bass Match dB",
+      "index": 12,
+      "min": -12,
+      "max": 12,
+      "default": 0
+    },
+    {
+      "name": "Sub/808 Group (0=A,1=B)",
+      "index": 13,
+      "min": 0,
+      "max": 1,
+      "default": 1
+    },
+    {
+      "name": "Sub/808 Depth dB",
+      "index": 14,
+      "min": 0,
+      "max": 24,
+      "default": 6
+    },
+    {
+      "name": "Sub/808 Attack ms",
+      "index": 15,
+      "min": 0.1,
+      "max": 100,
+      "default": 5
+    },
+    {
+      "name": "Sub/808 Release ms",
+      "index": 16,
+      "min": 10,
+      "max": 1000,
+      "default": 120
+    },
+    {
+      "name": "Sub/808 Sensitivity",
+      "index": 17,
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "name": "Sub/808 Match dB",
+      "index": 18,
+      "min": -12,
+      "max": 12,
+      "default": 0
+    },
+    {
+      "name": "Other Group (0=A,1=B)",
+      "index": 19,
+      "min": 0,
+      "max": 1,
+      "default": 1
+    },
+    {
+      "name": "Other Depth dB",
+      "index": 20,
+      "min": 0,
+      "max": 24,
+      "default": 6
+    },
+    {
+      "name": "Other Attack ms",
+      "index": 21,
+      "min": 0.1,
+      "max": 100,
+      "default": 5
+    },
+    {
+      "name": "Other Release ms",
+      "index": 22,
+      "min": 10,
+      "max": 1000,
+      "default": 120
+    },
+    {
+      "name": "Other Sensitivity",
+      "index": 23,
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "name": "Other Match dB",
+      "index": 24,
+      "min": -12,
+      "max": 12,
+      "default": 0
+    },
+    {
+      "name": "Anchor On",
+      "index": 25,
+      "min": 0,
+      "max": 1,
+      "default": 0
+    },
+    {
+      "name": "Anchor Target dB",
+      "index": 26,
+      "min": -60,
+      "max": 0,
+      "default": -24
+    },
+    {
+      "name": "Anchor Range dB",
+      "index": 27,
+      "min": 0,
+      "max": 3,
+      "default": 3
+    },
+    {
+      "name": "Anchor Time ms",
+      "index": 28,
+      "min": 100,
+      "max": 2000,
+      "default": 600
+    },
+    {
+      "name": "Anchor Learn",
+      "index": 29,
+      "min": 0,
+      "max": 1,
+      "default": 0
+    },
+    {
+      "name": "Anchor Freeze dB",
+      "index": 30,
+      "min": -90,
+      "max": -30,
+      "default": -60
+    },
+    {
+      "name": "Anchor Bands",
+      "index": 31,
+      "min": 1,
+      "max": 16,
+      "default": 8
+    },
+    {
+      "name": "Matrix Kick bands 1-4 (packed 4x6bit)",
+      "index": 32,
+      "min": 0,
+      "max": 16777215,
+      "default": 4032
+    },
+    {
+      "name": "Matrix Kick bands 5-8 (packed)",
+      "index": 33,
+      "min": 0,
+      "max": 16777215,
+      "default": 16777215
+    },
+    {
+      "name": "Matrix Kick bands 9-12 (packed)",
+      "index": 34,
+      "min": 0,
+      "max": 16777215,
+      "default": 16777215
+    },
+    {
+      "name": "Matrix Kick bands 13-16 (packed)",
+      "index": 35,
+      "min": 0,
+      "max": 16777215,
+      "default": 63
+    },
+    {
+      "name": "Matrix Bass bands 1-4 (packed)",
+      "index": 36,
+      "min": 0,
+      "max": 16777215,
+      "default": 0
+    },
+    {
+      "name": "Matrix Bass bands 5-8 (packed)",
+      "index": 37,
+      "min": 0,
+      "max": 16777215,
+      "default": 16773120
+    },
+    {
+      "name": "Matrix Bass bands 9-12 (packed)",
+      "index": 38,
+      "min": 0,
+      "max": 16777215,
+      "default": 16777215
+    },
+    {
+      "name": "Matrix Bass bands 13-16 (packed)",
+      "index": 39,
+      "min": 0,
+      "max": 16777215,
+      "default": 16777215
+    },
+    {
+      "name": "Matrix Sub/808 bands 1-4 (packed)",
+      "index": 40,
+      "min": 0,
+      "max": 16777215,
+      "default": 16777215
+    },
+    {
+      "name": "Matrix Sub/808 bands 5-8 (packed)",
+      "index": 41,
+      "min": 0,
+      "max": 16777215,
+      "default": 16777215
+    },
+    {
+      "name": "Matrix Sub/808 bands 9-12 (packed)",
+      "index": 42,
+      "min": 0,
+      "max": 16777215,
+      "default": 4095
+    },
+    {
+      "name": "Matrix Sub/808 bands 13-16 (packed)",
+      "index": 43,
+      "min": 0,
+      "max": 16777215,
+      "default": 0
+    },
+    {
+      "name": "Matrix Other bands 1-4 (packed)",
+      "index": 44,
+      "min": 0,
+      "max": 16777215,
+      "default": 0
+    },
+    {
+      "name": "Matrix Other bands 5-8 (packed)",
+      "index": 45,
+      "min": 0,
+      "max": 16777215,
+      "default": 0
+    },
+    {
+      "name": "Matrix Other bands 9-12 (packed)",
+      "index": 46,
+      "min": 0,
+      "max": 16777215,
+      "default": 0
+    },
+    {
+      "name": "Matrix Other bands 13-16 (packed)",
+      "index": 47,
+      "min": 0,
+      "max": 16777215,
+      "default": 0
+    },
+    {
+      "name": "Rest Depth bands 1-4 (packed 4x6bit)",
+      "index": 48,
+      "min": 0,
+      "max": 16777215,
+      "default": 0
+    },
+    {
+      "name": "Rest Depth bands 5-8 (packed)",
+      "index": 49,
+      "min": 0,
+      "max": 16777215,
+      "default": 0
+    },
+    {
+      "name": "Rest Depth bands 9-12 (packed)",
+      "index": 50,
+      "min": 0,
+      "max": 16777215,
+      "default": 0
+    },
+    {
+      "name": "Rest Depth bands 13-16 (packed)",
+      "index": 51,
+      "min": 0,
+      "max": 16777215,
+      "default": 0
+    },
+    {
+      "name": "Rest Yield On",
+      "index": 52,
+      "min": 0,
+      "max": 1,
+      "default": 0
+    },
+    {
+      "name": "Rest Follows Stems",
+      "index": 53,
+      "min": 0,
+      "max": 1,
+      "default": 1
+    },
+    {
+      "name": "Rest Follows Anchor",
+      "index": 54,
+      "min": 0,
+      "max": 1,
+      "default": 1
+    },
+    {
+      "name": "Rest Release ms",
+      "index": 55,
+      "min": 20,
+      "max": 2000,
+      "default": 250
+    },
+    {
+      "name": "Sidechain routing (bits 0-3 = input listens to sidechain, bit 4 = sidechain is in the master)",
+      "index": 56,
+      "min": 0,
+      "max": 31,
+      "default": 17
+    },
+    {
+      "name": "Anchor level dB (DSP output)",
+      "index": 57,
+      "min": -120,
+      "max": 0,
+      "default": -120
+    },
+    {
+      "name": "Anchor gain dB (DSP output)",
+      "index": 58,
+      "min": -3,
+      "max": 3,
+      "default": 0
+    },
+    {
+      "name": "GR readout bands 1-4 (DSP output)",
+      "index": 59,
+      "min": 0,
+      "max": 16777215,
+      "default": 0
+    },
+    {
+      "name": "GR readout bands 5-8 (DSP output)",
+      "index": 60,
+      "min": 0,
+      "max": 16777215,
+      "default": 0
+    },
+    {
+      "name": "GR readout bands 9-12 (DSP output)",
+      "index": 61,
+      "min": 0,
+      "max": 16777215,
+      "default": 0
+    },
+    {
+      "name": "GR readout bands 13-16 (DSP output)",
+      "index": 62,
+      "min": 0,
+      "max": 16777215,
+      "default": 0
+    }
+  ]
+}

@@ -177,6 +177,13 @@ bool LlmClient::callMessages (const juce::Array<juce::var>& messages,
 
     if (provider == Provider::cloud)
     {
+        if (vstai::dsplang::isFaust (language))
+        {
+            errorOut = "Faust plugins are not available through VibePlugin Cloud yet (the cloud server "
+                       "builds AssemblyScript). Use your own API key, a local Ollama model, or the Manual "
+                       "(chatbot) route - or switch Settings > DSP language back to AssemblyScript.";
+            return false;
+        }
         if (token.isEmpty())
         {
             errorOut = vstai::u8 ("Sign in to VibePlugin Cloud first (open the Account… dialog).");
@@ -424,7 +431,7 @@ bool LlmClient::callAnthropic (const juce::Array<juce::var>& messages,
         cc->setProperty ("ttl", "1h");
         auto* sysBlock = new juce::DynamicObject();
         sysBlock->setProperty ("type", "text");
-        sysBlock->setProperty ("text", vstai::u8 (vstai::kSystemPrompt));
+        sysBlock->setProperty ("text", vstai::systemPromptFor (language));
         sysBlock->setProperty ("cache_control", juce::var (cc));
         juce::Array<juce::var> sys; sys.add (juce::var (sysBlock));
         body->setProperty ("system", juce::var (sys));
@@ -652,7 +659,7 @@ bool LlmClient::callOpenAiCompat (const juce::Array<juce::var>& messages,
     // Build messages: a system prompt that pins the exact JSON schema (these
     // providers don't take Anthropic's output_config), then the conversation.
     const juce::String systemPrompt =
-        vstai::u8 (vstai::kSystemPrompt) +
+        vstai::systemPromptFor (language) +
         "\n\n============================================================\n"
         "OUTPUT FORMAT (STRICT)\n"
         "============================================================\n"

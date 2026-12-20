@@ -80,6 +80,8 @@ void WasmEngine::teardownInstance()
     haveTransport = false;
     haveDisplay  = false;
     displayPtr   = 0;
+    haveSidechain = false;
+    scPtr        = 0;
     for (auto& d : display) d.store (0.0f, std::memory_order_relaxed);
     haveSampleBuffer = false;
     samplePtr    = 0;
@@ -177,6 +179,14 @@ bool WasmEngine::resolveExports (juce::String& errorOut)
     int32_t dp = 0;
     haveDisplay = callI32 (context, &instance, vstai::abi::getDisplayPtr, dp) && dp > 0;
     displayPtr  = haveDisplay ? dp : 0;
+
+    // Optional sidechain input buffer: planar stereo, same stride as the main input.
+    // Refuse a pointer that would not fit in the module's memory.
+    int32_t sp = 0;
+    haveSidechain = callI32 (context, &instance, vstai::abi::getSidechainPtr, sp) && sp > 0
+                 && (size_t) sp + sizeof (float) * (size_t) vstai::kMaxFrames * vstai::kMaxChannels
+                        <= wasmtime_memory_data_size (context, &memory);
+    scPtr = haveSidechain ? sp : 0;
 
     // Optional sample buffer (samplers, granular, convolution, ...). All three
     // exports must be present together for the buffer to be usable.
@@ -324,7 +334,8 @@ bool WasmEngine::loadSample (const float* data, int channels, int frames,
 void WasmEngine::process (juce::AudioBuffer<float>& buffer,
                           const std::vector<NoteEvent>* notes,
                           const std::vector<ControlEvent>* controls,
-                          const TransportInfo* transport)
+                          const TransportInfo* transport,
+                          const juce::AudioBuffer<float>* sidechain)
 {
     const int numFrames   = buffer.getNumSamples();
     const int numChannels = juce::jmin (buffer.getNumChannels(), vstai::kMaxChannels);
@@ -369,7 +380,7 @@ void WasmEngine::process (juce::AudioBuffer<float>& buffer,
         const int at = timeline[k].offset;
         if (at - pos >= vstai::kMinEventSliceFrames)
         {
-            if (! processSlice (buffer, pos, at - pos, numChannels)) return;
+            if (! processSlice (buffer, pos, at - pos, numChannels, sidechain)) return;
             pos = at;
         }
         for (; k < timeline.size() && timeline[k].offset == at; ++k)
@@ -379,7 +390,7 @@ void WasmEngine::process (juce::AudioBuffer<float>& buffer,
             else          controlEvent ((*controls)[(size_t) t.index]);
         }
     }
-    processSlice (buffer, pos, numFrames - pos, numChannels);
+    processSlice (buffer, pos, numFrames - pos, numChannels, sidechain);
 
     if (haveDisplay)
         if (auto* mem = wasmtime_memory_data (context, &memory))
@@ -395,7 +406,8 @@ void WasmEngine::process (juce::AudioBuffer<float>& buffer,
         }
 }
 
-bool WasmEngine::processSlice (juce::AudioBuffer<float>& buffer, int start, int len, int numChannels)
+bool WasmEngine::processSlice (juce::AudioBuffer<float>& buffer, int start, int len, int numChannels,
+                               const juce::AudioBuffer<float>* sidechain)
 {
     if (len <= 0) return true;
 
@@ -406,6 +418,25 @@ bool WasmEngine::processSlice (juce::AudioBuffer<float>& buffer, int start, int 
         std::memcpy (base + inPtr + c * vstai::kMaxFrames * (int) sizeof (float),
                      buffer.getReadPointer (c) + start,
                      sizeof (float) * (size_t) len);
+
+    if (haveSidechain)
+    {
+        // Always (re)write both channels: the DAW's sidechain when it is routed, silence when not.
+        // A mono sidechain feeds both channels. Slices never run past the sidechain's own length.
+        const int scCh  = sidechain != nullptr ? sidechain->getNumChannels() : 0;
+        const int avail = sidechain != nullptr ? juce::jmax (0, juce::jmin (len, sidechain->getNumSamples() - start)) : 0;
+        for (int c = 0; c < vstai::kMaxChannels; ++c)
+        {
+            auto* dst = reinterpret_cast<float*> (base + scPtr + (size_t) c * vstai::kMaxFrames * sizeof (float));
+            if (scCh > 0 && avail > 0)
+            {
+                std::memcpy (dst, sidechain->getReadPointer (juce::jmin (c, scCh - 1)) + start, sizeof (float) * (size_t) avail);
+                if (avail < len) std::memset (dst + avail, 0, sizeof (float) * (size_t) (len - avail));
+            }
+            else
+                std::memset (dst, 0, sizeof (float) * (size_t) len);
+        }
+    }
 
     wasmtime_val_t arg; arg.kind = WASMTIME_I32; arg.of.i32 = len;
     wasm_trap_t* trap = nullptr;

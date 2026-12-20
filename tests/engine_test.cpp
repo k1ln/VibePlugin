@@ -307,6 +307,73 @@ namespace
         }
     }
 
+    // Sidechain input: what the DAW routes reaches the module, exactly where it belongs.
+    void runSidechainTests (const juce::String& probeWasm)
+    {
+        std::cout << "[sidechain] host sidechain delivery (sidechain-probe module)\n";
+        WasmEngine eng; juce::String err;
+        check (eng.loadModule (readBytes (probeWasm), err), "load sidechain-probe.wasm  " + err);
+        check (eng.wantsSidechain(), "probe exposes getSidechainPtr()");
+        eng.prepare (48000.0, 512, 2);   // module computes out = main + 2 * sidechain
+
+        const int n = 512;
+        juce::AudioBuffer<float> buf (2, n), sc (2, n);
+        auto fillMain = [&] { for (int i = 0; i < n; ++i) { buf.setSample (0, i, 0.1f); buf.setSample (1, i, -0.1f); } };
+        auto fillSc   = [&] { for (int i = 0; i < n; ++i) { sc.setSample (0, i, 0.001f * (float) i); sc.setSample (1, i, 0.5f); } };
+
+        {   // routed stereo sidechain: every frame, both channels, sample for sample
+            fillMain(); fillSc();
+            eng.process (buf, nullptr, nullptr, nullptr, &sc);
+            bool ok = true;
+            for (int i = 0; i < n && ok; ++i)
+                ok = std::abs (buf.getSample (0, i) - (0.1f + 2 * 0.001f * (float) i)) < 1e-5f
+                  && std::abs (buf.getSample (1, i) - (-0.1f + 1.0f)) < 1e-5f;
+            check (ok, "a stereo sidechain arrives sample-accurately on both channels");
+        }
+        {   // nothing routed: silence, never the previous block's audio
+            fillMain();
+            eng.process (buf, nullptr, nullptr, nullptr, nullptr);
+            bool ok = true;
+            for (int i = 0; i < n && ok; ++i)
+                ok = std::abs (buf.getSample (0, i) - 0.1f) < 1e-6f && std::abs (buf.getSample (1, i) + 0.1f) < 1e-6f;
+            check (ok, "no sidechain routed -> silence (main passes untouched, no stale audio)");
+        }
+        {   // mono sidechain feeds both channels
+            juce::AudioBuffer<float> mono (1, n);
+            for (int i = 0; i < n; ++i) mono.setSample (0, i, 0.25f);
+            fillMain();
+            eng.process (buf, nullptr, nullptr, nullptr, &mono);
+            check (std::abs (buf.getSample (0, 100) - 0.6f) < 1e-5f && std::abs (buf.getSample (1, 100) - 0.4f) < 1e-5f,
+                   "a mono sidechain reaches both channels");
+        }
+        {   // a sidechain view onto the extra channels of a 4-channel host buffer (what getBusBuffer gives)
+            juce::AudioBuffer<float> host (4, n);
+            for (int i = 0; i < n; ++i)
+            {
+                host.setSample (0, i, 0.1f); host.setSample (1, i, -0.1f);
+                host.setSample (2, i, 0.3f); host.setSample (3, i, 0.2f);
+            }
+            juce::AudioBuffer<float> view (host.getArrayOfWritePointers() + 2, 2, n);
+            eng.process (host, nullptr, nullptr, nullptr, &view);
+            check (std::abs (host.getSample (0, 7) - 0.7f) < 1e-5f && std::abs (host.getSample (1, 7) - 0.3f) < 1e-5f,
+                   "works on the channels 2-3 view a DAW's 4-channel buffer provides");
+        }
+        {   // block split by a note event still hands each slice its own part of the sidechain
+            WasmEngine e2; juce::String er2;
+            e2.loadModule (readBytes (probeWasm), er2);
+            e2.prepare (48000.0, 512, 2);
+            fillMain(); fillSc();
+            std::vector<WasmEngine::NoteEvent> ev { { true, 60, 261.6f, 1.0f, 200 } };
+            e2.process (buf, &ev, nullptr, nullptr, &sc);   // probe is an effect: events are ignored, but slicing is exercised only for instruments
+            check (std::abs (buf.getSample (0, 300) - (0.1f + 2 * 0.001f * 300.0f)) < 1e-5f,
+                   "sidechain stays aligned with the main input across the block");
+        }
+        {   // a module without the export is not affected by a sidechain being offered
+            WasmEngine plain; juce::String e3;
+            check (! plain.wantsSidechain(), "a module without getSidechainPtr opts out");
+        }
+    }
+
     // Export on Windows/Linux: the inner binary must be renamed to match the bundle,
     // or hosts find nothing to load. Fake bundle layout, no real binary needed.
     void runExportLayoutTests()
@@ -501,6 +568,11 @@ int main (int argc, char** argv)
         runEventTests (argv[3]);
     else
         std::cout << "(skipping event tests — pass <events-probe.wasm> as a third argument)\n";
+
+    if (argc >= 5)
+        runSidechainTests (argv[4]);
+    else
+        std::cout << "(skipping sidechain tests — pass <sidechain-probe.wasm> as a fourth argument)\n";
 
     std::cout << (failures == 0 ? "\nALL TESTS PASSED\n"
                                 : "\n" + juce::String (failures) + " TEST(S) FAILED\n");

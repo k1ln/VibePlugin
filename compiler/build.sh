@@ -4,7 +4,8 @@
 #  so end users install nothing. It downloads a PORTABLE JS runtime for the
 #  system you run this on (official Node single-binary, which has the
 #  WebAssembly engine asc's Binaryen backend needs), and bundles asc into
-#  one ESM file. Output:
+#  one ESM file (plus the Faust compiler, libfaust, for the Faust DSP language
+#  — it is reached through the same bundle: `--faust-effect|--faust-instrument`). Output:
 #     vstai-node[.exe]   portable Node runtime (downloaded)
 #     asc-bundle.mjs     asc + driver bundled into one ESM file
 #  The plugin execs:  vstai-node asc-bundle.mjs <in.ts> <out.wasm>
@@ -20,11 +21,13 @@ NODE_VERSION="${NODE_VERSION:-v22.11.0}"   # override with NODE_VERSION=vXX.Y.Z
 
 command -v node >/dev/null || { echo "need Node 18+ to build (not to run the plugin)"; exit 1; }
 
-echo "[1/3] installing build deps (assemblyscript, esbuild)…"
+echo "[1/3] installing build deps (assemblyscript, esbuild, @grame/faustwasm)…"
 # package.json (committed) anchors npm to THIS directory — without it npm walks
 # up looking for a project root, which is environment-dependent (broke on the
 # 2026-07 GitHub runner images: install "succeeded" but ./node_modules stayed empty).
-npm install --no-save assemblyscript@^0.27.30 esbuild@^0.23
+# ALWAYS install every package in ONE command: `npm install --no-save <one pkg>` prunes
+# the others (it reconciles node_modules against package.json + that one argument).
+npm install --no-save assemblyscript@^0.27.30 esbuild@^0.23 @grame/faustwasm@^0.25
 
 echo "[2/3] bundling asc + driver into one ESM file…"
 ESBUILD=./node_modules/.bin/esbuild
@@ -34,19 +37,22 @@ if [ ! -x "$ESBUILD" ]; then
   echo "WARN: falling back to npx esbuild" >&2
   ESBUILD="npx --yes esbuild@0.23.1"
 fi
+# libfaust (~7 MB wasm + its stdlib data package) is inlined as bytes via the binary
+# loader, so the bundle stays ONE file (~20 MB) and the plugin ships nothing extra.
 $ESBUILD asc-driver.mjs \
   --bundle --platform=node --format=esm --target=node18 \
+  --loader:.wasm=binary --loader:.data=binary \
   --outfile=asc-bundle.mjs
 
 # Prefer a true single-file build if deno/bun are available.
 if command -v deno >/dev/null 2>&1; then
   echo "[3/3] deno detected -> single-file vstai-asc…"
-  deno compile --allow-read --allow-write -o vstai-asc asc-driver.mjs
+  deno compile --allow-read --allow-write -o vstai-asc asc-bundle.mjs
   rm -f asc-bundle.mjs
   echo "built ./vstai-asc  ($(du -h vstai-asc | cut -f1))"; exit 0
 elif command -v bun >/dev/null 2>&1; then
   echo "[3/3] bun detected -> single-file vstai-asc…"
-  bun build --compile asc-driver.mjs --outfile vstai-asc
+  bun build --compile asc-bundle.mjs --outfile vstai-asc
   rm -f asc-bundle.mjs
   echo "built ./vstai-asc  ($(du -h vstai-asc | cut -f1))"; exit 0
 fi

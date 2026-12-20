@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Bottom Lock</title>
+<style>
+  :root {
+    --bg:#0e1319; --panel:#141a22; --well:#0b1016; --disc:#10161d;
+    --line:rgba(255,255,255,.05); --line2:rgba(255,255,255,.09);
+    --ink:#dfe5ec; --ink2:#98a3b1; --muted:#64707f;
+    --accent:#6fd8bd; --warn:#ff6b6b;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; }
+  body {
+    background:var(--bg); color:var(--ink);
+    font:11px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+    -webkit-user-select:none; user-select:none; overflow:auto;
+  }
+  .app { display:flex; flex-direction:column; height:100vh; min-height:640px; }  /* min-height: hosts that size a frame to its content (test.html) collapse the viewport first */
+  .top { display:flex; align-items:center; gap:14px; padding:10px 18px; background:linear-gradient(180deg,#151c25,#10161d); border-bottom:1px solid var(--line2); }
+  .brand { font-size:22px; font-weight:600; letter-spacing:7px; color:#f2f5f9; line-height:1; }
+  .tag { font-size:8.5px; letter-spacing:2.4px; text-transform:uppercase; color:var(--muted); margin-top:5px; }
+  .morph { padding:10px 18px 12px; background:var(--panel); border-bottom:1px solid var(--line2); }
+  .morph .cap { display:flex; justify-content:space-between; font-size:9px; letter-spacing:1.8px; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+  .morph .cap b { color:var(--ink); font-weight:700; }
+  .mslider { position:relative; height:38px; background:var(--well); border:1px solid var(--line2); border-radius:8px; cursor:pointer; touch-action:none; overflow:hidden; }
+  .mslider .center { position:absolute; left:50%; top:0; bottom:0; width:1px; background:var(--line2); }
+  .mslider .fill { position:absolute; top:4px; bottom:4px; background:var(--accent); opacity:.35; border-radius:5px; }
+  .mslider .thumb { position:absolute; top:3px; bottom:3px; width:14px; margin-left:-7px; border-radius:5px; background:linear-gradient(#e8edf2,#aeb7c2); box-shadow:0 2px 5px rgba(0,0,0,.5); }
+  .tabs { display:flex; gap:26px; padding:0 18px; border-bottom:1px solid var(--line2); }
+  .tab { appearance:none; background:transparent; border:0; border-bottom:2px solid transparent; color:var(--ink2); font:inherit; font-size:10.5px; letter-spacing:2.2px; text-transform:uppercase; padding:11px 2px; cursor:pointer; }
+  .tab .no { color:var(--muted); margin-right:8px; font-size:9px; }
+  .tab.on { color:#fff; border-bottom-color:var(--accent); }
+  .tab.on .no { color:var(--accent); }
+  .pages { flex:1; min-height:0; overflow:auto; }
+  .page { display:none; padding:12px 18px; }
+  .page.on { display:block; }
+  .panel { background:linear-gradient(180deg,#161d26,#131920); border:1px solid var(--line2); border-radius:6px; margin-bottom:12px; }
+  .panel > .head { display:flex; gap:10px; align-items:center; height:30px; padding:0 14px; border-bottom:1px solid var(--line); font-size:10px; letter-spacing:2.2px; text-transform:uppercase; }
+  .panel > .head .no { color:var(--muted); }
+  .panel > .head .ttl { color:#eef2f6; font-weight:700; }
+  .panel > .head .hint { margin-left:auto; color:var(--muted); font-size:8.5px; letter-spacing:1.4px; }
+  .panel > .body { padding:12px 14px; }
+  .mgrid { display:grid; grid-template-columns:112px repeat(16, minmax(0,1fr)); gap:3px; align-items:stretch; }
+  .rowlbl { display:flex; align-items:center; justify-content:space-between; gap:6px; padding-right:6px; font-size:10px; letter-spacing:1px; text-transform:uppercase; }
+  .rowlbl .nm { font-weight:700; }
+  .grp { display:inline-flex; background:var(--well); border:1px solid var(--line2); border-radius:6px; padding:1px; }
+  .grp button { appearance:none; border:0; background:transparent; color:var(--ink2); font:inherit; font-size:9px; font-weight:700; padding:2px 6px; border-radius:5px; cursor:pointer; }
+  .grp button.on { background:var(--accent); color:#0b1511; }
+  .cell { position:relative; height:40px; background:var(--well); border:1px solid var(--line); border-radius:4px; cursor:crosshair; overflow:hidden; touch-action:none; }
+  .cell .fl { position:absolute; left:0; right:0; bottom:0; background:var(--accent); opacity:.85; }
+  .cell:hover { border-color:rgba(255,255,255,.25); }
+  .bandlbl { text-align:center; font-size:8px; color:var(--muted); font-variant-numeric:tabular-nums; padding-top:3px; white-space:nowrap; overflow:hidden; }
+  .gr { position:relative; height:84px; background:var(--well); border:1px solid var(--line); border-radius:4px; overflow:hidden; }
+  .gr .fl { position:absolute; left:0; right:0; top:0; background:#ff9f5a; }
+  .gr .rd { position:absolute; left:0; right:0; bottom:2px; text-align:center; font-size:8px; color:var(--ink2); font-variant-numeric:tabular-nums; }
+  .stems { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:12px; }
+  .stem { background:linear-gradient(180deg,#161d26,#131920); border:1px solid var(--line2); border-radius:6px; }
+  .stem .head { height:30px; display:flex; align-items:center; padding:0 14px; border-bottom:1px solid var(--line); font-size:10px; letter-spacing:2.2px; text-transform:uppercase; font-weight:700; color:var(--accent); }
+  .stem .knobs { display:grid; grid-template-columns:repeat(5,1fr); gap:2px; padding:12px 8px; justify-items:center; }
+  .kc { display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .kc .num { font-size:10px; font-variant-numeric:tabular-nums; color:#e6ebf1; white-space:nowrap; }
+  .kc .lbl { font-size:8px; letter-spacing:1.2px; text-transform:uppercase; color:var(--ink2); }
+  .knob { cursor:ns-resize; touch-action:none; display:block; }
+  .knob .disc { fill:var(--disc); stroke:#2a3340; }
+  .knob .track { fill:none; stroke:#222b36; stroke-width:3.4; stroke-linecap:round; }
+  .knob .arc { fill:none; stroke:var(--accent); stroke-width:3.6; stroke-linecap:round; }
+  .knob .ind { stroke:#eef2f6; stroke-width:1.8; stroke-linecap:round; }
+  .tgl { appearance:none; border:1px solid var(--line2); background:var(--well); color:var(--ink2); font:inherit; font-size:10px; font-weight:700; letter-spacing:2px; text-transform:uppercase; padding:7px 16px; border-radius:6px; cursor:pointer; }
+  .tgl.on { background:var(--accent); color:#0b1511; border-color:var(--accent); }
+  .tgl.busy { background:#e9c46a; color:#1b1507; border-color:#e9c46a; }
+  .toprow { display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+  .toprow .note { color:var(--muted); font-size:9px; letter-spacing:1.2px; text-transform:uppercase; }
+  .kgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(86px,1fr)); gap:10px 4px; justify-items:center; max-width:640px; }
+  .ameter { margin-top:16px; max-width:640px; }
+  .ameter .trk { position:relative; height:16px; background:var(--well); border:1px solid var(--line2); border-radius:5px; overflow:hidden; }
+  .ameter .lvl { position:absolute; left:0; top:0; bottom:0; background:var(--accent); opacity:.55; width:0; }
+  .ameter .tgt { position:absolute; top:-1px; bottom:-1px; width:2px; background:#ff9f5a; }
+  .ameter .scale { display:flex; justify-content:space-between; font-size:8px; color:var(--muted); margin-top:3px; font-variant-numeric:tabular-nums; }
+  .ameter .read { display:flex; gap:22px; margin-top:8px; font-size:10px; color:var(--ink2); font-variant-numeric:tabular-nums; }
+  .ameter .read b { color:var(--ink); }
+  .rgrid { display:grid; grid-template-columns:112px repeat(16, minmax(0,1fr)); gap:3px; align-items:stretch; margin-top:6px; }
+  .rgrid .cell .fl { background:#ff9f5a; }
+  .rsel { margin-top:8px; font-size:10px; color:var(--ink2); font-variant-numeric:tabular-nums; min-height:14px; }
+  .scbar { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; margin-bottom:12px; padding:10px 14px; background:linear-gradient(180deg,#161d26,#131920); border:1px solid var(--line2); border-radius:6px; }
+  .scbar .ttl { font-size:10px; letter-spacing:2.2px; text-transform:uppercase; font-weight:700; color:#eef2f6; }
+  .scbar .sub { font-size:8.5px; letter-spacing:1.2px; color:var(--muted); text-transform:uppercase; }
+  .scm { position:relative; width:150px; height:12px; background:var(--well); border:1px solid var(--line2); border-radius:4px; overflow:hidden; }
+  .scm .lv { position:absolute; left:0; top:0; bottom:0; width:0; background:#6fd8bd; opacity:.8; }
+  .scrd { font-size:10px; color:var(--ink2); font-variant-numeric:tabular-nums; min-width:62px; }
+  .srcs { display:inline-flex; gap:4px; align-items:center; }
+  .srcs .lab { font-size:8.5px; letter-spacing:1.2px; color:var(--muted); text-transform:uppercase; margin-right:2px; }
+  .srcb { appearance:none; border:1px solid var(--line2); background:var(--well); color:var(--ink2); font:inherit; font-size:9px; font-weight:700; letter-spacing:1px; text-transform:uppercase; padding:4px 9px; border-radius:6px; cursor:pointer; }
+  .srcb.on { background:var(--accent); color:#0b1511; border-color:var(--accent); }
+  .menu { position:fixed; z-index:50; background:var(--panel); border:1px solid var(--line2); border-radius:6px; padding:4px; box-shadow:0 12px 30px rgba(0,0,0,.55); }
+  .menu .mi { padding:6px 11px; font-size:10px; color:var(--ink2); cursor:pointer; border-radius:5px; }
+  .menu .mi:hover { background:#1b232d; color:var(--ink); }
+</style>
+</head>
+<body>
+<div class='app'>
+  <div class='top'>
+    <svg viewBox='0 0 28 28' width='28' height='28'>
+      <rect x='2' y='9' width='5' height='17' rx='1.5' fill='#6fd8bd'/>
+      <rect x='11' y='3' width='5' height='23' rx='1.5' fill='#a98bff'/>
+      <rect x='20' y='13' width='5' height='13' rx='1.5' fill='#e9c46a'/>
+    </svg>
+    <div>
+      <div class='brand'>BOTTOM LOCK</div>
+      <div class='tag'>Master-bus sub organiser &middot; 20-180 Hz &middot; 16 bands &middot; Morph / Anchor / Rest Yield</div>
+    </div>
+  </div>
+
+  <div class='morph'>
+    <div class='cap'><span>&larr; B ducks A</span><span>Morph <b id='morphRd'>0.00</b></span><span>A ducks B &rarr;</span></div>
+    <div class='mslider' id='morph' data-param='0'>
+      <div class='center'></div>
+      <div class='fill' id='morphFill'></div>
+      <div class='thumb' id='morphThumb'></div>
+    </div>
+  </div>
+
+  <div class='tabs' id='tabs'>
+    <button class='tab on' data-page='matrix'><span class='no'>01</span>Routing</button>
+    <button class='tab' data-page='stems'><span class='no'>02</span>Stems</button>
+    <button class='tab' data-page='anchor'><span class='no'>03</span>Anchor</button>
+    <button class='tab' data-page='rest'><span class='no'>04</span>Rest Yield</button>
+  </div>
+
+  <div class='pages'>
+    <div class='page on' id='page-matrix'>
+      <div class='scbar'>
+        <span class='ttl'>Sidechain</span>
+        <div class='scm'><div class='lv' id='scLv'></div></div>
+        <span class='scrd' id='scRd'>no signal</span>
+        <div class='srcs' id='scSrcs'><span class='lab'>Listens to sidechain</span></div>
+        <button class='srcb' id='scMaster' title='On: the sidechain signal is also part of the master mix, so the other inputs hear the master minus the sidechain'>Sidechain is in the master</button>
+        <span class='sub' id='scHint'>Route a track (e.g. your kick) to this plugin's Sidechain input in the DAW</span>
+      </div>
+      <div class='panel'>
+        <div class='head'><span class='no'>01</span><span class='ttl'>Input x band matrix</span><span class='hint'>CLICK-DRAG: HEIGHT = WEIGHT &middot; RIGHT-CLICK CLEARS</span></div>
+        <div class='body'>
+          <div class='mgrid' id='mgrid'></div>
+        </div>
+      </div>
+    </div>
+    <div class='page' id='page-stems'>
+      <div class='stems' id='stems'></div>
+    </div>
+    <div class='page' id='page-anchor'>
+      <div class='panel'>
+        <div class='head'><span class='no'>03</span><span class='ttl'>Anchor &mdash; slow bottom rider</span><span class='hint'>HOLDS THE BOTTOM BANDS AT A TARGET LEVEL &middot; NEVER MORE THAN &plusmn; RANGE</span></div>
+        <div class='body'>
+          <div class='toprow'>
+            <button class='tgl' id='ancOn'>Anchor off</button>
+            <button class='tgl' id='ancLearn'>Learn</button>
+            <span class='note' id='ancNote'>Learn listens for 1.5 s and sets Target to what it hears</span>
+          </div>
+          <div class='kgrid' id='ancKnobs'></div>
+          <div class='ameter'>
+            <div class='trk'><div class='lvl' id='ancLvl'></div><div class='tgt' id='ancTgt'></div></div>
+            <div class='scale'><span>-60</span><span>-48</span><span>-36</span><span>-24</span><span>-12</span><span>0 dB</span></div>
+            <div class='read'><span>Bottom level <b id='ancLvlRd'>-</b></span><span>Target <b id='ancTgtRd'>-</b></span><span>Rider gain <b id='ancGainRd'>0.0 dB</b></span><span id='ancFrz' style='color:#e9c46a'></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class='page' id='page-rest'>
+      <div class='panel'>
+        <div class='head'><span class='no'>04</span><span class='ttl'>Rest Yield &mdash; the other low content steps aside</span><span class='hint'>DUCKS BANDS NO STEM IS USING WHILE THE STEMS / ANCHOR WORK</span></div>
+        <div class='body'>
+          <div class='toprow'>
+            <button class='tgl' id='restOn'>Rest Yield off</button>
+            <span class='note'>Anchored bands and bands a stem is working in are never ducked</span>
+          </div>
+          <div class='kgrid' id='restKnobs'></div>
+          <div class='rgrid' id='rgrid'></div>
+          <div class='rsel' id='rsel'>Click-drag the cells: height = how far that band yields (0-24 dB). Right-click clears.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+const NB = 16;
+const NI = 4;
+const names = ['Kick', 'Bass', 'Sub / 808', 'Other'];
+const accents = ['#6fd8bd', '#a98bff', '#e9c46a', '#7fb2e5'];
+const defRange = [[3, 13], [5, 15], [0, 10], [1, 0]];
+const defGroup = [0, 1, 1, 1];
+const NS = 'http://www.w3.org/2000/svg';
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const setParam = (i, v) => { if (window.vstai && window.vstai.setParam) window.vstai.setParam(i, v); };
+const onParam = (cb) => { if (window.vstai && window.vstai.onParam) window.vstai.onParam(cb); };
+
+function svgEl(tag, attrs) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+
+function fmt(v) {
+  const a = Math.abs(v);
+  if (a >= 100) return String(Math.round(v));
+  if (a >= 10) return v.toFixed(1);
+  return v.toFixed(2);
+}
+
+function bandHz(b) {
+  return 20 * Math.pow(9, (b + 0.5) / NB);
+}
+
+/* ---------- context menu ---------- */
+let openMenu = null;
+function closeMenu() {
+  if (openMenu) { openMenu.remove(); openMenu = null; }
+}
+addEventListener('pointerdown', (e) => {
+  if (openMenu && !openMenu.contains(e.target)) closeMenu();
+}, true);
+function showMenu(x, y, items) {
+  closeMenu();
+  const m = document.createElement('div');
+  m.className = 'menu';
+  items.forEach((it) => {
+    const d = document.createElement('div');
+    d.className = 'mi';
+    d.textContent = it.label;
+    d.onclick = () => { closeMenu(); it.fn(); };
+    m.append(d);
+  });
+  m.style.left = x + 'px';
+  m.style.top = y + 'px';
+  document.body.append(m);
+  openMenu = m;
+}
+function hostMenu(index) {
+  if (window.vstai && window.vstai.hostMenu) window.vstai.hostMenu(index);
+}
+
+/* ---------- tabs ---------- */
+function setupTabs() {
+  const tabs = [...document.querySelectorAll('.tab')];
+  tabs.forEach((t) => {
+    t.onclick = () => {
+      tabs.forEach((x) => x.classList.remove('on'));
+      t.classList.add('on');
+      document.querySelectorAll('.page').forEach((p) => p.classList.remove('on'));
+      document.getElementById('page-' + t.dataset.page).classList.add('on');
+    };
+  });
+}
+
+/* ---------- morph slider (param 0, -1..+1) ---------- */
+function setupMorph() {
+  const host = document.getElementById('morph');
+  const fill = document.getElementById('morphFill');
+  const thumb = document.getElementById('morphThumb');
+  const rd = document.getElementById('morphRd');
+  let value = 0;
+
+  function draw() {
+    const n = (value + 1) / 2;
+    thumb.style.left = (n * 100) + '%';
+    if (value >= 0) {
+      fill.style.left = '50%';
+      fill.style.width = (value * 50) + '%';
+    } else {
+      fill.style.left = (50 + value * 50) + '%';
+      fill.style.width = (-value * 50) + '%';
+    }
+    rd.textContent = (value > 0 ? '+' : '') + value.toFixed(2);
+  }
+
+  function set(v) {
+    value = clamp(v, -1, 1);
+    if (Math.abs(value) < 0.02) value = 0;
+    draw();
+    setParam(0, value);
+  }
+
+  function fromEvent(e) {
+    const r = host.getBoundingClientRect();
+    return clamp((e.clientX - r.left) / r.width, 0, 1) * 2 - 1;
+  }
+
+  let drag = false;
+  host.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    drag = true;
+    host.setPointerCapture(e.pointerId);
+    set(fromEvent(e));
+  });
+  host.addEventListener('pointermove', (e) => { if (drag) set(fromEvent(e)); });
+  host.addEventListener('pointerup', () => { drag = false; });
+  host.addEventListener('dblclick', () => set(0));
+  host.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    showMenu(e.clientX, e.clientY, [
+      { label: 'Reset to balanced', fn: () => set(0) },
+      { label: 'Create automation clip...', fn: () => hostMenu(0) }
+    ]);
+  });
+
+  onParam((i, v) => {
+    if (i === 0) { value = clamp(+v, -1, 1); draw(); }
+  });
+  draw();
+  setParam(0, value);
+}
+
+/* ---------- routing matrix (params 32..47, packed 4 cells x 6 bits) ---------- */
+const W = [];
+for (let i = 0; i < NI; i++) {
+  W[i] = [];
+  for (let b = 0; b < NB; b++) {
+    W[i][b] = (b >= defRange[i][0] && b <= defRange[i][1]) ? 63 : 0;
+  }
+}
+const cellEls = [];
+
+function pack(i, q) {
+  let v = 0;
+  for (let k = 0; k < 4; k++) v |= (W[i][q * 4 + k] & 63) << (6 * k);
+  return v;
+}
+
+function unpack(i, q, v) {
+  const n = Math.round(v);
+  for (let k = 0; k < 4; k++) W[i][q * 4 + k] = (n >> (6 * k)) & 63;
+}
+
+function renderCell(i, b) {
+  const el = cellEls[i][b];
+  el.firstChild.style.height = (W[i][b] / 63 * 100) + '%';
+}
+
+function renderMatrix() {
+  for (let i = 0; i < NI; i++) for (let b = 0; b < NB; b++) renderCell(i, b);
+}
+
+function sendQuad(i, b) {
+  const q = Math.floor(b / 4);
+  setParam(32 + i * 4 + q, pack(i, q));
+}
+
+function setCell(i, b, level) {
+  let v = Math.round(clamp(level, 0, 1) * 63);
+  if (v < 5) v = 0;
+  if (v === W[i][b]) return;
+  W[i][b] = v;
+  renderCell(i, b);
+  sendQuad(i, b);
+}
+
+function levelAt(el, e) {
+  const r = el.getBoundingClientRect();
+  return 1 - (e.clientY - r.top) / r.height;
+}
+
+function buildMatrix() {
+  const grid = document.getElementById('mgrid');
+
+  for (let i = 0; i < NI; i++) {
+    const lbl = document.createElement('div');
+    lbl.className = 'rowlbl';
+    lbl.style.color = accents[i];
+    const nm = document.createElement('span');
+    nm.className = 'nm';
+    nm.textContent = names[i];
+    const g = document.createElement('div');
+    g.className = 'grp';
+    g.style.setProperty('--accent', accents[i]);
+    g.dataset.param = 1 + i * 6;
+    const bA = document.createElement('button');
+    bA.textContent = 'A';
+    const bB = document.createElement('button');
+    bB.textContent = 'B';
+    g.append(bA, bB);
+    lbl.append(nm, g);
+    grid.append(lbl);
+
+    let grp = defGroup[i];
+    const drawGroup = () => {
+      bA.classList.toggle('on', grp === 0);
+      bB.classList.toggle('on', grp === 1);
+    };
+    const setGroup = (v) => {
+      grp = v;
+      drawGroup();
+      setParam(1 + i * 6, grp);
+    };
+    bA.onclick = () => setGroup(0);
+    bB.onclick = () => setGroup(1);
+    onParam((idx, v) => {
+      if (idx === 1 + i * 6) { grp = +v >= 0.5 ? 1 : 0; drawGroup(); }
+    });
+    drawGroup();
+    setParam(1 + i * 6, grp);
+
+    cellEls[i] = [];
+    for (let b = 0; b < NB; b++) {
+      const c = document.createElement('div');
+      c.className = 'cell';
+      c.style.setProperty('--accent', accents[i]);
+      c.dataset.i = i;
+      c.dataset.b = b;
+      c.title = names[i] + ' @ ' + Math.round(bandHz(b)) + ' Hz';
+      const fl = document.createElement('div');
+      fl.className = 'fl';
+      fl.style.background = accents[i];
+      c.append(fl);
+      c.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        setCell(i, b, 0);
+      });
+      grid.append(c);
+      cellEls[i][b] = c;
+    }
+  }
+
+  // frequency labels
+  grid.append(document.createElement('div'));
+  for (let b = 0; b < NB; b++) {
+    const l = document.createElement('div');
+    l.className = 'bandlbl';
+    l.textContent = (b % 3 === 0) ? String(Math.round(bandHz(b))) : '';
+    grid.append(l);
+  }
+
+  // gain-reduction meters
+  const grLbl = document.createElement('div');
+  grLbl.className = 'rowlbl';
+  grLbl.style.color = '#ff9f5a';
+  grLbl.innerHTML = '<span class=nm>GR / band</span>';
+  grid.append(grLbl);
+  window.grBars = [];
+  for (let b = 0; b < NB; b++) {
+    const m = document.createElement('div');
+    m.className = 'gr';
+    const fl = document.createElement('div');
+    fl.className = 'fl';
+    fl.style.height = '0%';
+    const rd = document.createElement('div');
+    rd.className = 'rd';
+    m.append(fl, rd);
+    grid.append(m);
+    window.grBars.push({ fl, rd });
+  }
+
+  // click-drag painting (height inside the cell = weight)
+  let painting = false;
+  grid.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const el = e.target.closest('.cell');
+    if (!el) return;
+    painting = true;
+    grid.setPointerCapture(e.pointerId);
+    setCell(+el.dataset.i, +el.dataset.b, levelAt(el, e));
+  });
+  grid.addEventListener('pointermove', (e) => {
+    if (!painting) return;
+    const t = document.elementFromPoint(e.clientX, e.clientY);
+    const el = t && t.closest ? t.closest('.cell') : null;
+    if (el) setCell(+el.dataset.i, +el.dataset.b, levelAt(el, e));
+  });
+  const stop = () => { painting = false; };
+  grid.addEventListener('pointerup', stop);
+  grid.addEventListener('pointercancel', stop);
+
+  // restore / automation for matrix params
+  onParam((idx, v) => {
+    if (idx >= 32 && idx <= 47) {
+      const i = Math.floor((idx - 32) / 4);
+      const q = (idx - 32) % 4;
+      unpack(i, q, +v);
+      for (let k = 0; k < 4; k++) renderCell(i, q * 4 + k);
+    }
+  });
+
+  renderMatrix();
+  for (let i = 0; i < NI; i++) for (let q = 0; q < 4; q++) setParam(32 + i * 4 + q, pack(i, q));
+}
+
+/* ---------- gain-reduction readout (DSP writes params 59..62) ---------- */
+function pollMeters() {
+  const smooth = new Array(NB).fill(0);
+  function loop() {
+    for (let q = 0; q < 4; q++) {
+      let raw = 0;
+      try {
+        const r = window.vstai && window.vstai.getParam ? window.vstai.getParam(59 + q) : 0;
+        raw = typeof r === 'number' ? Math.round(r) : 0;
+      } catch (err) {
+        raw = 0;
+      }
+      for (let k = 0; k < 4; k++) {
+        const b = q * 4 + k;
+        const db = ((raw >> (6 * k)) & 63) / 2.625;
+        smooth[b] = Math.max(db, smooth[b] - 0.4);
+        const bar = window.grBars[b];
+        if (bar) {
+          bar.fl.style.height = clamp(smooth[b] / 24, 0, 1) * 100 + '%';
+          bar.rd.textContent = smooth[b] > 0.2 ? smooth[b].toFixed(1) : '';
+        }
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+/* ---------- knobs for the per-stem settings ---------- */
+function makeKnob(parent, cfg) {
+  const cell = document.createElement('div');
+  cell.className = 'kc';
+  const host = document.createElement('div');
+  host.dataset.param = cfg.index;
+  const num = document.createElement('div');
+  num.className = 'num';
+  const lbl = document.createElement('div');
+  lbl.className = 'lbl';
+  lbl.textContent = cfg.label;
+  cell.append(host, num, lbl);
+  parent.append(cell);
+
+  const size = cfg.size || 40;
+  const svg = svgEl('svg', { viewBox: '0 0 100 100', width: size, height: size, class: 'knob' });
+  const a0 = 135;
+  const a1 = 405;
+  const R = 39;
+  const polar = (deg, r) => [50 + r * Math.cos(deg * Math.PI / 180), 50 + r * Math.sin(deg * Math.PI / 180)];
+  const arcPath = (from, to, r) => {
+    const s = polar(from, r);
+    const e = polar(to, r);
+    return 'M ' + s[0] + ' ' + s[1] + ' A ' + r + ' ' + r + ' 0 ' + (to - from > 180 ? 1 : 0) + ' 1 ' + e[0] + ' ' + e[1];
+  };
+  const arc = svgEl('path', { class: 'arc' });
+  const ind = svgEl('line', { class: 'ind' });
+  svg.append(svgEl('circle', { class: 'disc', cx: 50, cy: 50, r: 30 }));
+  svg.append(svgEl('path', { class: 'track', d: arcPath(a0, a1, R) }));
+  svg.append(arc, ind);
+  host.append(svg);
+
+  const toNorm = (v) => cfg.log ? Math.log(v / cfg.min) / Math.log(cfg.max / cfg.min) : (v - cfg.min) / (cfg.max - cfg.min);
+  const fromNorm = (n) => cfg.log ? cfg.min * Math.pow(cfg.max / cfg.min, n) : cfg.min + n * (cfg.max - cfg.min);
+  let value = cfg.def;
+
+  function readout() {
+    return (cfg.int ? String(Math.round(value)) : fmt(value)) + cfg.suffix;
+  }
+
+  function draw() {
+    const n = clamp(toNorm(value), 0, 1);
+    const ang = a0 + n * (a1 - a0);
+    arc.setAttribute('d', arcPath(a0, ang, R));
+    const p1 = polar(ang, 11);
+    const p2 = polar(ang, 29);
+    ind.setAttribute('x1', p1[0]);
+    ind.setAttribute('y1', p1[1]);
+    ind.setAttribute('x2', p2[0]);
+    ind.setAttribute('y2', p2[1]);
+    num.textContent = readout();
+  }
+
+  function set(v) {
+    value = clamp(v, cfg.min, cfg.max);
+    if (cfg.int) value = Math.round(value);
+    draw();
+    setParam(cfg.index, value);
+  }
+
+  let drag = null;
+  svg.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    drag = { y: e.clientY, n: clamp(toNorm(value), 0, 1) };
+    svg.setPointerCapture(e.pointerId);
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const speed = e.shiftKey ? 900 : 200;
+    set(fromNorm(clamp(drag.n + (drag.y - e.clientY) / speed, 0, 1)));
+  });
+  const end = () => { drag = null; };
+  svg.addEventListener('pointerup', end);
+  svg.addEventListener('pointercancel', end);
+  svg.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    set(fromNorm(clamp(toNorm(value) - Math.sign(e.deltaY) * 0.025, 0, 1)));
+  }, { passive: false });
+  svg.addEventListener('dblclick', () => set(cfg.def));
+  svg.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    showMenu(e.clientX, e.clientY, [
+      { label: 'Reset to default', fn: () => set(cfg.def) },
+      { label: 'Create automation clip...', fn: () => hostMenu(cfg.index) }
+    ]);
+  });
+
+  onParam((i, v) => {
+    if (i === cfg.index) {
+      value = clamp(+v, cfg.min, cfg.max);
+      draw();
+    }
+  });
+  draw();
+  setParam(cfg.index, value);
+  // lets the page show a value the DSP itself wrote (Learn)
+  return { apply(v) { value = clamp(+v, cfg.min, cfg.max); draw(); }, get() { return value; } };
+}
+
+function buildStems() {
+  const root = document.getElementById('stems');
+  for (let i = 0; i < NI; i++) {
+    const box = document.createElement('div');
+    box.className = 'stem';
+    box.style.setProperty('--accent', accents[i]);
+    const head = document.createElement('div');
+    head.className = 'head';
+    head.textContent = names[i];
+    const knobs = document.createElement('div');
+    knobs.className = 'knobs';
+    box.append(head, knobs);
+    root.append(box);
+    const base = 1 + i * 6;
+    makeKnob(knobs, { index: base + 1, label: 'Depth', min: 0, max: 24, def: 6, suffix: ' dB' });
+    makeKnob(knobs, { index: base + 2, label: 'Attack', min: 0.1, max: 100, def: 5, suffix: ' ms', log: true });
+    makeKnob(knobs, { index: base + 3, label: 'Release', min: 10, max: 1000, def: 120, suffix: ' ms', log: true });
+    makeKnob(knobs, { index: base + 4, label: 'Sens', min: 0, max: 1, def: 0.5, suffix: '' });
+    makeKnob(knobs, { index: base + 5, label: 'Match', min: -12, max: 12, def: 0, suffix: ' dB' });
+  }
+}
+
+/* ---------- on/off toggle bound to a param ---------- */
+function makeToggle(el, index, textOn, textOff, def) {
+  let on = !!def;
+  const draw = () => { el.classList.toggle('on', on); el.textContent = on ? textOn : textOff; };
+  el.onclick = () => { on = !on; draw(); setParam(index, on ? 1 : 0); };
+  onParam((i, v) => { if (i === index) { on = +v >= 0.5; draw(); } });
+  draw();
+  setParam(index, on ? 1 : 0);
+}
+
+const getParam = (i) => {
+  try {
+    const r = window.vstai && window.vstai.getParam ? window.vstai.getParam(i) : 0;
+    return typeof r === 'number' && isFinite(r) ? r : 0;
+  } catch (err) { return 0; }
+};
+
+/* ---------- Anchor page (params 25..31, readouts 57/58) ---------- */
+let ancTargetKnob = null;
+let ancFreezeKnob = null;
+function buildAnchor() {
+  makeToggle(document.getElementById('ancOn'), 25, 'Anchor on', 'Anchor off', 0);
+  const k = document.getElementById('ancKnobs');
+  ancTargetKnob = makeKnob(k, { index: 26, label: 'Target', min: -60, max: 0, def: -24, suffix: ' dB', size: 52 });
+  makeKnob(k, { index: 27, label: 'Range +/-', min: 0, max: 3, def: 3, suffix: ' dB', size: 52 });
+  makeKnob(k, { index: 28, label: 'Time', min: 100, max: 2000, def: 600, suffix: ' ms', log: true, size: 52 });
+  ancFreezeKnob = makeKnob(k, { index: 30, label: 'Freeze below', min: -90, max: -30, def: -60, suffix: ' dB', size: 52 });
+  makeKnob(k, { index: 31, label: 'Bands', min: 1, max: 16, def: 8, suffix: '', int: true, size: 52 });
+
+  const learn = document.getElementById('ancLearn');
+  const note = document.getElementById('ancNote');
+  let learning = false;
+  learn.onclick = () => {
+    if (learning) return;
+    learning = true;
+    learn.classList.add('busy');
+    learn.textContent = 'Listening...';
+    note.textContent = 'Play the part you want to hold for 1.5 s';
+    setParam(29, 1);
+  };
+
+  const lvl = document.getElementById('ancLvl');
+  const tgt = document.getElementById('ancTgt');
+  const lvlRd = document.getElementById('ancLvlRd');
+  const tgtRd = document.getElementById('ancTgtRd');
+  const gRd = document.getElementById('ancGainRd');
+  const frz = document.getElementById('ancFrz');
+  const pos = (db) => clamp((db + 60) / 60, 0, 1) * 100 + '%';
+  let target = -24;
+  (function loop() {
+    const hasHost = !!(window.vstai && window.vstai.getParam);   // test benches have no readouts
+    const lv = hasHost ? getParam(57) : -120;
+    const g = hasHost ? getParam(58) : 0;
+    target = ancTargetKnob.get();
+    const freeze = ancFreezeKnob.get();
+    lvl.style.width = pos(lv);
+    tgt.style.left = pos(target);
+    lvlRd.textContent = lv <= -100 ? '-inf' : lv.toFixed(1) + ' dB';
+    tgtRd.textContent = target.toFixed(1) + ' dB';
+    gRd.textContent = (g > 0 ? '+' : '') + g.toFixed(2) + ' dB';
+    frz.textContent = (lv < freeze && getParam(25) >= 0.5) ? 'FROZEN' : '';
+    if (learning && getParam(29) < 0.5) {      // the DSP clears the trigger when it has finished
+      learning = false;
+      learn.classList.remove('busy');
+      learn.textContent = 'Learn';
+      const learned = getParam(26);                // the DSP wrote the measured level into Target
+      if (learned >= -60 && learned <= 0) ancTargetKnob.apply(learned);
+      target = ancTargetKnob.get();
+      note.textContent = 'Target is now ' + target.toFixed(1) + ' dB';
+    }
+    requestAnimationFrame(loop);
+  })();
+}
+
+/* ---------- Rest Yield page (params 48..55) ---------- */
+const RD = new Array(NB).fill(0);          // 0..63 per band -> 0..24 dB
+const rcell = [];
+function restPack(q) {
+  let v = 0;
+  for (let k = 0; k < 4; k++) v |= (RD[q * 4 + k] & 63) << (6 * k);
+  return v;
+}
+function restRender(b) {
+  rcell[b].firstChild.style.height = (RD[b] / 63 * 100) + '%';
+}
+function restSet(b, level) {
+  let v = Math.round(clamp(level, 0, 1) * 63);
+  if (v < 3) v = 0;
+  if (v === RD[b]) return;
+  RD[b] = v;
+  restRender(b);
+  setParam(48 + (b >> 2), restPack(b >> 2));
+  restInfo(b);
+}
+function restInfo(b) {
+  document.getElementById('rsel').textContent = Math.round(bandHz(b)) + ' Hz  yields up to ' + (RD[b] / 63 * 24).toFixed(1) + ' dB';
+}
+function buildRest() {
+  makeToggle(document.getElementById('restOn'), 52, 'Rest Yield on', 'Rest Yield off', 0);
+  const k = document.getElementById('restKnobs');
+  makeKnob(k, { index: 53, label: 'Follows stems', min: 0, max: 1, def: 1, suffix: '', size: 52 });
+  makeKnob(k, { index: 54, label: 'Follows anchor', min: 0, max: 1, def: 1, suffix: '', size: 52 });
+  makeKnob(k, { index: 55, label: 'Release', min: 20, max: 2000, def: 250, suffix: ' ms', log: true, size: 52 });
+
+  const grid = document.getElementById('rgrid');
+  const lbl = document.createElement('div');
+  lbl.className = 'rowlbl';
+  lbl.style.color = '#ff9f5a';
+  lbl.innerHTML = '<span class=nm>Depth / band</span>';
+  grid.append(lbl);
+  for (let b = 0; b < NB; b++) {
+    const c = document.createElement('div');
+    c.className = 'cell';
+    c.dataset.b = b;
+    c.title = Math.round(bandHz(b)) + ' Hz';
+    const fl = document.createElement('div');
+    fl.className = 'fl';
+    c.append(fl);
+    c.addEventListener('contextmenu', (e) => { e.preventDefault(); restSet(b, 0); });
+    grid.append(c);
+    rcell[b] = c;
+    restRender(b);
+  }
+  grid.append(document.createElement('div'));
+  for (let b = 0; b < NB; b++) {
+    const l = document.createElement('div');
+    l.className = 'bandlbl';
+    l.textContent = (b % 3 === 0) ? String(Math.round(bandHz(b))) : '';
+    grid.append(l);
+  }
+  let painting = false;
+  const at = (e) => {
+    const t = document.elementFromPoint(e.clientX, e.clientY);
+    const el = t && t.closest ? t.closest('.cell') : null;
+    if (el && el.dataset.b !== undefined && grid.contains(el)) restSet(+el.dataset.b, levelAt(el, e));
+  };
+  grid.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; painting = true; grid.setPointerCapture(e.pointerId); at(e); });
+  grid.addEventListener('pointermove', (e) => { if (painting) at(e); });
+  const stop = () => { painting = false; };
+  grid.addEventListener('pointerup', stop);
+  grid.addEventListener('pointercancel', stop);
+
+  onParam((idx, v) => {
+    if (idx >= 48 && idx <= 51) {
+      const q = idx - 48, n = Math.round(+v);
+      for (let j = 0; j < 4; j++) { RD[q * 4 + j] = (n >> (6 * j)) & 63; restRender(q * 4 + j); }
+    }
+  });
+  for (let q = 0; q < 4; q++) setParam(48 + q, restPack(q));
+}
+
+/* ---------- sidechain (param 56 = routing mask, display[0] = sidechain peak dB, display[1..4] = input activity) ---------- */
+function buildSidechain() {
+  let mask = 17;                               // Kick listens to the sidechain; the sidechain is part of the master
+  const send = () => setParam(56, mask);
+  const wrap = document.getElementById('scSrcs');
+  const btns = [];
+  for (let i = 0; i < NI; i++) {
+    const b = document.createElement('button');
+    b.className = 'srcb';
+    b.textContent = names[i];
+    b.style.setProperty('--accent', accents[i]);
+    b.onclick = () => { mask ^= (1 << i); draw(); send(); };
+    wrap.append(b);
+    btns.push(b);
+  }
+  const mb = document.getElementById('scMaster');
+  mb.onclick = () => { mask ^= 16; draw(); send(); };
+  function draw() {
+    btns.forEach((b, i) => b.classList.toggle('on', !!(mask & (1 << i))));
+    mb.classList.toggle('on', !!(mask & 16));
+  }
+  onParam((i, v) => { if (i === 56) { mask = Math.max(0, Math.min(31, Math.round(+v))); draw(); } });
+  draw();
+  send();
+  if (window.vstai && window.vstai.onDisplay) {
+    window.vstai.onDisplay((d) => {
+      const pk = +d[0];
+      const lv = document.getElementById('scLv'), rd = document.getElementById('scRd');
+      if (!isFinite(pk) || pk <= -100) {
+        lv.style.width = '0%';
+        rd.textContent = 'no signal';
+      } else {
+        lv.style.width = Math.max(0, Math.min(100, (pk + 60) / 60 * 100)) + '%';
+        rd.textContent = pk.toFixed(1) + ' dB';
+      }
+      for (let i = 0; i < NI; i++) btns[i].style.boxShadow = (+d[1 + i] > 0.05) ? '0 0 0 2px ' + accents[i] + '88' : 'none';
+    });
+  }
+}
+
+/* ---------- boot ---------- */
+function boot() {
+  setupTabs();
+  setupMorph();
+  buildMatrix();
+  buildStems();
+  buildAnchor();
+  buildRest();
+  buildSidechain();
+  pollMeters();
+}
+
+(function waitForHost() {
+  function go() {
+    if (window.vstai.onReady) window.vstai.onReady(boot);
+    else boot();
+  }
+  if (window.vstai) { go(); return; }
+  const t = setInterval(() => {
+    if (window.vstai) { clearInterval(t); go(); }
+  }, 25);
+})();
+</script>
+</body>
+</html>

@@ -78,6 +78,14 @@ namespace
     {
         return i < args.size() ? args[i].toString() : juce::String();
     }
+
+    // The language the editor is working in: a plugin keeps the one it was made in; with
+    // nothing built yet it is the Settings choice (what the next Generate will use).
+    juce::String effectiveLanguage (const VstaiDocument& d)
+    {
+        return (d.assembly.isNotEmpty() || ! d.wasm.empty()) ? vstai::dsplang::normalise (d.language)
+                                                             : vstai::appsettings::dspLanguage();
+    }
 }
 
 WebEditor::WebEditor (VstaiAudioProcessor& p)
@@ -284,13 +292,15 @@ WebEditor::WebEditor (VstaiAudioProcessor& p)
             complete (vstai::buildManualPrompt (argStr (a, 0), d.assembly, d.html,
                                                 safe->processor.isInstrument(),
                                                 style.designName,
-                                                style.designPrinciples));
+                                                style.designPrinciples,
+                                                effectiveLanguage (d)));
         })
         // Short follow-up prompt for iterating in the SAME chat (no re-paste of the
         // system rules or current code — the chat already holds them).
-        .withNativeFunction ("buildManualUpdatePrompt", [] (const VarArray& a, Completion complete)
+        .withNativeFunction ("buildManualUpdatePrompt", [safe] (const VarArray& a, Completion complete)
         {
-            complete (vstai::buildManualUpdatePrompt (argStr (a, 0)));
+            complete (vstai::buildManualUpdatePrompt (argStr (a, 0),
+                          safe != nullptr ? effectiveLanguage (safe->processor.getDocument()) : juce::String()));
         })
         // Publish the compiled plugin to the configured web catalogue. Prompts for a
         // name, bakes it into the document, then POSTs the .vstai JSON (html + wasm +
@@ -376,11 +386,12 @@ WebEditor::WebEditor (VstaiAudioProcessor& p)
             }), true);
             safe->trackDialog (aw);
         })
-        .withNativeFunction ("manualFixPrompt", [] (const VarArray& a, Completion complete)
+        .withNativeFunction ("manualFixPrompt", [safe] (const VarArray& a, Completion complete)
         {
-            // Fix request to paste back into the chatbot: failed AssemblyScript + the
+            // Fix request to paste back into the chatbot: the failed DSP source + the
             // compiler diagnostics, in the same fenced-block reply format.
-            complete (vstai::buildManualFixPrompt (argStr (a, 0), argStr (a, 1)));
+            complete (vstai::buildManualFixPrompt (argStr (a, 0), argStr (a, 1),
+                          safe != nullptr ? effectiveLanguage (safe->processor.getDocument()) : juce::String()));
         })
         .withNativeFunction ("applyManualReply", [safe] (const VarArray& a, Completion complete)
         {
@@ -399,7 +410,7 @@ WebEditor::WebEditor (VstaiAudioProcessor& p)
             const auto htmlSrc = argStr (a, 1).trim();
             const auto jsonSrc = argStr (a, 2).trim();
             const auto prompt  = argStr (a, 3);
-            if (asmSrc.isEmpty()) { complete (result (false, "Paste the AssemblyScript first.")); return; }
+            if (asmSrc.isEmpty()) { complete (result (false, "Paste the DSP code first.")); return; }
 
             // Optional params/explanation from the pasted JSON block (either the
             // {params,explanation} object or a bare params array).
@@ -452,8 +463,9 @@ WebEditor::WebEditor (VstaiAudioProcessor& p)
 
             safe->processor.applyEditedSource (asmSrc, htmlSrc);
             const bool hasDiag = a.size() > 2 && argStr (a, 2).isNotEmpty();
+            const auto langName = vstai::dsplang::displayName (effectiveLanguage (safe->processor.getDocument()));
             juce::String prompt = hasDiag
-                ? ("The current DSP does not compile. Fix the AssemblyScript so it compiles cleanly; keep the "
+                ? ("The current DSP does not compile. Fix the " + langName + " so it compiles cleanly; keep the "
                    "behaviour, the HTML GUI and the parameter indices stable unless the fix requires changing "
                    "them.\n\n=== COMPILER OUTPUT ===\n" + argStr (a, 2))
                 : juce::String ("Review the current DSP and GUI for bugs and fix any issues you find, keeping "
@@ -816,6 +828,46 @@ WebEditor::WebEditor (VstaiAudioProcessor& p)
             if (safe != nullptr && ! safe->processor.getDocument().hasPlugin())
                 safe->emitEvent ("documentChanged", safe->currentState());
             complete (result (true, "Removed."));
+        })
+        // ---- DSP language (Settings): AssemblyScript or Faust, for NEW plugins ----
+        .withNativeFunction ("getDspLanguage", [safe] (const VarArray&, Completion complete)
+        {
+            const auto sel = vstai::appsettings::dspLanguage();
+            const bool locked = safe != nullptr && (! safe->processor.getDocument().assembly.isEmpty()
+                                                    || ! safe->processor.getDocument().wasm.empty());
+            juce::Array<var> rows;
+            auto add = [&] (const char* id, const char* name, const char* blurb)
+            {
+                auto* o = new juce::DynamicObject();
+                o->setProperty ("id",       id);
+                o->setProperty ("name",     name);
+                o->setProperty ("blurb",    blurb);
+                o->setProperty ("selected", sel == id);
+                rows.add (var (o));
+            };
+            add (vstai::dsplang::kAssemblyScript, "AssemblyScript",
+                 "Imperative TypeScript-like code. Full control over every sample: best for complex synths, "
+                 "sequencers, state machines and anything event-driven.");
+            add (vstai::dsplang::kFaust, "Faust",
+                 "Functional DSP language with a large tested library (filters, reverbs, oscillators, envelopes). "
+                 "Far shorter code and fewer tokens for effects and straightforward synths; polyphony, MIDI and "
+                 "tempo are handled for you.");
+            auto* wrap = new juce::DynamicObject();
+            wrap->setProperty ("rows", var (rows));
+            wrap->setProperty ("currentPluginLanguage",
+                               locked ? var (vstai::dsplang::displayName (safe->processor.getDocument().language)) : var());
+            complete (var (wrap));
+        })
+        .withNativeFunction ("setDspLanguage", [safe] (const VarArray& a, Completion complete)
+        {
+            vstai::appsettings::setDspLanguage (argStr (a, 0));
+            if (safe != nullptr) safe->emitEvent ("documentChanged", safe->currentState());
+            const auto name = vstai::dsplang::displayName (vstai::appsettings::dspLanguage());
+            const bool hasPlugin = safe != nullptr && (! safe->processor.getDocument().assembly.isEmpty()
+                                                       || ! safe->processor.getDocument().wasm.empty());
+            complete (result (true, hasPlugin
+                ? "New plugins will be written in " + name + ". The current plugin stays in its own language."
+                : "DSP language: " + name + " - the next build uses it."));
         })
         .withNativeFunction ("getUiLibs", [] (const VarArray&, Completion complete)
         {
@@ -1244,6 +1296,8 @@ juce::var WebEditor::currentState() const
                                           || vstai::guiFollowsHost (d.html));
     o->setProperty ("name",      d.name);
     o->setProperty ("assembly",  d.assembly);
+    o->setProperty ("language",  effectiveLanguage (d));            // what the DSP tab / next build uses
+    o->setProperty ("languageName", vstai::dsplang::displayName (effectiveLanguage (d)));
     o->setProperty ("html",      d.html.isNotEmpty() ? d.html : processor.getDisplayHtml());
     o->setProperty ("signedIn",  vstai::appsettings::isSignedIn());
     o->setProperty ("generationSource", vstai::appsettings::generationSource());

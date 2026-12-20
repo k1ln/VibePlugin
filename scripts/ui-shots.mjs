@@ -174,6 +174,11 @@ window.__JUCE__ = {
           case "getAccount":        return reply({ signedIn: false });
           case "getSettings":       return reply({ anthropicKey: "", publishUrl: "", notaryProfile: "", genSource: "anthropic", applyDesignStyle: true });
           case "getDesigns":        return reply(${JSON.stringify(fx.designs)});
+          case "getDspLanguage":    return reply({ rows: [
+            { id: "assemblyscript", name: "AssemblyScript", blurb: "Imperative TypeScript-like code. Full control over every sample: best for complex synths, sequencers, state machines and anything event-driven.", selected: true },
+            { id: "faust", name: "Faust", blurb: "Functional DSP language with a large tested library (filters, reverbs, oscillators, envelopes). Far shorter code and fewer tokens for effects and straightforward synths; polyphony, MIDI and tempo are handled for you.", selected: false },
+          ], currentPluginLanguage: null });
+          case "setDspLanguage":    return reply({ ok: true, message: "DSP language: Faust - the next build uses it." });
           case "getUiLibs":         return reply([
             { id: "", name: "Built-in controls", license: "", blurb: "No library. The model draws its own SVG / canvas knobs and sliders.", selected: true, hasExample: false },
             { id: "webaudio-controls", name: "webaudio-controls", license: "Apache-2.0", blurb: "Custom-element knobs, sliders, switches and a keyboard.", selected: false, hasExample: true },

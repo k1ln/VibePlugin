@@ -1,6 +1,7 @@
 // VstaiDocument.cpp
 #include "VstaiDocument.h"
 #include "UiLibs.h"
+#include "DspLanguage.h"
 
 namespace
 {
@@ -87,6 +88,7 @@ namespace
         o->setProperty ("parent",       r.parent);
         o->setProperty ("prompt",       r.prompt);
         o->setProperty ("assembly",     r.assembly);
+        o->setProperty ("language",     r.language);
         o->setProperty ("html",         r.html);
         o->setProperty ("explanation",  r.explanation);
         o->setProperty ("provider",     r.provider);
@@ -110,6 +112,7 @@ namespace
             r.parent       = (int) o->getProperty ("parent");
             r.prompt       = o->getProperty ("prompt").toString();
             r.assembly     = o->getProperty ("assembly").toString();
+            r.language     = vstai::dsplang::normalise (o->getProperty ("language").toString());
             r.html         = o->getProperty ("html").toString();
             r.explanation  = o->getProperty ("explanation").toString();
             r.provider     = o->getProperty ("provider").toString();
@@ -130,6 +133,7 @@ juce::var VstaiDocument::toVar() const
     obj->setProperty ("format",       kFormatVersion);
     obj->setProperty ("name",         name);
     obj->setProperty ("assembly",     assembly);
+    obj->setProperty ("language",     language);
     obj->setProperty ("html",         html);
     obj->setProperty ("wasmBase64",   wasmToBase64 (wasm));
     obj->setProperty ("explanation",  lastExplanation);
@@ -178,6 +182,7 @@ VstaiDocument VstaiDocument::fromVar (const juce::var& v)
     {
         d.name            = obj->getProperty ("name").toString();
         d.assembly        = obj->getProperty ("assembly").toString();
+        d.language        = vstai::dsplang::normalise (obj->getProperty ("language").toString());
         d.html            = obj->getProperty ("html").toString();
         d.lastExplanation = obj->getProperty ("explanation").toString();
         d.isInstrument    = (bool) obj->getProperty ("isInstrument");
@@ -265,6 +270,10 @@ void VstaiDocument::applyBuildResult (const juce::var& r,
     {
         assembly        = obj->getProperty ("assembly").toString();
         wasm            = wasmBytes;
+        // The build loop stamps the language the plugin was compiled in (Faust or
+        // AssemblyScript); an artifact without one keeps the document's own.
+        if (obj->hasProperty ("language"))
+            language    = vstai::dsplang::normalise (obj->getProperty ("language").toString());
 
         const juce::String newName = obj->getProperty ("name").toString().trim();
         if (newName.isNotEmpty())
@@ -281,33 +290,36 @@ void VstaiDocument::applyBuildResult (const juce::var& r,
         if (newExplanation.isNotEmpty())
             lastExplanation = newExplanation;
 
-        if (auto* ps = obj->getProperty ("params").getArray())
-        {
-            if (ps->size() > 0)
-            {
-                params.clear();
-                for (const auto& pv : *ps)
-                {
-                    if (auto* po = pv.getDynamicObject())
-                    {
-                        VstaiParam p;
-                        p.name   = po->getProperty ("name").toString();
-                        p.index  = (int)    po->getProperty ("index");
-                        p.minVal = (double) po->getProperty ("min");
-                        p.maxVal = (double) po->getProperty ("max");
-                        p.defVal = (double) po->getProperty ("default");
-                        p.value  = p.defVal;
-                        params.push_back (p);
-                    }
-                }
-            }
-        }
+        if (obj->getProperty ("params").getArray() != nullptr)
+            setParamsFromVar (obj->getProperty ("params"));
     }
 
     if (prompt.trim().isNotEmpty())
         promptHistory.add (prompt.trim());
 
     pushRevision (prompt.trim());
+}
+
+void VstaiDocument::setParamsFromVar (const juce::var& array)
+{
+    auto* ps = array.getArray();
+    if (ps == nullptr || ps->isEmpty()) return;   // keep what we have rather than blank the map
+
+    params.clear();
+    for (const auto& pv : *ps)
+    {
+        if (auto* po = pv.getDynamicObject())
+        {
+            VstaiParam p;
+            p.name   = po->getProperty ("name").toString();
+            p.index  = (int)    po->getProperty ("index");
+            p.minVal = (double) po->getProperty ("min");
+            p.maxVal = (double) po->getProperty ("max");
+            p.defVal = (double) po->getProperty ("default");
+            p.value  = p.defVal;
+            params.push_back (p);
+        }
+    }
 }
 
 void VstaiDocument::pushRevision (const juce::String& promptLabel)
@@ -317,6 +329,7 @@ void VstaiDocument::pushRevision (const juce::String& promptLabel)
     r.parent       = activeRevision;
     r.prompt       = promptLabel;
     r.assembly     = assembly;
+    r.language     = language;
     r.html         = html;
     r.explanation  = lastExplanation;
     r.provider     = provider;
@@ -342,6 +355,7 @@ bool VstaiDocument::restoreRevision (int id)
         if (r.id == id)
         {
             assembly        = r.assembly;
+            language        = r.language;
             html            = r.html;
             lastExplanation = r.explanation;
             wasm            = r.wasm;

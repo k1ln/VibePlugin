@@ -12,6 +12,7 @@
 #include "PresetController.h"
 
 class AssemblyScriptCompiler;
+class DspToolchain;
 
 // Set per build target: 1 = instrument/synth, 0 = audio effect.
 #ifndef VSTAI_IS_SYNTH
@@ -290,7 +291,8 @@ private:
     std::unique_ptr<vstai::presets::Controller> presets_;   // the sound browser (created in the constructor)
     juce::String  previewOverrideHtml;     // see setPreviewOverrideHtml()
     bool          lockedFromBundle = false;   // a baked creation / force-lock was found
-    std::shared_ptr<AssemblyScriptCompiler> compiler; // shared so module JIT is reused
+    std::shared_ptr<DspToolchain>           toolchain; // both DSP compilers (AssemblyScript + Faust), picked by language
+    std::shared_ptr<AssemblyScriptCompiler> compiler;  // == toolchain->assemblyScript (WebCLAP export)
 
     double currentSampleRate = 44100.0;
     int    currentBlockSize  = 512;

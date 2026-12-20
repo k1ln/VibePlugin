@@ -187,11 +187,11 @@ ${cells}
 //  TEST BENCH — runs the wasm through Web Audio, embeds the real GUI, and
 //  shows a live waveform scope. Effects: riff / mic / file. Synths: keyboard.
 // =====================================================================
-function genTestHtml(name, params, opts, wasmB64, isInstrument, guiHtml) {
+function genTestHtml(name, params, opts, wasmB64, isInstrument, guiHtml, hasSidechain) {
   const accent = (opts && opts.accent) || "#ffb454";
   // GUIs (and the gallery contract) call noteOn(midiNote, velocity); the bench
   // turns the MIDI note into Hz in the message handler below.
-  const shim = '<script>window.vstai={onReady:function(f){f()},setParam:function(i,v){parent.postMessage({t:"p",i:i,v:v},"*")},noteOn:function(n,v){parent.postMessage({t:"on",id:n,v:v},"*")},noteOff:function(id){parent.postMessage({t:"off",id:id},"*")}};<\/script>';
+  const shim = '<script>window.vstai={onReady:function(f){f()},setParam:function(i,v){parent.postMessage({t:"p",i:i,v:v},"*")},noteOn:function(n,v){parent.postMessage({t:"on",id:n,v:v},"*")},noteOff:function(id){parent.postMessage({t:"off",id:id},"*")},onDisplay:function(f){(window.__dcb=window.__dcb||[]).push(f)}};window.addEventListener("message",function(e){var d=e.data||{};if(d.t==="d"&&window.__dcb)window.__dcb.forEach(function(f){try{f(d.v)}catch(x){}})});<\/script>';
   // use the plugin's own (bespoke) GUI if supplied, else the default generator;
   // inject the vstai shim robustly wherever the doc lets us.
   let gui = guiHtml || genHtml(name, params, opts);
@@ -245,9 +245,12 @@ function genTestHtml(name, params, opts, wasmB64, isInstrument, guiHtml) {
     <canvas id="scope" width="620" height="74"></canvas>
     <div class="row"><button id="go" class="off">▶ Start audio</button><span class="st" id="st">click Start (browsers need a gesture to begin audio)</span></div>
     ${keys}
+    ${hasSidechain ? `<div class="row"><label>Sidechain input
+         <select id="scsrc"><option value="kick">Kick loop (also in the mix)</option><option value="kickonly">Kick loop (sidechain only)</option><option value="off">Nothing</option></select></label>
+       <span class="st">this plugin has a sidechain input; the host feeds it a second signal</span></div>` : ""}
   </div>
   <script>
-  var WB=${JSON.stringify(wasmB64)}, IS_SYNTH=${isInstrument ? "true" : "false"};
+  var WB=${JSON.stringify(wasmB64)}, IS_SYNTH=${isInstrument ? "true" : "false"}, HAS_SC=${hasSidechain ? "true" : "false"};
   var gf=document.getElementById('gui');
   gf.srcdoc=${guiLit};
   // Size the iframe to the GUI's true content so nothing is cut off (buttons,
@@ -258,8 +261,8 @@ function genTestHtml(name, params, opts, wasmB64, isInstrument, guiHtml) {
     gf.style.height=(h+6)+'px'; }catch(e){} }
   gf.addEventListener('load',function(){ sizeGui(); setTimeout(sizeGui,150); setTimeout(sizeGui,500); });
   window.addEventListener('resize',sizeGui);
-  var ctx,node,src,analyser,wav,ex,inPtr,outPtr,parPtr,STRIDE=8192,started=false,running=false;
-  var pcache=new Float32Array(64);
+  var ctx,node,src,scsrc,merger,analyser,wav,ex,inPtr,outPtr,parPtr,scPtr,dispPtr,STRIDE=8192,started=false,running=false;
+  var pcache=new Float32Array(64), dcount=0;
   function memF(){return new Float32Array(ex.memory.buffer);}
   window.addEventListener('message',function(e){var d=e.data||{};
     if(d.t==='p'){pcache[d.i]=d.v; if(ex) memF()[parPtr+d.i]=d.v;}
@@ -295,21 +298,52 @@ function genTestHtml(name, params, opts, wasmB64, isInstrument, guiHtml) {
     ex=inst.exports; ex.init(ctx.sampleRate,STRIDE,2);
     inPtr=ex.getInputPtr()>>>2; outPtr=ex.getOutputPtr()>>>2; parPtr=ex.getParamsPtr()>>>2;
     var m=memF(); for(var i=0;i<64;i++) m[parPtr+i]=pcache[i];
-    node=ctx.createScriptProcessor(1024,2,2);
-    node.onaudioprocess=function(e){var n=e.outputBuffer.length,m=memF(),
-      iL=e.inputBuffer.getChannelData(0),iR=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):e.inputBuffer.getChannelData(0);
+    if(HAS_SC&&ex.getSidechainPtr) scPtr=ex.getSidechainPtr()>>>2;
+    if(ex.getDisplayPtr) dispPtr=ex.getDisplayPtr()>>>2;
+    // 4 input channels: 0/1 = main, 2/3 = sidechain (only used when the plugin asks for one)
+    node=ctx.createScriptProcessor(1024,4,2); node.channelCount=4; node.channelCountMode='explicit'; node.channelInterpretation='discrete';
+    merger=ctx.createChannelMerger(4);
+    merger.connect(node);
+    node.onaudioprocess=function(e){var n=e.outputBuffer.length,m=memF(),ib=e.inputBuffer,
+      iL=ib.getChannelData(0),iR=ib.getChannelData(1);
       for(var i=0;i<n;i++){m[inPtr+i]=iL[i];m[inPtr+STRIDE+i]=iR[i];}
+      if(scPtr!=null){ var sL=ib.getChannelData(2),sR=ib.getChannelData(3);
+        for(var i=0;i<n;i++){m[scPtr+i]=sL[i];m[scPtr+STRIDE+i]=sR[i];} }
       ex.process(n);
+      if(dispPtr!=null&&gf.contentWindow&&(++dcount%4===0)){ gf.contentWindow.postMessage({t:'d',v:Array.prototype.slice.call(m,dispPtr,dispPtr+16)},'*'); }
       var oL=e.outputBuffer.getChannelData(0),oR=e.outputBuffer.getChannelData(1);
       for(var i=0;i<n;i++){oL[i]=m[outPtr+i];oR[i]=m[outPtr+STRIDE+i];}};
     analyser=ctx.createAnalyser(); analyser.fftSize=1024; wav=new Float32Array(analyser.fftSize);
     node.connect(analyser); node.connect(ctx.destination); started=true;
   }
-  function disconnectSrc(){ if(src){try{src.disconnect();}catch(e){}; src=null;} }
+  // main signal -> merger inputs 0 and 1 (a mono source is duplicated to both)
+  function toMain(n){ var g=ctx.createGain(); g.channelCount=2; g.channelCountMode='explicit'; g.channelInterpretation='speakers';
+    var sp=ctx.createChannelSplitter(2); n.connect(g); g.connect(sp); sp.connect(merger,0,0); sp.connect(merger,1,1); return g; }
+  function makeKick(){
+    var sr=ctx.sampleRate, len=Math.floor(sr*2), b=ctx.createBuffer(2,len,sr), d=b.getChannelData(0), beat=Math.floor(sr*0.5);
+    for(var i=0;i<len;i++){ var lt=(i%beat)/sr, ph=2*Math.PI*(50*lt+ (90/ 28)*(1-Math.exp(-lt*28))), env=Math.exp(-lt*9);
+      d[i]=Math.sin(ph)*env*(lt<0.003?lt/0.003:1)*0.8; }
+    b.copyToChannel(d,1); return b;
+  }
+  var mainNodes=[];
+  function disconnectSrc(){ if(src){try{src.disconnect();}catch(e){}; src=null;}
+    mainNodes.forEach(function(n){try{n.disconnect();}catch(e){}}); mainNodes=[];
+    if(scsrc){try{scsrc.disconnect();}catch(e){}; scsrc=null;} }
+  function setSidechain(){
+    if(!HAS_SC) return;
+    var v=document.getElementById('scsrc').value;
+    if(scsrc){try{scsrc.stop();scsrc.disconnect();}catch(e){}; scsrc=null;}
+    if(v==='off') return;
+    scsrc=ctx.createBufferSource(); scsrc.buffer=makeKick(); scsrc.loop=true;
+    var sp=ctx.createChannelSplitter(2); scsrc.connect(sp); sp.connect(merger,0,2); sp.connect(merger,1,3);
+    if(v==='kick'){ sp.connect(merger,0,0); sp.connect(merger,1,1); }       // the kick is part of the master too
+    scsrc.start();
+  }
   function setSource(kind){
     disconnectSrc();
-    if(kind==='riff'){ src=ctx.createBufferSource(); src.buffer=makeRiff(); src.loop=true; src.connect(node); src.start(); st('playing musical riff through the plugin'); }
-    else if(kind==='mic'){ navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){ src=ctx.createMediaStreamSource(s); src.connect(node); st('microphone → plugin'); }).catch(function(){ st('mic blocked'); }); }
+    if(kind==='riff'){ src=ctx.createBufferSource(); src.buffer=makeRiff(); src.loop=true; mainNodes.push(toMain(src)); src.start(); st('playing musical riff through the plugin'); }
+    else if(kind==='mic'){ navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){ src=ctx.createMediaStreamSource(s); mainNodes.push(toMain(src)); st('microphone → plugin'); }).catch(function(){ st('mic blocked'); }); }
+    setSidechain();
   }
   document.getElementById('go').addEventListener('click',async function(){
     await ensure();
@@ -339,13 +373,14 @@ function genTestHtml(name, params, opts, wasmB64, isInstrument, guiHtml) {
   window.addEventListener('keyup',function(e){ var b=KMAP[e.key]; if(b&&held[b]!=null){up(held[b],null);held[b]=null;} });
   setOct(0);
   ` : `
+  if(HAS_SC) document.getElementById('scsrc').addEventListener('change',function(){ if(running) setSidechain(); });
   document.getElementById('src').addEventListener('change',function(){
     var v=this.value, fi=document.getElementById('file'); fi.style.display=v==='file'?'inline-block':'none';
     if(running&&v!=='file') setSource(v);
   });
   document.getElementById('file').addEventListener('change',function(e){
     var f=e.target.files[0]; if(!f)return; ensure().then(function(){ f.arrayBuffer().then(function(ab){ ctx.decodeAudioData(ab,function(buf){
-      disconnectSrc(); src=ctx.createBufferSource(); src.buffer=buf; src.loop=true; src.connect(node); if(ctx.state==='suspended')ctx.resume(); src.start(); st('looping '+f.name+' through the plugin'); }); }); });
+      disconnectSrc(); src=ctx.createBufferSource(); src.buffer=buf; src.loop=true; mainNodes.push(toMain(src)); setSidechain(); if(ctx.state==='suspended')ctx.resume(); src.start(); st('looping '+f.name+' through the plugin'); }); }); });
   });
   `}
   </script></body></html>`;
@@ -384,7 +419,7 @@ writeFileSync(outPath, json);
 
 // Standalone in-browser test bench next to the plugin (open from file://).
 const testPath = join(dirname(outPath), "test.html");
-writeFileSync(testPath, genTestHtml(spec.name, spec.params, guiOpts, doc.wasmBase64, !!spec.isInstrument, guiHtml));
+writeFileSync(testPath, genTestHtml(spec.name, spec.params, guiOpts, doc.wasmBase64, !!spec.isInstrument, guiHtml, WebAssembly.Module.exports(new WebAssembly.Module(wasm)).some((x) => x.name === "getSidechainPtr")));
 
 // Deploy a copy into the gallery (docs/gallery/data/*.vstai; build-gallery.mjs rebuilds index.json).
 const galleryDir = resolve(root, "docs/gallery/data");

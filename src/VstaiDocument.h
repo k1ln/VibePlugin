@@ -45,6 +45,7 @@ struct VstaiRevision
     int                       parent   = 0;   // id this branched from (0 = root)
     juce::String              prompt;          // what produced this (or a label)
     juce::String              assembly;
+    juce::String              language = "assemblyscript";   // DspLanguage.h
     juce::String              html;
     juce::String              explanation;
     juce::String              provider;
@@ -62,7 +63,8 @@ public:
 
     juce::String              name = "Untitled";
     juce::StringArray         promptHistory;     // chronological prompts
-    juce::String              assembly;          // AssemblyScript source (index.ts)
+    juce::String              assembly;          // DSP source: AssemblyScript (index.ts) or Faust (.dsp) - see `language`
+    juce::String              language = "assemblyscript";   // "assemblyscript" | "faust" (DspLanguage.h); fixed per plugin
     juce::String              html;              // GUI document
     std::vector<uint8_t>      wasm;              // assembled module bytes
     std::vector<VstaiParam>   params;
@@ -91,6 +93,10 @@ public:
     std::vector<VstaiRevision> revisions;
     int                       activeRevision = 0;   // id, 0 = none
     int                       nextRevisionId = 1;
+
+    // Replace the parameter map from an array of {name,index,min,max,default}. Used for Faust
+    // plugins, whose map the compiler derives from the program's own controls.
+    void setParamsFromVar (const juce::var& array);
 
     bool hasPlugin() const { return ! wasm.empty() && html.isNotEmpty(); }
 

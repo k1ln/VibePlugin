@@ -21,7 +21,7 @@ NODE_VERSION=v20.18.1 ./build.sh  # pin a different runtime version
 ```
 
 It bundles `asc` + [`asc-driver.mjs`](asc-driver.mjs) into one ESM file
-(`asc-bundle.mjs`, ~10 MB) and provides a runtime, producing one of:
+(`asc-bundle.mjs`, ~20 MB) and provides a runtime, producing one of:
 
 | Output | Produced when | Plugin runs |
 |---|---|---|
@@ -33,6 +33,25 @@ single-binary for the system you build on** (`darwin`/`linux`/`win` ×
 `arm64`/`x64`) and uses that as the portable `vstai-node` — these official builds
 are self-contained (no `libnode.*` dependency), unlike package-manager Node. Your
 local node is only used to run the bundler.
+
+## Faust mode
+
+The same bundle also compiles **Faust** (the Settings → DSP language option):
+
+```
+vstai-node asc-bundle.mjs <in.dsp> <out.wasm> --faust-instrument   # polyphonic synth
+vstai-node asc-bundle.mjs <in.dsp> <out.wasm> --faust-effect       # audio effect
+```
+
+[`faust-driver.mjs`](faust-driver.mjs) runs libfaust (`@grame/faustwasm`, inlined into
+the bundle as bytes — hence ~20 MB), [`faust-adapter.mjs`](faust-adapter.mjs) wraps the
+result in the plugin's WASM ABI (voices, MIDI, tempo, params, display) and
+[`faust-math.mjs`](faust-math.mjs) supplies the libm functions Faust imports, so the
+output has no imports. Besides `<out.wasm>` it writes `<out.wasm>.json` (the controls
+→ param table the app turns into the plugin's params).
+
+**Install all npm deps in one command** (see `build.sh`): `npm install --no-save <single package>`
+prunes the others.
 
 The protocol is just: **`<in.ts>` in, `<out.wasm>` out**, diagnostics on stderr,
 non-zero exit on failure. The plugin ([AssemblyScriptCompiler.cpp](../src/AssemblyScriptCompiler.cpp))

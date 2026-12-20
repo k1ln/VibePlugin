@@ -112,7 +112,7 @@ window.addEventListener("unhandledrejection", function (e) {
   <!-- ===== Tabs ===================================================== -->
   <nav class="tabs" id="tabs">
     <button class="tab active" data-tab="preview">GUI</button>
-    <button class="tab" data-tab="dsp">DSP (AssemblyScript)</button>
+    <button class="tab" data-tab="dsp" id="dspTab">DSP (AssemblyScript)</button>
     <button class="tab" data-tab="html">GUI HTML</button>
     <button class="tab" data-tab="notes">Notes</button>
     <button class="tab" data-tab="history">History</button>
@@ -159,6 +159,18 @@ window.addEventListener("unhandledrejection", function (e) {
             <button class="btn" id="exportDesignBtn" title="Save the selected design to a file you can share or re-import">Export selected…</button>
             <span id="designStatus" class="muted"></span>
           </div>
+        </section>
+        <section class="set-block">
+          <h3>DSP language</h3>
+          <p class="muted">What the AI writes the plugin&rsquo;s sound engine in. Both compile to the same plugin format,
+            so VST3/AU, the web player and exports work identically. <strong>Faust</strong> is a compact functional DSP
+            language with a large tested library: far less code (fewer tokens) for effects and straightforward synths,
+            with polyphony, MIDI and tempo handled for you. <strong>AssemblyScript</strong> gives full control over every
+            sample, which suits complex synths and sequencers. A plugin keeps the language it was created in; this only
+            decides it for <em>new</em> plugins. Faust is not available with VibePlugin Cloud yet (use your own key, a local
+            model, or Manual).</p>
+          <div class="design-grid" id="dspLangGrid"></div>
+          <div class="row"><span id="dspLangStatus" class="muted"></span></div>
         </section>
         <section class="set-block">
           <h3>UI library</h3>
@@ -235,7 +247,7 @@ window.addEventListener("unhandledrejection", function (e) {
       <!-- Three-parts mode: paste each block into its own box. -->
       <div id="pasteParts" hidden>
         <div class="paste-field">
-          <span class="paste-tag">AssemblyScript · index.ts</span>
+          <span class="paste-tag" id="asmPasteTag">AssemblyScript · index.ts</span>
           <textarea id="asmPaste" rows="7" spellcheck="false" placeholder="// paste the ```assemblyscript block here"></textarea>
         </div>
         <div class="paste-field">

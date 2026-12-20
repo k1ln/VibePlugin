@@ -48,6 +48,10 @@ public:
     void setToken   (const juce::String& t)      { token = t; }                        // cloud session token
     void setSynth   (bool b)                     { synth = b; }                        // cloud: tag stored history
     void setThinking (bool b)                    { thinking = b; }                     // glm reasoning on/off (cloud forwards it)
+    // DSP language of the plugin being built ("assemblyscript" | "faust", DspLanguage.h): picks the
+    // system prompt. VibePlugin Cloud injects its own AssemblyScript prompt server-side, so a
+    // Faust build refuses that provider instead of silently getting the wrong language.
+    void setLanguage (const juce::String& l)     { language = l; }
     // Live reasoning sink: called on the calling thread with each reasoning_content
     // delta as a GLM response streams. Marshal to the UI thread inside the callback.
     void setThinkingSink (std::function<void (const juce::String&)> cb) { onThinking = std::move (cb); }
@@ -98,6 +102,7 @@ private:
     juce::String token;                  // cloud session token
     bool         synth { false };        // cloud: is_synth tag
     bool         thinking { true };      // glm reasoning on/off (cloud forwards it)
+    juce::String language { "assemblyscript" };   // see setLanguage()
     std::function<void (const juce::String&)> onThinking;   // live reasoning_content sink (optional)
     juce::var    schema;                 // parsed from Prompt.h once
 
