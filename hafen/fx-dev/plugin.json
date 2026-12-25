@@ -1,0 +1,48 @@
+{
+  "name": "VibePlugin Dev FX",
+  "id": "de.1ln.VibePlugin_Dev_FX",
+  "file": "VibePluginDevFX",
+  "output_name": "VibePlugin Dev FX",
+  "vendor": "VibePlugin",
+  "version": "0.6.0",
+  "au_code": "VDfx",
+  "au_manufacturer": "Vsai",
+  "juce": {
+    "manufacturer": "Vsai",
+    "code": "VDfx",
+    "param_prefix": "p"
+  },
+  "language": "c",
+  "type": "effect",
+  "source": "pass.c",
+  "inputs": [
+    {
+      "name": "Input",
+      "channels": 2
+    },
+    {
+      "name": "Sidechain",
+      "channels": 2
+    }
+  ],
+  "outputs": [
+    {
+      "name": "Output",
+      "channels": 2
+    }
+  ],
+  "pool": 64,
+  "params": [],
+  "window": [
+    980,
+    720
+  ],
+  "resizable": true,
+  "native": [
+    "../native/engine.cpp",
+    "../native/state.cpp"
+  ],
+  "ui": [
+    "../../build-hafen/page"
+  ]
+}

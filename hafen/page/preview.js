@@ -33,11 +33,20 @@ export async function display() {
     return body >= 0 ? kit.slice(0, body + 6) + banner + kit.slice(body + 6) : banner + kit;
 }
 
+// macOS gives the window no key releases when a host takes them: it sends them to the frames instead
+// (Klanghafen's editor_native.cpp).
+const releases = `<script>addEventListener('message',function(e){var d=e.data;if(e.source===parent&&d&&d.hafen==='keyup')
+document.dispatchEvent(new KeyboardEvent('keyup',{key:d.key,code:d.code,bubbles:true}))});</script>`;
+
+// A style preview's knobs are only for show. It can still be running when a plugin arrives, and must
+// not set that plugin's knobs to its own.
+const forShow = '<script>window.vstai.setParam=function(){};</script>';
+
 export async function page() {
     const html = await display();
     const restored = hasPlugin(doc) ? Object.fromEntries(doc.params.map(p => [p.index, live.get(p.index) ?? p.value])) : {};
     const inject = '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-        + `<script>window.__vstaiRestored=${JSON.stringify(restored)};</script>` + storage + scripts.bridge + scripts.sounds;
+        + `<script>window.__vstaiRestored=${JSON.stringify(restored)};</script>` + storage + releases + scripts.bridge + (hasPlugin(doc) ? '' : forShow) + scripts.sounds;
     for (const tag of ['<head>', '<body>']) {
         const at = html.toLowerCase().indexOf(tag);
         if (at >= 0) return html.slice(0, at + tag.length) + inject + html.slice(at + tag.length);

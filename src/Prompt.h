@@ -541,8 +541,8 @@ plus `params` ([{name,index,min,max,default}]) when they change and `explanation
     //  about the split are unaffected.
     // ---------------------------------------------------------------------
     // AssemblyScript's numeric typing is the #1 reason a build fails to compile. Like
-    // the GUI contract it rides in the user preamble, because VibePlugin Cloud uses
-    // its own server-side system prompt and never saw rules that only lived here.
+    // the GUI contract it rides in the user preamble, so it reaches every path: cloud,
+    // direct API and the chatbot paste.
     inline const char* kAsTypeRules = R"AST(=== ASSEMBLYSCRIPT NUMERIC TYPES (read BEFORE writing any DSP) ===
 AssemblyScript is NOT TypeScript: it has no single "number" type and it does NOT
 convert between numeric types implicitly. Almost every failed build is this one
@@ -580,10 +580,8 @@ the compiler to complain:
 === END ASSEMBLYSCRIPT NUMERIC TYPES ===
 )AST";
 
-    // The GUI <-> host contract. It rides in the user preamble (not the system
-    // prompt) on purpose: VibePlugin Cloud injects its OWN system prompt server-side,
-    // so a rule that only lived there never reached cloud builds. The preamble is
-    // built here, so it reaches every path: cloud, direct API and the chatbot paste.
+    // The GUI <-> host contract. It rides in the user preamble (not only the system
+    // prompt) so it reaches every path: cloud, direct API and the chatbot paste.
     inline const char* kGuiHostContract = R"GUI(=== GUI <-> HOST CONTRACT (mandatory) ===
 - RESTORE THE SAVED SOUND ON SCREEN. When the user reopens a saved project the
   host hands back the values they saved, which are NOT your defaults. A control

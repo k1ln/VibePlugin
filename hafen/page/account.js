@@ -38,16 +38,32 @@ const row = (...children) => element('div', { className: 'row' }, ...children);
 
 // ---- the account ------------------------------------------------------------------------------
 
+// The server sleeps when nobody uses it and takes minutes to wake. Until then a request fails or
+// is turned away, so the balance is asked for again. A refusal (401, 403, ...) is an answer.
+let asking = null;
+async function balance(token) {
+    const until = Date.now() + 4 * 60000;
+    for (;;) {
+        const answer = await llm.cloud('/v1/account', { token }).catch(e => ({ ok: false, status: 0, error: e.message }));
+        const waking = !answer.ok && (!answer.status || answer.status >= 500);
+        if (!waking || Date.now() > until || settings.get('cloudToken') !== token) return answer;
+        await new Promise(resolve => setTimeout(resolve, 3000));
+    }
+}
+
 export async function account() {
     await settings.load();
     const token = settings.get('cloudToken');
     if (!token) return { signedIn: false };
-    const answer = await llm.cloud('/v1/account', { token }).catch(() => null);
-    if (answer?.status === 401) {
+    // Asked once at a time: the header and the Account dialog want it together.
+    if (asking?.token !== token) asking = { token, answer: balance(token).finally(() => { asking = null; }) };
+    const answer = await asking.answer;
+    if (settings.get('cloudToken') !== token) return account(); // signed out or in meanwhile
+    if (answer.status === 401) {
         await signOut();
         return { signedIn: false };
     }
-    return { signedIn: true, email: settings.get('cloudEmail'), ok: !!answer?.ok, credits: answer?.json.credits ?? 0 };
+    return { signedIn: true, email: settings.get('cloudEmail'), ok: answer.ok, credits: Number(answer.json?.credits ?? 0), why: answer.error };
 }
 
 async function signOut() {
@@ -109,7 +125,7 @@ export function openAccount(changed) {
             changed();
             return show();
         }
-        if (!a.ok) return say('Could not refresh the balance.');
+        if (!a.ok) return say(`Could not refresh the balance: ${a.why}`);
         info.textContent = `${a.email}   ·   ${a.credits} credits`;
         say(a.credits > 0 ? '' : 'Out of credits — Buy credits to generate in the cloud.');
         changed();
@@ -133,6 +149,27 @@ export function openAccount(changed) {
 
     settings.load().then(show);
     return dialog.closed;
+}
+
+// ---- export -----------------------------------------------------------------------------------
+
+// The exported plugin's names, or null if cancelled.
+export async function askExport(name, vendor) {
+    const dialog = sheet('Export plugin');
+    const title = field('Plugin name', name);
+    const maker = field('Vendor / company (your DAW lists the plugin under it)', vendor, 'text', 'VibePlugin');
+    let answer = null;
+    const go = () => {
+        if (!title.input.value.trim()) return title.input.focus();
+        answer = { name: title.input.value.trim(), vendor: maker.input.value.trim() };
+        dialog.close();
+    };
+    for (const input of [title.input, maker.input]) input.onkeydown = e => { if (e.key === 'Enter') go(); };
+    dialog.body.append(title.row, maker.row,
+        row(button('Export to the desktop', go, true), button('Cancel', () => dialog.close())));
+    title.input.focus();
+    await dialog.closed;
+    return answer;
 }
 
 // ---- keys -------------------------------------------------------------------------------------

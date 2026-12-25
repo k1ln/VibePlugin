@@ -10,8 +10,9 @@
 //    * ollama     - POST {baseUrl}/v1/chat/completions, OpenAI-compatible,
 //                   local open models, no key.
 //    * cloud      - POST {baseUrl}/v1/generate to the VibePlugin proxy with a
-//                   Bearer session token; the proxy injects the system prompt +
-//                   provider key, meters tokens and charges the user's credits.
+//                   Bearer session token; we send the same system prompt as with
+//                   your own key, the proxy adds the provider key, meters tokens
+//                   and charges the user's credits.
 //
 //  (The free, no-key path — "copy the prompt into any chatbot and paste the
 //  reply back" — does not go through this class; see Prompt.h::buildManualPrompt
@@ -49,7 +50,7 @@ public:
     void setSynth   (bool b)                     { synth = b; }                        // cloud: tag stored history
     void setThinking (bool b)                    { thinking = b; }                     // glm reasoning on/off (cloud forwards it)
     // DSP language of the plugin being built ("assemblyscript" | "faust", DspLanguage.h): picks the
-    // system prompt. VibePlugin Cloud injects its own AssemblyScript prompt server-side, so a
+    // system prompt. VibePlugin Cloud compiles AssemblyScript only (we send it no language), so a
     // Faust build refuses that provider instead of silently getting the wrong language.
     void setLanguage (const juce::String& l)     { language = l; }
     // Live reasoning sink: called on the calling thread with each reasoning_content

@@ -37,6 +37,7 @@ const scripts = {
     c: [{ name: 'Fake C Gain', assembly: starters.c.effect, html: listening, params: [], explanation: 'A gain in C.' }],
 };
 
+let woken = 0;
 createServer((request, response) => {
     response.setHeader('access-control-allow-origin', '*');
     response.setHeader('access-control-allow-headers', 'authorization, content-type');
@@ -48,7 +49,8 @@ createServer((request, response) => {
         const json = (status, value) => response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(value));
         if (request.url === '/seen') return json(200, seen);
         if (request.headers.authorization !== 'Bearer test-token') return json(401, { error: 'missing bearer token' });
-        if (request.url === '/v1/account') return json(200, { credits: 42 });
+        // The first time the server is still waking up. Like the real one it sends the balance as text.
+        if (request.url === '/v1/account') return woken++ ? json(200, { credits: '42' }) : json(503, {});
         if (request.url !== '/v1/generate') return json(404, { error: 'no such thing' });
         const last = body.messages.at(-1).content;
         seen.push({ language: body.language, model: body.model, system: String(body.system ?? '').slice(0, 100000), turns: body.messages.length,

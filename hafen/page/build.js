@@ -9,6 +9,7 @@ import * as plugin from './plugin.js';
 import { silentAtDefaults } from './probe.js';
 import * as prompts from './prompts.js';
 import * as settings from './settings.js';
+import { development, normalLanguages } from './edition.js';
 
 const hafen = window.hafen;
 const maxFix = 3;
@@ -48,7 +49,13 @@ async function alone(work) {
 export const provider = () => (plugin.doc.provider === 'cloud' ? 'cloud' : 'anthropic');
 
 // A plugin keeps the language it was made in; Settings only decides for a new one.
-export const languageNow = () => vstai.language(plugin.doc.assembly ? plugin.doc.language : settings.get('dspLanguage'));
+// The language the next new plugin gets. The setting is shared by both editions, so it may name one
+// that only VibePlugin Dev has.
+export const nextLanguage = () => {
+    const chosen = vstai.language(settings.get('dspLanguage'));
+    return development || normalLanguages.includes(chosen) ? chosen : normalLanguages[0];
+};
+export const languageNow = () => plugin.doc.assembly ? vstai.language(plugin.doc.language) : nextLanguage();
 
 export async function style() {
     const lib = designs.libs().find(l => l.id === settings.get('uiLibId'));

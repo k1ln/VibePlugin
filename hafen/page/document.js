@@ -14,10 +14,13 @@ export function param(p) {
     };
 }
 
+// Saved plugins name the model of their time.
+const newer = { 'claude-opus-5-5': 'claude-opus-5-6', 'claude-sonnet-5-5': 'claude-sonnet-5-6' };
+
 export function blank(instrument) {
     return {
         format: 1, name: 'Untitled', assembly: '', language: 'assemblyscript', html: '', wasmBase64: '',
-        explanation: '', isInstrument: instrument, locked: false, provider: 'anthropic', model: 'claude-opus-5-5',
+        explanation: '', isInstrument: instrument, locked: false, provider: 'anthropic', model: 'claude-opus-5-6',
         effort: 'medium', thinking: false, promptHistory: [], params: [], presets: [], revisions: [],
         activeRevision: 0, nextRevisionId: 1,
     };
@@ -29,6 +32,7 @@ export function read(text, instrument) {
     if (!given || typeof given !== 'object') throw new Error('not a .vstai document');
     const doc = { ...blank(instrument), ...given };
     doc.language = language(doc.language);
+    doc.model = newer[doc.model] ?? doc.model;
     doc.params = (Array.isArray(doc.params) ? doc.params : []).map(param);
     doc.presets = Array.isArray(doc.presets) ? doc.presets : [];
     doc.revisions = Array.isArray(doc.revisions) ? doc.revisions : [];

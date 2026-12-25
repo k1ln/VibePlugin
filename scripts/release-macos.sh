@@ -1,134 +1,112 @@
 #!/usr/bin/env bash
 # =====================================================================
-#  Build, Developer ID sign, notarize, staple and package the macOS VST3
-#  and Audio Unit (Logic Pro / GarageBand) bundles for a GitHub Release.
-#  Produces two assets:  VibePlugin-vX.Y.Z-macos.zip     (2 x .vst3)
-#                        VibePlugin-vX.Y.Z-macos-au.zip  (2 x .component)
+#  The macOS release of VibePlugin on Klanghafen: build, sign with the Developer ID, notarize,
+#  staple and package.
 #
-#  Why this exists: .github/workflows/release.yml ad-hoc signs macOS, and
-#  its upload step overwrites a manually-uploaded notarized zip of the same
-#  name. So the macOS asset is produced HERE and the CI run for the tag is
-#  cancelled (see RELEASING below). Ad-hoc signed builds hit the Gatekeeper
-#  "cannot be checked" wall on every download, which is the whole point of
-#  doing this locally.
+#    scripts/release-macos.sh [--no-notarize] [path to Klanghafen]      default: ../Klanghafen
 #
-#  Each .vst3 / .component carries TWO Mach-Os that both JIT and so both need hardened
-#  runtime + JIT entitlements:
-#    Contents/MacOS/<name>        the plugin (wasmtime)
-#    Contents/Resources/vstai-node  the bundled compiler (~119 MB V8)
-#  vstai-node additionally runs code it writes at runtime and dlopens, so it
-#  gets the page-protection and library-validation exceptions too.
+#  Makes in dist/release/vX.Y.Z, the version being the one in hafen/fx/plugin.json:
+#    VibePlugin-vX.Y.Z-macos.zip, -macos-au.zip          VibePlugin FX and Synth (AssemblyScript, Faust)
+#    VibePlugin-Dev-vX.Y.Z-macos.zip, -macos-au.zip      VibePlugin Dev FX and Synth: every language,
+#                                                        the compilers inside each plugin
 #
-#  Signing is inside-out: nested executables first, bundle last. Signing the
-#  bundle first would be invalidated by every later inner signature.
+#  Needs: the Developer ID Application certificate in the keychain, a notarytool keychain profile
+#  (default "vibeplugin", see `xcrun notarytool store-credentials`), compiler/node_modules
+#  (compiler/build.sh) and Klanghafen's compilers (tools/setup.py).
 #
-#  RELEASING:
-#    ./scripts/release-macos.sh            # build + sign + notarize + package
-#    git tag vX.Y.Z && git push origin vX.Y.Z
-#    gh run cancel <id>                    # stop CI clobbering the macOS zip
-#    gh release create vX.Y.Z dist/release/*.zip --title ... --notes ...
-#
-#  Requires: Developer ID Application cert in the keychain, and a notarytool
-#  keychain profile (default "vibeplugin"; see `xcrun notarytool store-credentials`).
+#  RELEASING, after the commit is pushed:
+#    ./scripts/release-macos.sh
+#    gh release create vX.Y.Z dist/release/vX.Y.Z/*.zip --title "VibePlugin X.Y.Z" --notes "..."
+#  The new tag starts .github/workflows/release.yml, which adds Windows and Linux.
 # =====================================================================
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$REPO"
+notarize=yes
+if [ "${1:-}" = --no-notarize ]; then notarize=; shift; fi
+FRAMEWORK="$(cd "${1:-$REPO/../Klanghafen}" && pwd)"
 
 IDENTITY="${VSTAI_SIGN_ID:-Developer ID Application: Kilian Hertel (8P7SXGP62N)}"
 PROFILE="${VSTAI_NOTARY_PROFILE:-vibeplugin}"
-BUILD_DIR="${VSTAI_BUILD_DIR:-build}"
-WASMTIME_DIR="${WASMTIME_DIR:-$HOME/wasmtime-c-api}"
-
-VERSION="$(sed -n 's/^project(VibePlugin VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)"
-[ -n "$VERSION" ] || { echo "!! could not read the version out of CMakeLists.txt" >&2; exit 1; }
-TAG="v$VERSION"
-OUT="$REPO/dist/release"
 STAGE="$REPO/dist/stage"
 
-echo "==> VibePlugin $TAG  (identity: $IDENTITY, notary profile: $PROFILE)"
+version_of() { python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$1"; }
+VERSION="$(version_of "$REPO/hafen/fx/plugin.json")"
+for edition in synth fx-dev synth-dev; do
+  [ "$(version_of "$REPO/hafen/$edition/plugin.json")" = "$VERSION" ] ||
+    { echo "!! hafen/$edition/plugin.json has another version than hafen/fx/plugin.json" >&2; exit 1; }
+done
+OUT="$REPO/dist/release/v$VERSION"    # earlier versions stay
+echo "==> VibePlugin $VERSION  (identity: $IDENTITY)"
 
-# ---- 1. build ---------------------------------------------------------
-cmake -B "$BUILD_DIR" -DWASMTIME_DIR="$WASMTIME_DIR" >/dev/null
-cmake --build "$BUILD_DIR" --target VibePlugin_FX_VST3 VibePlugin_Synth_VST3 \
-                                   VibePlugin_FX_AU VibePlugin_Synth_AU
+# ---- 1. the plugins, and the compiler pack with every program signed ---
+"$REPO/hafen/build.sh" "$FRAMEWORK"
+python3 "$FRAMEWORK/tools/pack.py" --sign "$IDENTITY"
 
-BUNDLES=(
-  "$BUILD_DIR/VibePlugin_FX_artefacts/Release/VST3/VibePlugin FX.vst3"
-  "$BUILD_DIR/VibePlugin_Synth_artefacts/Release/VST3/VibePlugin Synth.vst3"
-  "$BUILD_DIR/VibePlugin_FX_artefacts/Release/AU/VibePlugin FX.component"
-  "$BUILD_DIR/VibePlugin_Synth_artefacts/Release/AU/VibePlugin Synth.component"
-)
-
-# ---- 2. entitlements --------------------------------------------------
-ENT_DIR="$(mktemp -d)"
-trap 'rm -rf "$ENT_DIR"' EXIT
-
-cat > "$ENT_DIR/jit.plist" <<'PLIST'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-  <key>com.apple.security.cs.allow-jit</key><true/>
-  <key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>
-</dict></plist>
-PLIST
-
-cat > "$ENT_DIR/node.plist" <<'PLIST'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-  <key>com.apple.security.cs.allow-jit</key><true/>
-  <key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>
-  <key>com.apple.security.cs.disable-executable-page-protection</key><true/>
-  <key>com.apple.security.cs.disable-library-validation</key><true/>
-</dict></plist>
-PLIST
-
-sign() {  # sign <entitlements> <path>
-  codesign --force --sign "$IDENTITY" --options runtime --timestamp \
-           --entitlements "$1" "$2"
-}
-
-# ---- 3. sign inside-out, then notarize --------------------------------
+# ---- 2. copies to sign: build-hafen stays as it was --------------------
 rm -rf "$OUT" "$STAGE"
-mkdir -p "$OUT" "$STAGE/vst3" "$STAGE/au" "$STAGE/zips"
-
-for B in "${BUNDLES[@]}"; do
-  NAME="$(basename "$B")"
-  echo "==> signing $NAME"
-  # Deepest first. Anything else and the outer signature is invalidated.
-  sign "$ENT_DIR/node.plist" "$B/Contents/Resources/vstai-node"
-  sign "$ENT_DIR/jit.plist"  "$B/Contents/MacOS/${NAME%.*}"
-  sign "$ENT_DIR/jit.plist"  "$B"
-  codesign --verify --deep --strict --verbose=1 "$B"
-
-  echo "==> notarizing $NAME  (the ~119 MB vstai-node makes this the slow step)"
-  ZIP="$STAGE/zips/${NAME%.*}.${NAME##*.}.zip"
-  ditto -c -k --sequesterRsrc --keepParent "$B" "$ZIP"
-  xcrun notarytool submit "$ZIP" --keychain-profile "$PROFILE" --wait
-  xcrun stapler staple "$B"
-  xcrun stapler validate "$B"
-
-  case "$NAME" in
-    *.component) cp -R "$B" "$STAGE/au/$NAME" ;;
-    *)           cp -R "$B" "$STAGE/vst3/$NAME" ;;
-  esac
+mkdir -p "$OUT" "$STAGE/upload/vst3" "$STAGE/upload/au" "$STAGE/upload/dev-vst3" "$STAGE/upload/dev-au"
+BUNDLES=()
+for name in "VibePlugin FX" "VibePlugin Synth" "VibePlugin Dev FX" "VibePlugin Dev Synth"; do
+  case "$name" in *" Dev "*) edition=dev- ;; *) edition= ;; esac
+  for kind in vst3:vst3 component:au; do
+    copy="$STAGE/upload/$edition${kind#*:}/$name.${kind%:*}"
+    cp -Rc "$REPO/build-hafen/plugins/$name.${kind%:*}" "$copy"
+    if [ -n "$edition" ]; then
+      python3 "$FRAMEWORK/tools/bundle_compilers.py" "$FRAMEWORK/build/compilers" "$copy"
+    elif [ -e "$copy/Contents/Resources/compilers" ]; then
+      echo "!! $name has compilers inside: remove build-hafen and run again" >&2; exit 1
+    fi
+    BUNDLES+=("$copy")
+  done
 done
 
-# ---- 4. package -------------------------------------------------------
-# Both bundles of a format at the archive root, so unzipping gives you two .vst3s to drop
-# straight into the VST3 folder (that is what docs/releases.html tells people), or two
-# .component files for ~/Library/Audio/Plug-Ins/Components (Logic Pro, GarageBand).
-ASSET="$OUT/VibePlugin-$TAG-macos.zip"
-ASSET_AU="$OUT/VibePlugin-$TAG-macos-au.zip"
-( cd "$STAGE/vst3" && ditto -c -k --sequesterRsrc . "$ASSET" )
-( cd "$STAGE/au"   && ditto -c -k --sequesterRsrc . "$ASSET_AU" )
+# ---- 3. sign ------------------------------------------------------------
+# The compilers are already signed; the plugin's signature covers them as they are. The hardened
+# runtime and a timestamp: Apple notarizes nothing without them.
+for bundle in "${BUNDLES[@]}"; do
+  echo "==> signing ${bundle##*/}"
+  codesign --force --sign "$IDENTITY" --options runtime --timestamp "$bundle"
+  codesign --verify --deep --strict "$bundle"
+done
+
+# The signed compilers have to work, and using them must not break the seal.
+inside="$STAGE/upload/dev-vst3/VibePlugin Dev FX.vst3"
+echo "==> every starter, compiled by the signed compilers"
+python3 "$FRAMEWORK/core/test/compile_test.py" \
+  "$inside/Contents/Resources/compilers/hafen-compile" "$inside/Contents/Resources/compilers"
+codesign --verify --deep --strict "$inside"
+
+# ---- 4. notarize, all of them in one upload -----------------------------
+if [ -n "$notarize" ]; then
+  echo "==> uploading to Apple, then waiting for the answer (the Dev plugins are large)"
+  ditto -c -k --sequesterRsrc "$STAGE/upload" "$STAGE/upload.zip"
+  answer="$(xcrun notarytool submit "$STAGE/upload.zip" --keychain-profile "$PROFILE" --wait 2>&1)" || true
+  echo "$answer"
+  case "$answer" in
+    *"status: Accepted"*) ;;
+    *) echo "!! Apple did not accept it: xcrun notarytool log <id> --keychain-profile $PROFILE" >&2; exit 1 ;;
+  esac
+  for bundle in "${BUNDLES[@]}"; do
+    xcrun stapler staple "$bundle"    # so it also opens without a network
+    xcrun stapler validate "$bundle"
+  done
+fi
+
+# ---- 5. package ---------------------------------------------------------
+# Both plugins of a format at the archive's root, so unzipping gives two .vst3s to drop into the
+# VST3 folder, or two .component files for ~/Library/Audio/Plug-Ins/Components.
+package() { ( cd "$STAGE/upload/$1" && ditto -c -k --sequesterRsrc . "$OUT/$2" ); }
+package vst3     "VibePlugin-v$VERSION-macos.zip"
+package au       "VibePlugin-v$VERSION-macos-au.zip"
+package dev-vst3 "VibePlugin-Dev-v$VERSION-macos.zip"
+package dev-au   "VibePlugin-Dev-v$VERSION-macos-au.zip"
 rm -rf "$STAGE"
 
 echo
-for A in "$ASSET" "$ASSET_AU"; do
-  echo "==> $A"
-  ls -lh "$A" | awk '{print "    " $5}'
-done
-echo "    next: git tag $TAG && git push origin $TAG, cancel the CI run, then gh release create (attach both zips)"
+ls -lh "$OUT" | awk 'NR > 1 {print "    " $5 "  " $9 " " $10}'
+if [ -n "$notarize" ]; then
+  echo "    next: gh release create v$VERSION dist/release/v$VERSION/*.zip --title \"VibePlugin $VERSION\" --notes \"...\""
+else
+  echo "    NOT notarized: other Macs will refuse these. Do not release them."
+fi

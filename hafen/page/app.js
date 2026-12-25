@@ -1,10 +1,12 @@
 // What ui/shell.js asks for, as WebEditor.cpp answered it.
 import * as accounts from './account.js';
+import * as sounds from './sounds.js';
 import * as build from './build.js';
 import * as designs from './designs.js';
 import * as vstai from './document.js';
 import * as knobs from './knobs.js';
 import { languages } from './languages.js';
+import { development, normalLanguages } from './edition.js';
 import * as llm from './llm.js';
 import * as plugin from './plugin.js';
 import * as preview from './preview.js';
@@ -23,18 +25,18 @@ let lastBuiltLanguage = '';
 
 const catalogue = [
     ['anthropic', 'claude-fable-5-1', 'Fable 5.1 (most capable, 2× price)', 'Anthropic (your key)'],
-    ['anthropic', 'claude-opus-5-5', 'Opus 5.5 (best value)', 'Anthropic (your key)'],
-    ['anthropic', 'claude-sonnet-5-5', 'Sonnet 5.5 (cheaper)', 'Anthropic (your key)'],
+    ['anthropic', 'claude-opus-5-6', 'Opus 5.6 (best value)', 'Anthropic (your key)'],
+    ['anthropic', 'claude-sonnet-5-6', 'Sonnet 5.6 (cheaper)', 'Anthropic (your key)'],
     ['anthropic', 'claude-haiku-5-5', 'Haiku 5.5 (cheapest)', 'Anthropic (your key)'],
     ['cloud', 'claude-haiku-5-5', 'Cloud · Haiku 5.5', 'VibePlugin Cloud (credits)'],
-    ['cloud', 'claude-sonnet-5-5', 'Cloud · Sonnet 5.5', 'VibePlugin Cloud (credits)'],
-    ['cloud', 'claude-opus-5-5', 'Cloud · Opus 5.5 (best)', 'VibePlugin Cloud (credits)'],
+    ['cloud', 'claude-sonnet-5-6', 'Cloud · Sonnet 5.6', 'VibePlugin Cloud (credits)'],
+    ['cloud', 'claude-opus-5-6', 'Cloud · Opus 5.6 (best)', 'VibePlugin Cloud (credits)'],
 ].map(([provider, id, label, group]) => ({ provider, id, label, group }));
 
 // The language of the open plugin, else the one the next new plugin gets.
 const effectiveLanguage = () => {
     const d = plugin.doc;
-    return d.assembly || d.wasmBase64 ? vstai.language(d.language) : vstai.language(settings.get('dspLanguage'));
+    return d.assembly || d.wasmBase64 ? vstai.language(d.language) : build.nextLanguage();
 };
 
 // Working code to start from, for the languages of the compiler pack (page.py puts it there).
@@ -61,7 +63,10 @@ async function state() {
     };
 }
 
-const changed = async () => emit('documentChanged', await state());
+// An exported plugin shows its GUI alone: no editor, no account.
+const showLocked = () => document.body.classList.toggle('locked', !!plugin.doc.locked);
+
+const changed = async () => { showLocked(); emit('documentChanged', await state()); };
 
 // Puts another document into the plugin and shows it.
 async function open(next) {
@@ -258,9 +263,9 @@ export const functions = {
     },
 
     async getDspLanguage() {
-        const selected = vstai.language(settings.get('dspLanguage')), d = plugin.doc;
+        const selected = build.nextLanguage(), d = plugin.doc;
         return {
-            rows: languages.map(l => ({
+            rows: languages.filter(l => development || normalLanguages.includes(l.id)).map(l => ({
                 id: l.id, name: l.name, selected: l.id === selected,
                 blurb: !l.native ? l.blurb : packed.includes(l.id) ? 'Compiled by the compiler pack, with the sound library.'
                     : 'Needs the compiler pack, which is not installed.',
@@ -269,6 +274,8 @@ export const functions = {
         };
     },
     async setDspLanguage(id) {
+        if (!development && !normalLanguages.includes(vstai.language(id)))
+            return result(false, `${vstai.languageName(id)} is in VibePlugin Dev.`);
         await settings.set('dspLanguage', vstai.language(id));
         await changed();
         return result(true, `DSP language: ${vstai.languageName(id)} - the next build uses it.`);
@@ -304,7 +311,13 @@ export const functions = {
         };
     },
     async clearDiagnostics() { log.length = 0; },
-    getAccount: () => accounts.account(),
+    getSignedIn: async () => { await settings.load(); return !plugin.doc.locked && !!settings.get('cloudToken'); },
+    async getAccount() {
+        if (plugin.doc.locked) return { signedIn: false }; // a product asks no server
+        const a = await accounts.account();
+        if (a.signedIn && !a.ok) note(`balance: ${a.why}`); // for Diagnostics
+        return a;
+    },
 
     async generate(prompt, imagesJson) {
         if (!String(prompt).trim()) return result(false, 'Type a prompt first.');
@@ -365,7 +378,22 @@ export const functions = {
     },
 
     publish: notYet('Publishing'),
-    exportPlugin: notYet('Exporting a plugin'),
+    async exportPlugin() {
+        if (!plugin.doc.wasmBase64) return result(false, 'Generate a plugin first, then export it.');
+        await settings.load();
+        const asked = await accounts.askExport(plugin.doc.name === 'Untitled' ? 'My Plugin' : plugin.doc.name,
+            settings.get('exportVendor', ''));
+        if (!asked) return result(false, 'Cancelled.');
+        await settings.set('exportVendor', asked.vendor);
+        // The product starts with this: the GUI, the sounds and no way back to how it was made.
+        const product = {
+            ...plugin.current(), name: asked.name, locked: true, assembly: '', explanation: '', promptHistory: [],
+            revisions: [], activeRevision: 0, nextRevisionId: 1, presets: await sounds.all(),
+        };
+        const { ok, message } = await hafen.exportProduct({ ...asked, document: JSON.stringify(product) });
+        note(message);
+        return result(ok, message);
+    },
     exportWebClap: notYet('Exporting a WebCLAP'),
 };
 
@@ -386,5 +414,6 @@ export async function start(send) {
         values: values => emit('paramUpdate', { values }),
         display: values => emit('display', { values }),
     });
+    showLocked();
     note(`opened ${plugin.doc.name} (${plugin.instrument ? 'instrument' : 'effect'})`);
 }

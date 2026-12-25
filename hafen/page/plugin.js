@@ -2,6 +2,7 @@
 // document into the DAW project.
 import * as vstai from './document.js';
 import { byName, declared } from './languages.js';
+import { setEdition } from './edition.js';
 
 const hafen = window.hafen;
 const hooks = { changed() {}, values() {}, display() {} };
@@ -81,7 +82,9 @@ async function fromProject() {
 
 export async function start(listeners) {
     Object.assign(hooks, listeners);
-    instrument = (await hafen.info()).instrument;
+    const info = await hafen.info();
+    instrument = info.instrument;
+    setEdition(info.name);
     await fromProject();
     hafen.onChange((id, value) => {
         live.set(id, value);

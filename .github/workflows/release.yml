@@ -1,11 +1,7 @@
 # =====================================================================
-#  Build VibePlugin for macOS, Windows and Linux and publish the bundles to
-#  the GitHub Release, so the downloads page (docs/releases.html) can pull
-#  them live. Triggers on a version tag (v1.2.3) or manual dispatch.
-#
-#  NOTE: the macOS job mirrors the verified local build. The Windows and
-#  Linux jobs are a best-effort starting point — wasmtime c-api layout and
-#  linking differ per platform, so expect to tune paths on the first run.
+#  Builds VibePlugin (on Klanghafen) for Windows and Linux and adds the downloads to the GitHub
+#  Release. macOS is not built here: scripts/release-macos.sh makes it, signed and notarized, on a Mac.
+#  Triggers on a version tag (v1.2.3) or by hand.
 # =====================================================================
 name: release
 
@@ -14,197 +10,107 @@ on:
     tags: ["v*"]
   workflow_dispatch:
     inputs:
-      os:
-        description: "Which OS to build"
-        type: choice
-        options: [all, macos, linux, windows]
-        default: all
       tag:
-        description: "Release tag to attach artifacts to (optional; empty = artifacts only)"
+        description: "Release tag to attach the downloads to (empty: artifacts only)"
         required: false
 
 permissions:
-  contents: write   # needed to create/update releases
+  contents: write   # to create or update releases
 
 env:
-  WASMTIME_VERSION: "v27.0.0"   # pin the wasmtime c-api release used for builds
+  # Klanghafen's released compiler pack, put inside the VibePlugin Dev plugins.
+  PACK: https://github.com/k1ln/Klanghafen/releases/download/compilers-v2
+  PYTHONUTF8: "1"
 
 jobs:
-  # Pick which OS rows to build. Tag pushes build all three; a manual dispatch can
-  # target one OS, so you can iterate on e.g. Windows without rebuilding the rest.
-  # (matrix.* isn't available in a job-level if:, so we filter the matrix here.)
-  setup:
-    name: select build matrix
-    runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.pick.outputs.matrix }}
-    steps:
-      - id: pick
-        shell: bash
-        run: |
-          all='[{"os":"macos","runner":"macos-14","wasmtime_asset":"aarch64-macos-c-api.tar.xz","wasmtime_lib":"lib/libwasmtime.a"},{"os":"linux","runner":"ubuntu-22.04","wasmtime_asset":"x86_64-linux-c-api.tar.xz","wasmtime_lib":"lib/libwasmtime.a"},{"os":"windows","runner":"windows-2022","wasmtime_asset":"x86_64-windows-c-api.zip","wasmtime_lib":"lib/wasmtime.lib"}]'
-          sel="${{ github.event_name == 'workflow_dispatch' && inputs.os || 'all' }}"
-          if [ "$sel" = "all" ] || [ -z "$sel" ]; then
-            inc="$all"
-          else
-            inc=$(printf '%s' "$all" | jq -c --arg os "$sel" '[.[]|select(.os==$os)]')
-          fi
-          echo "matrix={\"include\":$inc}" >> "$GITHUB_OUTPUT"
-
   build:
-    needs: setup
-    name: build (${{ matrix.os }})
-    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.setup.outputs.matrix) }}
-
+      matrix:
+        include:
+          - os: linux
+            runner: ubuntu-24.04
+            pack: compilers-linux-x86_64.tar.xz
+            sha256: b69e1ebad98f1b4ca5a0fd7e4dbaac9063d3f282a979a1c587bda08f2a8de0ea
+          - os: windows
+            runner: windows-2022
+            pack: compilers-windows-x86_64.zip
+            sha256: 4eaf7b79152c7486058bc3d0914e246f724ad08f19cb29acdaa170d9d70fb47a
+    name: build (${{ matrix.os }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
-
-      # Git Bash on the GitHub Windows runners no longer ships `unzip` (2026-12); later steps
-      # call `unzip -q <zip> -d <dir>`, so provide that much of it via 7-Zip (or Windows' bsdtar).
-      - name: unzip shim (Windows)
-        if: matrix.os == 'windows'
-        shell: bash
-        run: |
-          mkdir -p "$RUNNER_TEMP/shim"
-          cat > "$RUNNER_TEMP/shim/unzip" <<'SHIM'
-          #!/usr/bin/env bash
-          zip=""; dir="."
-          while [ $# -gt 0 ]; do case "$1" in -q|-o) ;; -d) dir="$2"; shift ;; *) zip="$1" ;; esac; shift; done
-          mkdir -p "$dir"
-          if command -v 7z >/dev/null 2>&1; then 7z x -y "-o$dir" "$zip" >/dev/null
-          else /c/Windows/System32/tar.exe -xf "$zip" -C "$dir"; fi
-          SHIM
-          chmod +x "$RUNNER_TEMP/shim/unzip"
-          echo "$RUNNER_TEMP/shim" >> "$GITHUB_PATH"
-
-      - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          path: VibePlugin
+      - uses: actions/checkout@v4
+        with:
+          repository: k1ln/Klanghafen
+          path: Klanghafen
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
 
-      # Linux: JUCE networking needs libcurl; ALSA/GTK/webkit for the plugin + WebView.
-      - name: Install Linux deps
+      - name: System packages
         if: matrix.os == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libcurl4-openssl-dev libasound2-dev \
-            libgtk-3-dev libwebkit2gtk-4.1-dev libfreetype6-dev \
-            libfontconfig1-dev ninja-build
+          sudo apt-get install -y faust libgtk-3-dev libgtkmm-3.0-dev libasound2-dev libjack-jackd2-dev \
+            libpulse-dev libx11-dev libxext-dev libwebkit2gtk-4.1-dev
 
-      # --- bundled AssemblyScript compiler (downloads a portable node + asc) ---
-      - name: Build bundled compiler
-        shell: bash
-        working-directory: compiler
-        run: ./build.sh
+      - uses: actions/cache@v4
+        with:
+          path: Klanghafen/build/tools/downloads
+          key: tools-${{ runner.os }}-${{ hashFiles('Klanghafen/tools/setup.py') }}
+      - name: Klanghafen's compilers
+        run: python Klanghafen/tools/setup.py
 
-      # --- wasmtime c-api for this platform ---
-      - name: Fetch wasmtime c-api
-        shell: bash
-        run: |
-          set -e
-          base="https://github.com/bytecodealliance/wasmtime/releases/download/${WASMTIME_VERSION}"
-          asset="wasmtime-${WASMTIME_VERSION}-${{ matrix.wasmtime_asset }}"
-          mkdir -p "$RUNNER_TEMP/wasmtime"
-          echo "downloading $asset"
-          curl -fSL "$base/$asset" -o "$RUNNER_TEMP/$asset"
-          case "$asset" in
-            *.zip)    unzip -q "$RUNNER_TEMP/$asset" -d "$RUNNER_TEMP/wasmtime" ;;
-            *.tar.xz) tar -xf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/wasmtime" --strip-components=1 ;;
-          esac
-          # zip archives keep the top-level folder; normalise to $RUNNER_TEMP/wasmtime
-          inner=$(find "$RUNNER_TEMP/wasmtime" -maxdepth 1 -type d -name 'wasmtime-*-c-api' | head -1)
-          if [ -n "$inner" ]; then cp -R "$inner"/. "$RUNNER_TEMP/wasmtime"/; fi
-          echo "WASMTIME_DIR=$RUNNER_TEMP/wasmtime" >> "$GITHUB_ENV"
+      - name: AssemblyScript and Faust, for the window
+        working-directory: VibePlugin/compiler
+        run: npm install --no-save assemblyscript@^0.27.30 esbuild@^0.23 @grame/faustwasm@^0.25
 
-      # --- WebView2 SDK (Windows): the plugin GUI is a WebView, and the modern
-      #     WebView2 backend (resource providers) needs this NuGet package's
-      #     headers + static loader lib. FindWebView2.cmake globs the parent dir
-      #     for a *Microsoft.Web.WebView2* folder, so extract into one. ---
-      - name: Fetch WebView2 SDK (Windows)
-        if: matrix.os == 'windows'
-        shell: bash
-        run: |
-          set -e
-          ver="1.0.1901.177"
-          dest="$RUNNER_TEMP/nuget/Microsoft.Web.WebView2.$ver"
-          mkdir -p "$dest"
-          # Canonical direct download (lowercase id+version), no redirect dance.
-          url="https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$ver/microsoft.web.webview2.$ver.nupkg"
-          curl -fSL --retry 3 "$url" -o "$RUNNER_TEMP/webview2.nupkg"
-          ls -l "$RUNNER_TEMP/webview2.nupkg"
-          unzip -q "$RUNNER_TEMP/webview2.nupkg" -d "$dest"
-          test -f "$dest/build/native/include/WebView2.h" || { echo "WebView2.h missing"; exit 1; }
-          echo "JUCE_WEBVIEW2_PACKAGE_LOCATION=$RUNNER_TEMP/nuget" >> "$GITHUB_ENV"
-
-      # --- configure + build ---
-      - name: Configure
-        shell: bash
-        run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release \
-            -DWASMTIME_DIR="$WASMTIME_DIR" \
-            -DWASMTIME_LIB="$WASMTIME_DIR/${{ matrix.wasmtime_lib }}" \
-            ${JUCE_WEBVIEW2_PACKAGE_LOCATION:+-DJUCE_WEBVIEW2_PACKAGE_LOCATION="$JUCE_WEBVIEW2_PACKAGE_LOCATION"}
-
-      # Linux serializes the build: JUCE generates the shared LinuxSubprocessHelper
-      # binary-data for both plugin targets, and a parallel build races on its temp
-      # file ("Error renaming BinaryData1.cpp"). -j is fine on macOS/Windows.
       - name: Build
-        shell: bash
-        run: |
-          # (Windows used to need wasmtime.dll on PATH here so JUCE's VST3 manifest
-          # helper could LoadLibrary the fresh plugin. wasmtime is linked statically
-          # now, so the plugin has no DLL dependency and the helper loads as-is.)
-          cmake --build build --config Release ${{ matrix.os == 'linux' && '-j 1' || '-j' }}
+        run: VibePlugin/hafen/build.sh "$PWD/Klanghafen"
 
-      # --- ad-hoc sign on macOS so Gatekeeper has something to verify ---
-      # (Real Developer ID signing + notarization needs cert secrets — add later.)
-      - name: Ad-hoc sign (macOS)
-        if: matrix.os == 'macos'
-        shell: bash
-        run: |
-          for p in "VibePlugin FX" "VibePlugin Synth"; do
-            b=$(find build -name "$p.vst3" -type d | head -1)
-            [ -n "$b" ] && codesign --force --deep -s - "$b" || true
-          done
-
-      # --- package both .vst3 bundles into one zip per platform ---
       - name: Package
-        shell: bash
         run: |
-          set -e
-          # Prefer the dispatch 'tag' input; on a tag push GITHUB_REF_NAME IS the tag.
-          # (A plain dispatch with no input names artifacts after the branch — fine.)
-          tag="${{ github.event.inputs.tag }}"
-          [ -z "$tag" ] && tag="$GITHUB_REF_NAME"
-          [ -z "$tag" ] && tag="dev"
-          out="VibePlugin-${tag}-${{ matrix.os }}"
-          mkdir -p "stage/$out"
-          find build -name "*.vst3" -maxdepth 6 -type d -prune -exec cp -R {} "stage/$out/" \;
-          cp README.md "stage/$out/" 2>/dev/null || true
-          cd stage
-          # Zip per-OS: macOS `ditto` is the native, bundle-safe archiver (the runner's
-          # `zip -q` started erroring "option 'q' not negatable"); Windows runners ship
-          # 7z, not zip; Linux uses Info-ZIP.
-          case "${{ matrix.os }}" in
-            macos)   ditto -c -k --keepParent "$out" "$out.zip" ;;
-            windows) 7z a -tzip "$out.zip" "$out" >/dev/null ;;
-            *)       zip -r "$out.zip" "$out" >/dev/null ;;
+          set -euo pipefail
+          tag="${{ github.event.inputs.tag || github.ref_name }}"
+          curl -fsSL --retry 3 "$PACK/${{ matrix.pack }}" -o "${{ matrix.pack }}"
+          echo "${{ matrix.sha256 }}  ${{ matrix.pack }}" | sha256sum -c -
+          case "${{ matrix.pack }}" in
+            *.zip) 7z x -y "${{ matrix.pack }}" >/dev/null ;;
+            *)     tar -xf "${{ matrix.pack }}" ;;
           esac
-          echo "ASSET=stage/$out.zip" >> "$GITHUB_ENV"
+          mkdir -p normal dev dist
+          for name in "VibePlugin FX" "VibePlugin Synth" "VibePlugin Dev FX" "VibePlugin Dev Synth"; do
+            built="$(find VibePlugin/build-hafen/plugins -name "$name.vst3" -prune -print -quit)"
+            [ -n "$built" ] || { echo "no $name.vst3 was built"; exit 1; }
+            case "$name" in *" Dev "*) cp -R "$built" dev/ ;; *) cp -R "$built" normal/ ;; esac
+          done
+          python Klanghafen/tools/bundle_compilers.py compilers dev/*.vst3
+          for edition in normal:VibePlugin dev:VibePlugin-Dev; do
+            out="$PWD/dist/${edition#*:}-$tag-${{ matrix.os }}.zip"
+            if [ "${{ matrix.os }}" = windows ]; then (cd "${edition%:*}" && 7z a -tzip "$out" . >/dev/null)
+            else (cd "${edition%:*}" && zip -qry "$out" .); fi
+          done
+          ls -l dist
 
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: VibePlugin-${{ matrix.os }}
-          path: ${{ env.ASSET }}
+          path: dist/*.zip
+          compression-level: 0
+          if-no-files-found: error
 
-      # --- attach to the GitHub Release (tag pushes / dispatch with a tag) ---
-      - name: Publish to release
+      - name: Publish to the release
         if: startsWith(github.ref, 'refs/tags/') || github.event.inputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
-          files: ${{ env.ASSET }}
+          files: dist/*.zip
           fail_on_unmatched_files: true

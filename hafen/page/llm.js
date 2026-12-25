@@ -111,7 +111,7 @@ async function askAnthropic({ model, effort, language, structured, preamble, mes
     // A JSON schema for new plugins only: with it, the model cannot write an edits patch.
     if (structured) output.format = { type: 'json_schema', schema: prompts.schema() };
     if (effort) output.effort = effort;
-    const fallback = /^claude-(fable|opus-5|sonnet-5-5)/.test(model);
+    const fallback = /^claude-(fable|opus-5|sonnet-5-[56])/.test(model);
     const maxTokens = /^claude-(fable|opus|sonnet-5|haiku-5)/.test(model) ? 128000 : 64000;
     const cached = (text, ttl) => ({ type: 'text', text, cache_control: { type: 'ephemeral', ...(ttl && { ttl }) } });
     // Cached: the system prompt and the preamble (the same on every request) for an hour, and the
@@ -145,6 +145,8 @@ async function askAnthropic({ model, effort, language, structured, preamble, mes
     });
     if (failed) throw new Error(`API error: ${failed}`);
     if (stop === 'refusal') throw new Error('Claude declined this request (stop_reason: refusal).');
+    if (stop === 'schema_enforcement_failed')
+        throw new Error('the reply did not have the expected format. Please try again.');
     if (stop === 'max_tokens')
         throw new Error(`the model hit its output limit (${maxTokens} tokens) before finishing, so the reply was cut off `
             + 'mid-JSON. Try a smaller, more specific change.');
@@ -185,12 +187,15 @@ export async function plan({ provider, prompt, isSynth, language, force }) {
         ? '\n\nIMPORTANT: this request already FAILED as a single generation because it exceeded the output budget. '
             + 'Do NOT answer split=false: split it into 2 to 4 smaller steps, each adding a moderate amount.' : '');
     const response = await reach('https://api.anthropic.com/v1/messages', {
-        method: 'POST', headers: anthropicHeaders(key),
-        body: JSON.stringify({ model: 'claude-opus-5-5', max_tokens: 8000, system: prompts.planner(), messages: [{ role: 'user', content }] }),
+        method: 'POST', headers: { ...anthropicHeaders(key), 'anthropic-beta': 'server-side-fallback-2026-07-01' },
+        body: JSON.stringify({
+            model: 'claude-opus-5-6', max_tokens: 8000, output_config: { effort: 'medium' }, fallbacks: 'default',
+            system: prompts.planner(), messages: [{ role: 'user', content }],
+        }),
     }, 'the Anthropic API');
     if (!response.ok) return { ok: false, message: (await anthropicError(response)).message };
     const reply = await response.json();
     if (reply.stop_reason === 'max_tokens') return { ok: false, message: 'plan was cut off' };
-    const json = looseJson(reply.content?.find(b => b.type === 'text')?.text ?? '');
+    const json = looseJson((reply.content ?? []).filter(b => b.type === 'text').map(b => b.text).join(''));
     return json ? planOf(json, prompt, force) : { ok: false, message: 'unparseable plan' };
 }

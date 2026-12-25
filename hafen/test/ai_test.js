@@ -58,7 +58,9 @@ check('a pasted reply builds', pasted.ok, pasted.message);
 const refused = await functions.applyManualReply('```c\nint broken(\n```\n', 'broken');
 check('broken pasted code is refused with the compiler message', !refused.ok && /error/i.test(refused.message), refused.message.slice(0, 80));
 const account = await functions.getAccount();
-check('the account shows the credits', account.signedIn && account.credits === 42);
+check('the account shows the credits, also when the server first has to wake', account.signedIn && account.credits === 42);
+await until('the credits in the header', () => $('creditsChip').textContent === '42 credits');
+check('the header shows the credits', true);
 
 $('accountBtn').click();
 await until('the account dialog', () => document.body.textContent.includes('42 credits'));

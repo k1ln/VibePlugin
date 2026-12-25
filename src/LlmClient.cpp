@@ -198,8 +198,9 @@ bool LlmClient::callMessages (const juce::Array<juce::var>& messages,
 
 // ---------------------------------------------------------------------------
 //  Cloud — POST {baseUrl}/v1/generate to the VibePlugin proxy (Bearer token).
-//  The proxy injects the system prompt + provider key, meters tokens, charges
-//  credits, and returns { content, credits_charged, balance, model_used }.
+//  We send the system prompt (Prompt.h). The proxy adds the provider key, meters
+//  tokens, charges credits, and returns { content, credits_charged, balance,
+//  model_used }.
 //
 //  We ask for `stream: true` and consume the proxy's SSE stream so the model's
 //  reasoning summary surfaces live (same panel as direct GLM/Anthropic). The
@@ -238,6 +239,8 @@ bool LlmClient::callCloud (const juce::Array<juce::var>& messages,
         body->setProperty ("is_synth", synth);
         body->setProperty ("thinking", thinking);   // honoured for GLM models server-side
         body->setProperty ("stream",   stream);
+        // The same system prompt as with your own key, so both routes give the same results.
+        body->setProperty ("system",   vstai::systemPromptFor (language));
         body->setProperty ("messages", juce::var (outMsgs));
         return juce::JSON::toString (juce::var (body), true);
     };

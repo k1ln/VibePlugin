@@ -77,6 +77,11 @@ function reply(data, extra = {}) {
     });
 }
 
+// The factory's and the user's own, as the factory sounds of an exported plugin.
+export async function all() {
+    return entries(await read()).map(({ name, category, tags, values }) => ({ name, category, tags, values }));
+}
+
 // The knobs as they are now, saved under this name. '' if there is nothing to save.
 function saveCurrent(data, name, kind, tags) {
     const values = Object.fromEntries(doc.params.map(p => [p.index, live.get(p.index) ?? p.value]));

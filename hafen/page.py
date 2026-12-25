@@ -5,6 +5,7 @@ The pages are those of the JUCE build (ui/), unchanged on disk. What the JUCE pl
 behind them is JavaScript here (hafen/page/). Run by hafen/build.sh.
 """
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -70,9 +71,14 @@ def main():
     page = replace(page, '<iframe id="preview" src="preview"',
                    # A generated GUI is code from a model: it gets its own origin and no way to the plugin.
                    '<iframe id="preview" sandbox="allow-scripts allow-modals allow-pointer-lock"')
-    page = replace(page, "__VSTAI_BUILD__", "hafen")
+    version = json.loads(read("hafen/fx/plugin.json"))["version"]
+    page = replace(page, "__VSTAI_BUILD__", version)
     page = replace(page, '<script type="module" src="shell.js"',
                    '<script src="hafen.js"></script>\n  <script type="module" src="shell.js"')
+    # An exported plugin is the generated GUI and nothing else (its document says locked).
+    page = replace(page, "</head>", "<style>body.locked > :not(main), body.locked .modal{display:none !important}"
+                   "body.locked .pane{display:none !important}"
+                   "body.locked .pane[data-pane=preview]{display:block !important}</style>\n</head>")
     write("index.html", page)
 
     shell = read("ui/shell.js")
@@ -99,6 +105,11 @@ def main():
     shell = 'import { byName } from "./vibe/languages.js";\n' + shell
     shell = replace(shell, 'state && state.language === "faust" ? "faust" : "typescript"',
                     'byName(state && state.language).mode')
+    # The server sleeps when unused: someone signed in sees their credits' place at once, not after it woke.
+    shell = replace(shell, '"openAccount","getAccount",', '"openAccount","getAccount","getSignedIn",')
+    shell = replace(shell, "let a; try { a = await N.getAccount(); } catch { a = null; }",
+                    """if (chip.hidden && await N.getSignedIn()){ chip.textContent = "credits …"; chip.hidden = false; }
+  let a; try { a = await N.getAccount(); } catch { a = null; }""")
     write("shell.js", shell)
 
     copy(ui / "shell.css", "shell.css")
@@ -143,7 +154,7 @@ def compilers(into):
     if made.exists() and made.stat().st_mtime >= max(s.stat().st_mtime for s in sources):
         return
     modules = root / "compiler" / "node_modules"
-    esbuild = modules / ".bin" / "esbuild"
+    esbuild = modules / ".bin" / ("esbuild.cmd" if os.name == "nt" else "esbuild")
     if not esbuild.exists() or not (modules / "@grame" / "faustwasm").is_dir():
         raise SystemExit("hafen/page.py: run compiler/build.sh first (it installs the compilers)")
     for old in into.glob("chunk-*.js"):
@@ -156,7 +167,7 @@ def compilers(into):
                     f"--alias:assemblyscript/asc={modules / 'assemblyscript' / 'dist' / 'asc.js'}",
                     f"--alias:binaryen={modules / 'binaryen' / 'index.js'}",
                     "--log-level=warning"],
-                   check=True, env={"NODE_PATH": str(modules), "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin"})
+                   check=True, env={**os.environ, "NODE_PATH": str(modules)})
 
 
 def prompts():

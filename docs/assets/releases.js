@@ -45,6 +45,8 @@ function assetRow(a) {
 }
 
 function prettyName(name) {
+  if (/-dev-/i.test(name))
+    return "VibePlugin Dev, every language · " + (/-au\.zip$/i.test(name) ? "Audio Unit" : "VST3");
   if (/-au\.zip$/i.test(name)) return "Audio Unit (.zip) · Logic Pro, GarageBand";
   if (/synth/i.test(name)) return "Synth + FX bundle";
   if (/\.zip$/i.test(name)) return "VST3 bundle (.zip)";
