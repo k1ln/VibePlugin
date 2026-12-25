@@ -352,9 +352,8 @@
 
       <p>
         Both are <strong>stereo</strong>. A mono track feeds the same signal to both channels, which
-        is fine — but there is no mono-only or multi-out version, and there is no sidechain input.
-        If you want a ducking effect, ask for an envelope follower on the main input rather than a
-        sidechain.
+        is fine — but there is no mono-only or multi-out version. VibePlugin FX has a sidechain input: ask for ducking
+        and route a track to it in your DAW.
       </p>
 
       <h4>Getting notes into VibePlugin Synth</h4>
@@ -439,12 +438,12 @@
       <div class="optlist">
         <div class="grp">Anthropic (your key)</div>
         <div class="opt">Fable 5.1 <span class="note">most capable · 2× price</span></div>
-        <div class="opt">Opus 5.5 <span class="note">best value · the default</span></div>
-        <div class="opt">Sonnet 5.5 <span class="note">cheaper and faster</span></div>
+        <div class="opt">Opus 5.6 <span class="note">best value · the default</span></div>
+        <div class="opt">Sonnet 5.6 <span class="note">cheaper and faster</span></div>
         <div class="grp">VibePlugin Cloud (credits)</div>
         <div class="opt">Cloud · Haiku 5.5 <span class="note">cheapest, good for small edits</span></div>
-        <div class="opt">Cloud · Sonnet 5.5 <span class="note">the balanced choice</span></div>
-        <div class="opt">Cloud · Opus 5.5 <span class="note">best results on complex plugins</span></div>
+        <div class="opt">Cloud · Sonnet 5.6 <span class="note">the balanced choice</span></div>
+        <div class="opt">Cloud · Opus 5.6 <span class="note">best results on complex plugins</span></div>
       </div>
       <p>
         There is also a <strong>Thinking</strong> control next to it. More thinking gives better
@@ -609,7 +608,7 @@
           <tr><td><strong>A complete plugin</strong></td><td>about <strong>$0.40 – $1.50</strong> (40–150 credits), and more for an elaborate one</td></tr>
           <tr><td><strong>A small edit</strong> ("make the tone darker")</td><td>considerably less</td></tr>
           <tr><td><strong>Haiku 5.5</strong>, the cheapest</td><td>the bottom of that range</td></tr>
-          <tr><td><strong>Opus 5.5</strong>, the strongest model</td><td>the top of it, and past it on complex plugins</td></tr>
+          <tr><td><strong>Opus 5.6</strong>, the strongest model</td><td>the top of it, and past it on complex plugins</td></tr>
         </table>
       </div>
       <p>
@@ -714,7 +713,7 @@
       <h3>The header</h3>
       <div class="tut-table-wrap">
         <table class="tut-table ref-table">
-          <tr><td><span class="ui">VibePlugin v0.4.8</span></td>
+          <tr><td><span class="ui">VibePlugin 0.6.0</span></td>
               <td>The version badge next to the name is the <strong>exact build the DAW loaded</strong>.
                   Worth checking after an update — DAWs sometimes keep an old copy cached.</td></tr>
           <tr><td><span class="ui">Settings</span></td>
@@ -763,10 +762,9 @@
                   into this instance. The fastest way to hear what the thing can do, and to study
                   prompts that worked.</td></tr>
           <tr><td><span class="ui accent">Publish</span></td>
-              <td>Uploads your creation to the public web gallery, where it plays live in a
-                  browser.</td></tr>
+              <td>Uploads your creation to the public web gallery. Not in 0.6.0 yet.</td></tr>
           <tr><td><span class="ui accent">Export plugin…</span></td>
-              <td>Bakes the current creation into its own standalone, locked <code>.vst3</code> —
+              <td>Makes the current creation a locked plugin of its own —
                   see <a href="#share">export</a>.</td></tr>
           <tr><td><strong>Model</strong></td>
               <td>Which AI writes the code. The list changes depending on the generation source
@@ -903,7 +901,7 @@
             fits.</li>
         <li><strong>Up to 63 knobs.</strong> That's the hard limit on automatable parameters. Plenty
             for anything reasonable, but a giant modular monster will hit it.</li>
-        <li><strong>Stereo in, stereo out.</strong> No sidechain input, no multi-out, no surround.</li>
+        <li><strong>Stereo, with a sidechain in FX.</strong> No multi-out, no surround.</li>
         <li><strong>It can't call the internet or read your disk.</strong> The generated code runs in
             a sandbox: audio in, audio out, plus a sample you explicitly load. This is also why a
             finished plugin is safe to hand to someone else.</li>
@@ -1202,13 +1200,12 @@
           </tr>
           <tr>
             <td><strong>Publish</strong></td>
-            <td>Uploads your creation to the <a href="gallery/index.html">web gallery</a>, where it
-                plays live in a browser and others can download it.</td>
+            <td>Uploads your creation to the <a href="gallery/index.html">web gallery</a>. Not in 0.6.0 yet.</td>
           </tr>
           <tr>
             <td><strong>Export plugin…</strong></td>
-            <td>Turns the loaded creation into its own standalone, locked <code>.vst3</code> with its
-                own name. It opens straight to the finished interface — no prompt box, no editor —
+            <td>Turns the loaded creation into its own locked plugin (VST3, and Audio Unit on macOS) with your
+                name and vendor, in a new folder on the desktop. It opens straight to the finished interface — no prompt box, no editor —
                 so you can hand a finished instrument to someone who doesn't care how it was made.</td>
           </tr>
         </table>
@@ -1233,6 +1230,7 @@
       </p>
 
       <h3>Publishing your own</h3>
+      <p><em>Not in 0.6.0 yet.</em></p>
       <p>
         <span class="ui accent">Publish</span> uploads the loaded creation to the
         <a href="gallery/index.html">web gallery</a>, where it plays live in a browser and anyone
@@ -1246,8 +1244,8 @@
         someone who doesn't care that an AI wrote it — or who doesn't have VibePlugin at all.
       </p>
       <ul>
-        <li>You give it a <strong>name</strong>, and out comes a self-contained <code>.vst3</code>
-            with that name on it.</li>
+        <li>You give it a <strong>name</strong> and a <strong>vendor</strong>, and get a folder on your
+            desktop with the plugin in the formats you have installed: VST3, and Audio Unit on macOS.</li>
         <li>It opens <strong>straight to the finished interface</strong> — no prompt box, no code
             tabs, no Settings. It looks and behaves like a normal plugin.</li>
         <li>Each export gets its own plugin identity, so exports sit alongside each other and
@@ -1255,13 +1253,12 @@
         <li>It needs no API key, no account, and no internet.</li>
       </ul>
       <p>
-        <strong>On macOS</strong>, fill in a <em>Notarization profile</em> in Settings and exports
-        are signed and notarized automatically as they're built, so they open on other Macs with no
-        security warning. Leave it blank and export still works — the recipient will just have to
-        right-click ▸ Open the first time.
+        <strong>On macOS</strong>, an export is signed but not notarized: other people's Macs will
+        refuse it unless they lift the quarantine
+        (<code>xattr -dr com.apple.quarantine</code> followed by the plugin).
       </p>
       <p>
-        Exported plugins inherit VibePlugin's licence terms; if you plan to sell what you export,
+        VibePlugin is MIT licensed, so what you export is yours to give away or sell; if you do,
         read the <a href="https://github.com/k1ln/VibePlugin/blob/main/LICENSE" target="_blank" rel="noopener">licence</a>
         first.
       </p>

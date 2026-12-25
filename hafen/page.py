@@ -143,6 +143,21 @@ def main():
             copy(path, f"vibe/{path.name}")
 
     compilers(out / "vibe")
+    licenses()
+
+
+def licenses():
+    """The license texts of VibePlugin and of what is in its window, for every built plugin."""
+    modules = root / "compiler" / "node_modules"
+    files = [root / "LICENSE", root / "THIRD_PARTY_NOTICES.md", *sorted((ui / "libs" / "licenses").glob("*.txt")),
+             modules / "assemblyscript" / "LICENSE", modules / "assemblyscript" / "NOTICE",
+             modules / "binaryen" / "LICENSE", modules / "long" / "LICENSE",
+             modules / "@grame" / "faustwasm" / "COPYING.txt"]
+    text = "\n".join(f"{'-' * 78}\n{path.relative_to(root).as_posix()}\n{'-' * 78}\n\n"
+                     + path.read_text(encoding="utf-8-sig", errors="replace").strip() + "\n" for path in files)
+    made = root / "build-hafen" / "licenses.txt"
+    if not made.exists() or made.read_text(encoding="utf-8") != text:
+        made.write_text(text, encoding="utf-8")
 
 
 def compilers(into):

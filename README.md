@@ -2,7 +2,7 @@
 
 **Describe an audio plugin in a sentence. Get a working one back.**
 
-VibePlugin is two VST3 plugins for your DAW — an effect (**VibePlugin FX**) and a
+VibePlugin is two plugins for your DAW — an effect (**VibePlugin FX**) and a
 synth (**VibePlugin Synth**) — that have no fixed sound of their own. You type a
 prompt like *“a warm tape saturator with drive and tone”*, and Claude writes the
 audio code **and** the interface on the spot. A few seconds later you have a real
@@ -10,8 +10,7 @@ plugin with real knobs, playing in your project. Don’t like it? Tell it what t
 change and it rewrites itself.
 
 Every plugin you make saves to a small `.vstai` file you can reopen, share, or
-turn into a standalone plugin to hand to someone else. Once a plugin is made, it
-runs entirely offline.
+export as a plugin of its own. Once a plugin is made, it runs entirely offline.
 
 ![A generated VibePlugin GUI](docs/screenshots/gui.png)
 
@@ -19,6 +18,21 @@ runs entirely offline.
 - **All releases:** <https://github.com/k1ln/VibePlugin/releases>
 - **Try creations in your browser first:** the [gallery](https://k1ln.github.io/VibePlugin/gallery/) plays shared plugins live
 - **This tutorial, with screenshots:** <https://k1ln.github.io/VibePlugin/tutorial.html>
+
+---
+
+## New in 0.6.0
+
+- **Built on [Klanghafen](https://github.com/k1ln/Klanghafen)** instead of JUCE. Same plugin ids, so your projects and `.vstai` files open as before.
+- **Two editions:** VibePlugin, and **VibePlugin Dev** with nine programming languages.
+- **A sound library** of tested oscillators, filters, reverbs and more that the AI builds with.
+- **Export plugin…** now makes the formats you have installed, under your own name.
+- **Newest models:** Opus 5.6 and Sonnet 5.6.
+- **Smaller:** about 25 MB to download, and it runs on macOS 11 or newer.
+- **MIT licensed** (up to 0.5.8: AGPL).
+
+**Not in 0.6.0 yet** (0.5.8 has them): publishing to the gallery, exporting a
+WebCLAP, and the DAW’s right-click menu on a knob.
 
 ---
 
@@ -35,12 +49,11 @@ runs entirely offline.
 [9. Saving & sharing](#9-saving-recall-and-what-your-project-stores) ·
 [10. Design styles](#10-design-styles) ·
 [11. Editing by hand](#11-editing-the-code-by-hand) ·
-[12. Publishing & export](#12-publishing-the-gallery-and-standalone-export) ·
-[13. Troubleshooting](#13-troubleshooting)
+[12. Export](#12-export-a-plugin-of-your-own) ·
+[13. VibePlugin Dev](#13-vibeplugin-dev-nine-languages) ·
+[14. Troubleshooting](#14-troubleshooting)
 
 **For developers** — [Architecture](#architecture) ·
-[The bundled compiler](#how-assemblyscript-gets-compiled-no-toolchain-on-your-machine) ·
-[Generation paths](#generation-paths-internals) ·
 [The `.vstai` file](#the-vstai-file) ·
 [Build & run](#build--run) ·
 [Layout](#repository-layout) ·
@@ -63,8 +76,8 @@ runs entirely offline.
 
 ## 1. Install it, and make your DAW see it
 
-VibePlugin is a **VST3 plugin**. It loads in any DAW that supports VST3 (FL
-Studio, Ableton Live, Reaper, Bitwig, Studio One, Cubase, and others).
+VibePlugin comes as **VST3**, and on macOS also as **Audio Unit** for Logic and
+GarageBand.
 
 ### Download
 
@@ -72,22 +85,36 @@ Grab the build for your system from the
 [Downloads page](https://k1ln.github.io/VibePlugin/releases.html) or straight
 from [GitHub Releases](https://github.com/k1ln/VibePlugin/releases/latest):
 
-| System | File | Notes |
-|---|---|---|
-| **macOS** | `VibePlugin-<version>-macos.zip` | Apple Silicon & Intel |
-| **Windows** | `VibePlugin-<version>-windows.zip` | Windows 10 / 11, 64-bit |
-| **Linux** | `VibePlugin-<version>-linux.zip` | x86-64 |
+| System | VibePlugin | VibePlugin Dev | Needs |
+|---|---|---|---|
+| **macOS**, VST3 | `VibePlugin-<version>-macos.zip` | `VibePlugin-Dev-<version>-macos.zip` | Apple Silicon, macOS 11 or newer |
+| **macOS**, Audio Unit | `VibePlugin-<version>-macos-au.zip` | `VibePlugin-Dev-<version>-macos-au.zip` | the same |
+| **Windows** | `VibePlugin-<version>-windows.zip` | `VibePlugin-Dev-<version>-windows.zip` | Windows 10 / 11, 64-bit |
+| **Linux** | `VibePlugin-<version>-linux.zip` | `VibePlugin-Dev-<version>-linux.zip` | x86-64 |
 
-### Unzip and copy the `.vst3` bundles into your VST3 folder
+**Take VibePlugin** unless you want to write the audio code in another language;
+the [Dev edition](#13-vibeplugin-dev-nine-languages) is much larger. Intel Macs
+are not supported.
+
+> The Windows and Linux builds of 0.6.0 are built and checked automatically, but
+> have not yet been tried in a DAW there. Please
+> [report](https://github.com/k1ln/VibePlugin/issues) what you find.
+
+### Unzip and copy the plugins into your plugin folder
 
 | System | Folder |
 |---|---|
-| macOS | `~/Library/Audio/Plug-Ins/VST3` |
+| macOS, VST3 | `~/Library/Audio/Plug-Ins/VST3` |
+| macOS, Audio Unit | `~/Library/Audio/Plug-Ins/Components` |
 | Windows | `C:\Program Files\Common Files\VST3` |
 | Linux | `~/.vst3` |
 
-On macOS a `.vst3` is a **folder that looks like a file** — copy the whole thing,
-don’t open it and copy the contents.
+On macOS a plugin is a **folder that looks like a file** — copy the whole thing,
+don’t open it and copy the contents. In Finder, press `Cmd`+`Shift`+`G` to go to
+one of the folders above.
+
+**Coming from 0.5.x:** replace the old `VibePlugin FX` and `VibePlugin Synth`
+with the new ones. Your projects keep working.
 
 ### Rescan plugins in your DAW
 
@@ -103,12 +130,9 @@ A DAW only looks for new plugins when you tell it to:
 | Studio One | *Preferences ▸ Locations ▸ VST Plug-ins*, then rescan |
 | Cubase | *Studio ▸ VST Plug-in Manager ▸ Update* |
 
-> **Logic Pro / GarageBand (macOS) need the Audio Unit.** Build it with the rest
-> (`scripts/build.sh` installs `VibePlugin FX.component` and `VibePlugin Synth.component`
-> into `~/Library/Audio/Plug-Ins/Components`), or take the `-macos-au.zip` from a release.
-> In Logic: *Settings ▸ Plug-In Manager ▸ Reset & Rescan Selection*. Check an install
-> with `auval -v aufx Vsfx Vsai` (FX) / `auval -v aumu Vssy Vsai` (Synth).
-> *Export plugin…* writes a locked `.vst3` **and** `.component` side by side.
+> **Logic Pro / GarageBand** use the Audio Unit. In Logic: *Settings ▸ Plug-In
+> Manager ▸ Reset & Rescan Selection*. Check an install with
+> `auval -v aufx Vsfx Vsai` (FX) / `auval -v aumu Vssy Vsai` (Synth).
 
 ### If it still doesn’t appear
 
@@ -139,14 +163,14 @@ wrong one is the most common reason a first attempt makes no sound.
 |---|---|---|
 | Type | Audio effect | Instrument |
 | Goes on | An audio / mixer track that already has sound running through it | An instrument track you play with MIDI |
-| Audio in | Stereo in, stereo out | None — it generates sound |
+| Audio in | Stereo in, stereo out, plus an optional sidechain | None — it generates sound |
 | Responds to MIDI notes | No | Yes |
 | Ask it for | Saturators, delays, reverbs, compressors, filters, distortion, choruses, bitcrushers, transient shapers… | Synths, drum machines, samplers, pad generators, arpeggiators, noise boxes… |
 
 Both are **stereo**. A mono track feeds the same signal to both channels, which
-is fine — but there is no mono-only or multi-out version, and **no sidechain
-input**. If you want a ducking effect, ask for an envelope follower on the main
-input rather than a sidechain.
+is fine — but there is no mono-only or multi-out version. **FX has a sidechain
+input**: ask for ducking or a sidechain compressor, then route a track to it in
+your DAW.
 
 ### Getting notes into VibePlugin Synth
 
@@ -199,14 +223,15 @@ The dropdown shows the models for whichever generation source is selected.
 | Anthropic (your key) | |
 |---|---|
 | Fable 5.1 | most capable · 2× price |
-| Opus 5.5 | best value · the default |
-| Sonnet 5.5 | cheaper and faster |
+| Opus 5.6 | best value · the default |
+| Sonnet 5.6 | cheaper and faster |
+| Haiku 5.5 | cheapest |
 
 | VibePlugin Cloud (credits) | |
 |---|---|
 | Cloud · Haiku 5.5 | cheapest, good for small edits |
-| Cloud · Sonnet 5.5 | the balanced choice |
-| Cloud · Opus 5.5 | best results on complex plugins |
+| Cloud · Sonnet 5.6 | the balanced choice |
+| Cloud · Opus 5.6 | best results on complex plugins |
 
 There’s also a **Thinking** control: Low / Medium / High / Max. More thinking
 gives better results on complicated plugins and costs more; **Medium** is a
@@ -276,7 +301,7 @@ interface can go well past the top.
 | **A complete plugin** | about **$0.40 – $1.50** (40–150 credits), and more for an elaborate one |
 | A small edit (“make the tone darker”) | considerably less |
 | Haiku 5.5, the cheapest | the bottom of that range |
-| Opus 5.5, the strongest | the top of it, and past it on complex plugins |
+| Opus 5.6, the strongest | the top of it, and past it on complex plugins |
 
 Packs are bought through our payments provider (Polar) — that’s the “pay website”
 you saw. After every generation the plugin tells you what it charged and what
@@ -304,8 +329,8 @@ With a route from [step 3](#3-connect-it-to-an-ai) set up, you’re ready.
    result, and loads it live. Usually a few seconds to about a minute.
 4. **Play your track and turn the knobs.** The interface is live and wired to the
    audio, and your DAW can automate the knobs.
-5. **Save it.** **Save** writes a small `.vstai` file anywhere on disk. Your DAW
-   project also stores the plugin, so reopening the session brings it back.
+5. **Save it.** **Save** writes a small `.vstai` file into `Documents/VibePlugin`.
+   Your DAW project also stores the plugin, so reopening the session brings it back.
 
 > **Nothing to lose.** If a generation comes out wrong, the plugin you had before
 > keeps playing until the new one compiles successfully — and every version is
@@ -322,7 +347,7 @@ to know what a particular button does.
 
 | | |
 |---|---|
-| **VibePlugin v0.4.9** | The version badge is the exact build the DAW loaded. Worth checking after an update — DAWs sometimes keep an old copy cached. |
+| **VibePlugin 0.6.0** | The version badge is the exact build the DAW loaded. Worth checking after an update — DAWs sometimes keep an old copy cached. |
 | **Settings** | API keys, generation source, design school, diagnostics. |
 | **Account** | Only for the paid cloud route. With your own key or the Claude copy-paste route you never need it. |
 | **Hide editor ▴** | Collapses the generator away so the window shows just your plugin’s interface, like a normal plugin. This is how you’ll want it once a plugin is finished. |
@@ -342,8 +367,8 @@ to know what a particular button does.
 | **New** | Clears the current creation. Save first if you want to keep it. |
 | **Save / Load** | Writes or reads a `.vstai` — the whole plugin in one small portable file. |
 | **Gallery** | Browses the online gallery from inside the plugin and loads any example straight into this instance. The fastest way to hear what it can do, and to study prompts that worked. |
-| **Publish** | Uploads your creation to the public web gallery. |
-| **Export plugin…** | Bakes the current creation into its own standalone, locked `.vst3`. |
+| **Publish** | Not in 0.6.0 yet. |
+| **Export plugin…** | Makes the current creation a locked plugin of its own. |
 | **Model** | Which AI writes the code. |
 | **Thinking** | How long the model reasons before answering. |
 
@@ -356,7 +381,7 @@ something you didn’t expect.
 
 ### The tabs
 
-**GUI** (your plugin’s live interface) · **DSP (AssemblyScript)** and **GUI
+**GUI** (your plugin’s live interface) · **DSP** (the audio code) and **GUI
 HTML** (full code editors) · **Notes** (the model’s explanation and the latest
 compiler errors) · **History** (every version) · **Standard UI** (the house
 component kit) · **Settings**.
@@ -408,7 +433,7 @@ faster, cheaper and much more likely to land:
   convolution reverb and the interface can include a file picker or drop zone.
   Roughly five minutes of stereo audio fits.
 - **Up to 63 knobs.** The hard limit on automatable parameters.
-- **Stereo in, stereo out.** No sidechain, no multi-out, no surround.
+- **Stereo, with a sidechain in FX.** No multi-out, no surround.
 - **It can’t call the internet or read your disk.** Generated code runs in a
   sandbox — which is also why a finished plugin is safe to hand to someone else.
 
@@ -433,7 +458,7 @@ there. The last ~25 snapshots ride along in the `.vstai` file and the DAW sessio
 
 ## 8. Living in your DAW
 
-Once a plugin exists it’s an ordinary VST3 and your DAW treats it like one.
+Once a plugin exists it’s an ordinary plugin and your DAW treats it like one.
 
 ### Automation
 
@@ -452,11 +477,6 @@ To automate *Drive*, look for a parameter actually called *Drive*. The quickest
 route in most DAWs is to touch the knob and use *add automation for last touched
 parameter*.
 
-- **Right-click on a knob.** If your DAW offers a per-parameter menu to plugins
-  (*Create automation clip…*), right-clicking a knob opens it. Some hosts, Bitwig
-  among them, don't, so you get a small VibePlugin menu instead (*Reset to default*,
-  plus a reminder of the parameter's name). In Bitwig, automate from the device's
-  parameter list / modulator mapping.
 - **Renaming needs a refresh in some DAWs.** Names change the moment you
   generate, and a few hosts cache the old list until you reopen the plugin window
   or the project. The automation itself still points at the right control.
@@ -473,14 +493,8 @@ VibePlugin needs no MIDI mapping layer of its own.
 ### Rendering, bouncing and freezing
 
 A generated plugin renders offline exactly like it plays live, with no internet.
-Two things to know:
-
-- **Very large buffer sizes.** The engine handles blocks up to 8192 samples. If a
-  host hands it something bigger — which some do during offline bounce — the
-  plugin passes audio straight through instead of processing it. **If a bounce
-  sounds dry when live playback didn’t, drop your buffer size and render again.**
-- **Latency.** The plugin doesn’t report latency compensation, so align
-  inherently-delaying effects (lookahead limiting) by hand.
+It doesn’t report latency, so align inherently delaying effects (lookahead
+limiting) by hand.
 
 ### CPU
 
@@ -498,7 +512,7 @@ Two independent places your creation lives:
 | Where | What happens |
 |---|---|
 | **Inside your DAW project** | Automatic. The entire plugin — audio code, interface, parameter values — is stored in the project file, the way a normal plugin stores its preset. Reopen the session and it comes back. You don’t need to save a file separately just to keep working. |
-| **A `.vstai` file** | Manual, via **Save**. A small portable file you can back up, reuse in another project, or send to someone else running VibePlugin. This is your only copy that survives independently of the project — there is no hidden library and no cloud backup. |
+| **A `.vstai` file** | Manual, via **Save**, into `Documents/VibePlugin`. A small portable file you can back up, reuse in another project, or send to someone else running VibePlugin. This is your only copy that survives independently of the project — there is no hidden library and no cloud backup. |
 
 > **Save the ones you love to `.vstai`.** A creation that exists only inside one
 > DAW project is one corrupted project file away from gone.
@@ -510,7 +524,7 @@ control resyncs the display — the audio is never wrong, only the drawing can l
 
 **Sharing a `.vstai`:** anyone with VibePlugin can **Load** it — no key, no
 account, no internet, and nothing regenerates. To give a plugin to someone who
-*doesn’t* run VibePlugin, use **Export plugin…** and hand them a real `.vst3`.
+*doesn’t* run VibePlugin, use **Export plugin…** and hand them a real plugin.
 
 ---
 
@@ -536,7 +550,7 @@ built with each. Licences and notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTI
 ## 11. Editing the code by hand
 
 You don’t have to touch code, but you can. The window has tabs for the **DSP**
-source (AssemblyScript) and the **interface** source (HTML) in full Monaco
+source and the **interface** source (HTML) in full Monaco
 editors, shipped offline inside the bundle.
 
 Change either and press **Save & Compile** (`Cmd`/`Ctrl`+`S`) — it rebuilds and
@@ -544,25 +558,60 @@ reloads live. If it doesn’t compile, your current sound keeps playing while th
 errors show up in **Notes**. **Fix with AI** hands the errors back to the model to
 repair; **Revert** restores the last compiled source.
 
----
-
-## 12. Publishing, the gallery, and standalone export
-
-- **Publish to the gallery** — uploads your creation to the
-  [web gallery](https://k1ln.github.io/VibePlugin/gallery/), where it plays live
-  in the browser and others can download it.
-- **Export as a standalone plugin** — **Export plugin…** asks for a vendor /
-  company name (e.g. “Liberty”, so your DAW lists the plugin under that instead of
-  “VibePlugin”) and turns the loaded creation into its own locked `.vst3` with its
-  own name. It opens straight to
-  the finished interface with no prompt bar and no editor, so you can give a
-  finished instrument to someone who doesn’t care how it was made. On macOS, add
-  a notarization profile in **Settings** and it’ll run on any Mac with no
-  warnings.
+**Settings › DSP language** chooses what new plugins are written in:
+**AssemblyScript** (full control over every sample) or **Faust** (short, with a
+large tested library). A plugin keeps the language it was made in.
 
 ---
 
-## 13. Troubleshooting
+## 12. Export a plugin of your own
+
+**Export plugin…** asks for a name and a vendor, and makes a new folder on your
+desktop with the plugin as **VST3** (and on macOS as **Audio Unit**) — the formats
+you have installed. The copy:
+
+- has that name and vendor in your DAW, and its own ids,
+- starts with your knob values and sounds,
+- shows only its interface: no prompt, no code, no account,
+- keeps its own settings, so your sign-in does not go with it.
+
+To try it, copy it into your plugin folder ([step 1](#1-install-it-and-make-your-daw-see-it))
+and rescan.
+
+> **Giving it to others on a Mac:** the copy is signed but **not notarized**, so
+> other people’s Macs will refuse it unless they lift the quarantine
+> (`xattr -dr com.apple.quarantine "<the plugin>"`).
+
+---
+
+## 13. VibePlugin Dev: nine languages
+
+**VibePlugin Dev FX** and **Dev Synth** are the same plugins with more to choose
+from under **Settings › DSP language**:
+
+**AssemblyScript · Faust · C · C++ · Rust · Zig · Go · Nim · D**
+
+The compilers are inside each plugin, so there is nothing else to install. That
+also makes them large: about 750 MB to download and 1.2 GB per plugin once
+unzipped. Dev has its own ids, so it can sit beside VibePlugin.
+
+In C and the six languages after it, the code declares its knobs in comments:
+
+```c
+// @param 0 "Drive" 0 4 1 x
+```
+
+| System | What the compilers need |
+|---|---|
+| macOS | macOS 15 or newer for C, C++, Zig, Go and Nim. A DAW that is sandboxed itself (Logic) may refuse to run them. |
+| Linux | Linux 5.19 or newer with Landlock; without it nothing is compiled. |
+| Windows | They run **without a file sandbox**, so read code before compiling it if you don’t trust where it came from. |
+
+A finished plugin needs none of this: it is WebAssembly and runs like any other.
+
+---
+
+## 14. Troubleshooting
 
 **The plugin doesn’t show up in my DAW.**
 Confirm the `.vst3` is in the correct folder and rescan. On macOS clear the
@@ -585,24 +634,16 @@ Automation follows the parameter slot, not the name, and regenerating can shuffl
 which knob sits in which slot. See [Automation](#automation). Restore the earlier
 version from **History** to get the old layout back.
 
-**A bounce came out dry when live playback was fine.**
-Your host used a buffer larger than 8192 samples for the offline render. Lower the
-buffer size and render again.
-
-**The interface didn’t appear — “juce.backend couldn’t be reached”.**
-A limitation of the embedded browser on older operating systems (notably macOS
-before 12). Current releases detect this and render the interface a different way
-automatically. If you still see it on an up-to-date VibePlugin, please
-[open an issue](https://github.com/k1ln/VibePlugin/issues) with your OS and DAW —
-in the meantime the sound runs and you can view the interface in the **GUI HTML**
-tab.
+**The window stays empty on Windows or Linux.**
+The interface uses your system’s web view: **WebView2** on Windows (part of
+Windows 11), **WebKitGTK 4.1** on Linux.
 
 **Does it need internet?**
 Only to *generate or edit* a plugin. A saved `.vstai` runs fully offline, and so
 does every exported standalone plugin.
 
 **Where do my creations go?**
-Wherever you **Save** the `.vstai`. The plugin keeps no hidden library; the file
+In `Documents/VibePlugin` when you **Save** a `.vstai`. The plugin keeps no hidden library; the file
 and your DAW session are the only copies.
 
 **Something else is broken.**
@@ -614,68 +655,27 @@ plugin header, and [open an issue](https://github.com/k1ln/VibePlugin/issues).
 
 # For developers
 
-Building VibePlugin itself, and how it works inside. The full build-from-source
-reference is **[docs/DEVELOPING.md](docs/DEVELOPING.md)**.
-
 ---
 
 ## Architecture
 
 ```
-        ┌──────────────────────────── VibePlugin (C++ / JUCE) ───────────────────────────┐
-prompt ▶│  Editor (WebView GUI + prompt bar)                                            │
-        │     │ window.vstai.setParam / noteOn / noteOff                                │
-        │     ▼                                                                         │
-        │  AudioProcessor ──▶ WasmEngine (wasmtime) ◀── plugin.wasm (the DSP)            │
-        │     │                                                                         │
-        │     ├─ LlmClient ─── HTTPS ──▶ Claude (your key) or VibePlugin Cloud credits   │
-        │     │       │ { assembly, html, params }  (structured / JSON output)           │
-        │     │       ▼                                                                 │
-        │     └─ AssemblyScriptCompiler ──▶ execs bundled vstai-asc ──▶ plugin.wasm      │
-        │             (direct exec, no shell; compile errors fed back to the model ≤3×) │
-        └───────────────────────────────────────────────────────────────────────────────┘
+        ┌──────────────── VibePlugin (a Klanghafen plugin) ────────────────┐
+prompt ▶│  Window: HTML and JavaScript in the system's web view             │
+        │     ├─ asks Claude (your key) or VibePlugin Cloud (credits)       │
+        │     │       │  { audio code, html, params }                       │
+        │     │       ▼                                                     │
+        │     ├─ compiles to WebAssembly                                    │
+        │     │     AssemblyScript, Faust: in the window                    │
+        │     │     the others: the compiler pack inside VibePlugin Dev     │
+        │     ▼                                                             │
+        │  Audio: C++ host ──▶ Wasmtime ◀── plugin.wasm                     │
+        └───────────────────────────────────────────────────────────────────┘
 ```
 
-You type a prompt; Claude generates an **AssemblyScript** DSP module and an
-**HTML** GUI; the AssemblyScript is compiled to **WebAssembly** by a compiler that
-**ships inside the plugin**; the WASM runs under **wasmtime**; the HTML is shown in
-an embedded WebView. Each plugin saves to a portable **`.vstai`** file.
-
-One core builds two products, selected by `VSTAI_IS_SYNTH` at build time:
-
-| | `VibePlugin FX` | `VibePlugin Synth` |
-|---|---|---|
-| Type | audio effect | instrument (`IS_SYNTH`) |
-| Buses | stereo in + out | stereo out, MIDI in |
-| DSP ABI | reads input, writes output | `noteOn(id, freq, vel)` / `noteOff(id)` + writes output |
-| Notes | — | host converts MIDI note→Hz; GUI keyboard via `window.vstai.noteOn/noteOff` |
-
----
-
-## How AssemblyScript gets compiled (no toolchain on your machine)
-
-`asc` (the AssemblyScript compiler) is JavaScript, and its optimizer backend
-**Binaryen is a WASM module that needs a real `WebAssembly` engine**. A JS engine
-compiled to WASM (QuickJS/Javy) has none, so `asc` can’t run inside wasmtime
-(verified: it aborts with *“no native wasm support detected”*). So the compiler
-ships as a **self-contained JS runtime (V8) with `asc` baked in** — one file
-`vstai-asc` (via `deno`/`bun --compile`), or `vstai-node` + `asc-bundle.mjs`. The
-plugin **execs it directly** (JUCE `ChildProcess`, no shell) — AssemblyScript in,
-compiled WASM out — and feeds any compile error back to Claude (≤3×). Build it
-once with [`compiler/build.sh`](compiler/build.sh).
-
-The generated DSP runs under **wasmtime**. The only network use is generating a
-*new* plugin; a saved `.vstai` runs with no network.
-
----
-
-## Generation paths (internals)
-
-| Path | Models | Auth | How |
-|---|---|---|---|
-| **Manual** (free) | a free claude.ai account | **none** | copy the prompt → paste into Claude (Opus recommended) → paste the reply back |
-| **Anthropic — your key** | Fable 5.1 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5 | `sk-ant-…` in Settings | direct HTTPS from the plugin |
-| **VibePlugin Cloud — credits** | Cloud · Haiku 5.5 / Sonnet 5.5 / Opus 5.5 | sign in via **Account** | proxied through the hosted server — no API key needed |
+The plugin formats, the window, the project state and the compiler pack come from
+[Klanghafen](https://github.com/k1ln/Klanghafen). What is VibePlugin’s own is in
+[`hafen/`](hafen/README.md).
 
 The credits backend is **not** in this tree — it’s a separate private repo
 (`VibePlugin-server`). Nothing here depends on it: the plugin is fully usable with
@@ -701,124 +701,83 @@ state, so reopening a project restores the exact plugin:
 }
 ```
 
-“Talking again” sends `assembly` + `html` back to Claude with the new prompt, so
-it edits in place.
-
-**Export plugin… (whitelabel)** turns the loaded creation into a standalone,
-locked `.vst3`. It **copies the running bundle** (no rebuild), bakes the creation
-in, gives the copy its **own VST3 id** (in-place binary patch, so it coexists with
-VibePlugin and other exports) and its **own vendor + product name** (read at load
-time from `Contents/Resources/identity.json`, so they can be up to 63 bytes long), **strips** the bundled compiler
-and editor shell (≈170 MB → ≈30 MB), and re-signs. With a notarytool profile in
-**Settings** it also notarizes and staples. See
-[`src/PluginExport.h`](src/PluginExport.h).
+“Talking again” sends the code and the `html` back to Claude with the new prompt,
+so it edits in place.
 
 ---
 
 ## Build & run
 
-Two scripts build everything and **publish to your local VST3 folder, signed** so
-a DAW will load them. They auto-build the bundled compiler and auto-download the
-wasmtime c-api on first run.
+Put Klanghafen next to this repository. You need CMake, a C++ compiler, Python 3
+and Node (for building only — users need none of them).
 
 ```bash
-./scripts/build.sh       # Release  -> ~/Library/Audio/Plug-Ins/VST3, code-signed
-./scripts/dev.sh         # Debug + file logging (development mode), same place
-./scripts/dev.sh --tail  # follow the dev log
+git clone https://github.com/k1ln/Klanghafen
+git clone https://github.com/k1ln/VibePlugin
+python3 Klanghafen/tools/setup.py                 # once: the compilers
+cd VibePlugin
+(cd compiler && npm install --no-save assemblyscript@^0.27.30 esbuild@^0.23 @grame/faustwasm@^0.25)
+./hafen/build.sh                                  # plugins in build-hafen/plugins
+./hafen/build.sh --compilers                      # the same, with the compilers inside
+./hafen/test/ai_test.sh                           # macOS: tests in the real window
 ```
 
-Then rescan in your DAW. There’s also a Standalone `.app` under
-`build*/…/Standalone/` for quick testing without a DAW.
+**Releasing:** `scripts/release-macos.sh` builds, signs and notarizes the Mac
+packages; a version tag makes GitHub build Windows and Linux
+([release.yml](.github/workflows/release.yml)).
 
-**Development mode** (`scripts/dev.sh`) builds with `-DVSTAI_DEV_MODE=ON`, turning
-on a file logger that traces the whole generate → compile → load pipeline (the
-prompt, the HTTP status, the exact compiler command, compile diagnostics, wasm
-size). In a DAW you can’t see stdout, so it writes to
-`~/Library/Logs/VibePlugin/VibePlugin FX.log`. Dev and release use separate build
-dirs (`build-dev` / `build`); installing one replaces the other in the VST3
-folder, so rescan after switching.
-
-**Testing the knobs without a DAW:**
-
-```bash
-./scripts/test.sh                 # regression tests: protocol + reference effect/synth
-./scripts/test.sh MyPlugin.vstai  # sweep every param of a saved plugin
-```
-
-The `.vstai` run sweeps each parameter min→max and reports `OK affects audio` /
-`DEAD does nothing` / `?? no audio`, exiting non-zero if any knob is dead — so it
-doubles as a CI gate. The GUI↔host wire format lives in one header,
-[`src/BridgeProtocol.h`](src/BridgeProtocol.h).
-
-**Signing (macOS).** On Apple Silicon a plugin must be code-signed to load; the
-scripts sign for you. An **Apple Development** cert is enough for local use —
-verify with `security find-identity -v -p codesigning`. Override the identity with
-`VSTAI_SIGN_ID="Developer ID Application: …" ./scripts/build.sh`. Dev builds sign
-with **no hardened runtime**: wasmtime and the bundled V8 compiler both JIT, which
-hardened runtime blocks without extra entitlements.
-
-Manual CMake builds, Windows/Linux notes and the full signing/notarization
-walkthrough are in [docs/DEVELOPING.md](docs/DEVELOPING.md).
+The JUCE version (0.5.x) is still in the tree: `src/`, `scripts/build.sh` and
+[docs/DEVELOPING.md](docs/DEVELOPING.md). The new build takes its prompts, design
+styles and GUI bridge from `src/`, so keep it.
 
 ---
 
 ## Repository layout
 
 ```
-src/                         C++ (shared by both plugins)
-  WasmAbi.h                  the host<->WASM contract (source of truth)
-  BridgeProtocol.h / BridgeShim.h   GUI<->host wire format + the injected window.vstai shim
-  Prompt.h                   system prompt + output schema  ← "the prompt"
-  Config.example.h           copy to Config.h to bake in the API key
-  Settings.h / AppSettings.h resolved config + runtime keys/URLs/notary
-  Designs.h                  the 18 built-in design schools
-  UiLibs.h                   optional UI libraries (webaudio-controls / jQuery Knob / NexusUI): inline + prompt notes
-  LlmClient.* / CloudClient.* raw HTTPS to Claude (your key) or the hosted Cloud proxy
-  AccountPanel.h             "Account…" dialog: cloud sign-in + credits balance
-  ManualPanel.h              the copy-prompt / paste-reply dialog
-  AssemblyScriptCompiler.*   execs the bundled compiler -> WASM
-  WasmEngine.*               wasmtime wrapper; audio + synth notes
-  VstaiDocument.*            the .vstai JSON model (+ DAW state, lock flag)
-  PluginProcessor.*          audio/MIDI + state + generate/compile loop + export
-  WebEditor.* + WebAssets.h  the default editor: an HTML/Monaco WebView shell
-  LockedEditor.*             product-only editor for an exported plugin
-  PluginExport.h             "Export plugin…": copy + bake + re-identify + sign
-  PluginEditor.* / SourceEditor.h / HistoryPanel.h   legacy native editor (fallback)
-ui/                          the WebView editor SPA (shell.html/js/css + Monaco) and designs/
-compiler/                    builds the bundled AssemblyScript compiler
-wasm-template/assembly/      reference AssemblyScript: index.ts (effect), synth.ts
-docs/gallery/                static web gallery — play creations live, download .vstai
-web/                         the default starter GUI
+hafen/                  VibePlugin on Klanghafen
+  fx/ synth/            the two plugins
+  fx-dev/ synth-dev/    the two Dev plugins
+  page/                 the window's logic (JavaScript)
+  native/               runs the AssemblyScript and Faust modules, reads old projects
+  test/                 tests in the real window
+ui/                     the window itself and the design styles
+src/                    the JUCE version; prompts and GUI bridge are read from here
+compiler/               the AssemblyScript and Faust compilers for the window
+docs/                   website and gallery
 ```
 
 ---
 
 ## Notes & limits
 
-- **ABI:** planar f32, ≤ 8192 frames/block, ≤ 2 channels, ≤ 64 params (see
-  [`src/WasmAbi.h`](src/WasmAbi.h)). Generated modules are sandboxed — no imports,
-  no host calls.
-- If no module is loaded (or while one swaps in), audio passes through.
+- **Audio:** stereo, 63 knobs, an optional sidechain in FX. Generated modules are
+  sandboxed — no imports, no host calls.
+- If no module is loaded, FX passes audio through and Synth is silent.
 - Generated GUIs are offline/self-contained (no CDN/network) — they only talk to
   the host through `window.vstai`.
-- REST calls are non-streaming with a 10-minute timeout. Very large GUIs are best
-  generated with the strongest model.
-- **Treat generated code as untrusted:** DSP runs in the WASM sandbox, the GUI in
-  an embedded WebView. Don’t paste secrets into prompts.
+- One plugin instance uses one CPU core; your DAW spreads instances over cores.
+- **Treat generated code as untrusted:** the audio code runs in the WebAssembly
+  sandbox, the interface in the web view. Don’t paste secrets into prompts.
 
 ---
 
 ## License
 
-VibePlugin is free software under the **GNU Affero General Public License v3.0**
-([LICENSE](LICENSE)). You may use, study, modify, and redistribute it; if you
-distribute a modified version — or run one as a network service — you must make
-your complete source available under the same license.
+VibePlugin is free software under the **MIT license** ([LICENSE](LICENSE)). Use,
+change, sell and share it, also in closed-source products; keep the copyright and
+license text with it. Plugins you export are yours to give away or sell.
+
+Parts by others keep their own licenses
+([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). The old JUCE build (0.5.x)
+needs [JUCE](https://juce.com), which has its own terms; `ui/js/juce/` is JUCE's
+code. Releases up to 0.5.8 stay under the AGPL.
+
+Every built plugin carries these texts in
+`Contents/Resources/THIRD_PARTY_LICENSES.txt`; pass the file on with it.
 
 The hosted backend for the optional paid tier (cloud credits — API-key proxying
-and payments) is **not** covered by this license and lives in a separate private
-repository.
+and payments) is not part of this repository.
 
-**Commercial / dual licensing.** If you want to build on VibePlugin in a
-closed-source or commercial product without the AGPL’s obligations, a separate
-commercial license is available — contact <k@1ln.de>.
+*VST is a registered trademark of Steinberg Media Technologies GmbH. Audio Units
+is a trademark of Apple Inc.*

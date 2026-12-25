@@ -1,14 +1,14 @@
 # VibePlugin on Klanghafen
 
-A second build of VibePlugin that uses [Klanghafen](https://github.com/k1ln/Klanghafen) instead of
-JUCE. It sits beside the old one, which is unchanged. Klanghafen is expected in `../Klanghafen`.
+VibePlugin, built on [Klanghafen](https://github.com/k1ln/Klanghafen). This is what releases are made
+from since 0.6.0. Klanghafen is expected in `../Klanghafen`.
 
     ./hafen/build.sh                # plugins land in build-hafen/plugins, nothing is installed
     ./hafen/build.sh --compilers    # the same, with the compilers inside each plugin
     ./hafen/test/ai_test.sh         # macOS: the AI buttons of both editions, no model needed
 
-It takes the old plugins' place in a DAW: same VST3 class ids, maker codes, knob ids and saved
-projects. Install only one of the two.
+It takes the JUCE plugins' place in a DAW: same VST3 class ids, maker codes, knob ids and saved
+projects.
 
 | Folder | What |
 |---|---|
@@ -50,8 +50,8 @@ old plugin, with your own Anthropic key or with cloud credits. Differences:
 
 ## Not there yet
 
-- A release (the release scripts still build the JUCE version)
-- Publish, export plugin, export WebCLAP
-- The key-up workaround for FL Studio on macOS, and the DAW's right-click menu on knobs
+- Publish and export WebCLAP
+- The DAW's right-click menu on knobs
 
-Not yet tried in a DAW, or on Windows or Linux. The AI buttons have not been tried with a real model.
+Export plugin, the key-up workaround for FL Studio and the macOS release are in. Not yet tried in a
+DAW on Windows or Linux.

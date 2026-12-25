@@ -38,6 +38,9 @@
     720
   ],
   "resizable": true,
+  "notices": [
+    "../../build-hafen/licenses.txt"
+  ],
   "native": [
     "../native/engine.cpp",
     "../native/state.cpp"
