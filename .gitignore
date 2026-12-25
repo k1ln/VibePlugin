@@ -41,3 +41,4 @@ package-lock.json
 
 # Scaleway bucket credentials for scripts/build-vst3-gallery.mjs --upload (never commit)
 /.env.scaleway
+/build-hafen/
