@@ -66,6 +66,12 @@ done
 # runtime and a timestamp: Apple notarizes nothing without them.
 for bundle in "${BUNDLES[@]}"; do
   echo "==> signing ${bundle##*/}"
+  # The standalone app's program, kept in Resources for exporting, is not signed with the
+  # bundle, and Apple wants every program signed.
+  for program in "$bundle/Contents/Resources/formats/standalone/MacOS/"*; do
+    [ -f "$program" ] || continue
+    codesign --force --sign "$IDENTITY" --options runtime --timestamp "$program"
+  done
   codesign --force --sign "$IDENTITY" --options runtime --timestamp "$bundle"
   codesign --verify --deep --strict "$bundle"
 done
