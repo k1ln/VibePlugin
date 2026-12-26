@@ -48,10 +48,7 @@ old plugin, with your own Anthropic key or with cloud credits. Differences:
 - The sound library's description goes with the prompt. The prompts of the seven compiled languages
   are in page/prompts.js; VibePlugin-server has its own copy in src/prompts.ts, for requests without one.
 
-## Not there yet
+## Not tried yet
 
-- Publish and export WebCLAP
-- The DAW's right-click menu on knobs
-
-Export plugin, the key-up workaround for FL Studio and the macOS release are in. Not yet tried in a
-DAW on Windows or Linux.
+Windows and Linux in a DAW, and exporting there. On macOS, pressing Save in the system's save dialog
+(the tests answer it themselves) and the knob menu of a DAW that shows one.

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
 const [port, starters] = [Number(process.argv[2]), JSON.parse(readFileSync(process.argv[3], 'utf8'))];
-const seen = [];
+const seen = [], published = [];
 
 const assemblyscript = `
 import { Svf } from "hafen";
@@ -48,6 +48,12 @@ createServer((request, response) => {
         const body = text ? JSON.parse(text) : null;
         const json = (status, value) => response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(value));
         if (request.url === '/seen') return json(200, seen);
+        // The publish service takes no token.
+        if (request.url === '/published') return json(200, published);
+        if (request.url === '/api/publish') {
+            published.push(body);
+            return json(200, { url: 'https://example.invalid/pull/1' });
+        }
         if (request.headers.authorization !== 'Bearer test-token') return json(401, { error: 'missing bearer token' });
         // The first time the server is still waking up. Like the real one it sends the balance as text.
         if (request.url === '/v1/account') return woken++ ? json(200, { credits: '42' }) : json(503, {});

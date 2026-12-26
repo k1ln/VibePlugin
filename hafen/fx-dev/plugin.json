@@ -4,7 +4,7 @@
   "file": "VibePluginDevFX",
   "output_name": "VibePlugin Dev FX",
   "vendor": "VibePlugin",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "au_code": "VDfx",
   "au_manufacturer": "Vsai",
   "juce": {

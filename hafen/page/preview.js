@@ -1,25 +1,83 @@
 // The generated GUI: what goes into its frame (window.vstai, the sound browser) and what it asks
 // for through shell.js ("/__vstai/...", as src/BridgeShim.h).
 import * as designs from './designs.js';
+import { knobMenu } from './menu.js';
 import * as settings from './settings.js';
 import * as sounds from './sounds.js';
 import { doc, live, save } from './plugin.js';
 import { hasPlugin } from './document.js';
 
 const hafen = window.hafen;
-let scripts;
+let scripts, files; // what goes into the frame: page.py's, and frame.js
 export let example = ''; // a widget library's example, shown while there is no plugin
 export const showExample = html => { example = html; };
 
 export async function load() {
     scripts = await (await fetch('vibe/gui-scripts.json')).json();
+    files = await (await fetch('vibe/frame.js')).text();
 }
 
-// The frame has its own origin, where the browser refuses localStorage: give it one in memory.
-const storage = `<script>try{localStorage.length}catch(e){(function(){var m={};Object.defineProperty(window,'localStorage',{value:{
-getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},
-removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},
+// The frame has its own origin, where the browser refuses localStorage: it gets one of the window's,
+// which keeps it in the document, and so in the DAW project. `page` tells its messages from those
+// of an earlier GUI.
+let shown = 0;
+const storage = saved => `<script>try{localStorage.length}catch(e){(function(){var m=${JSON.stringify(saved).replace(/</g, '\\u003c')};
+function keep(){parent.postMessage({vstaiStorage:m,page:${shown}},'*')}
+Object.defineProperty(window,'localStorage',{value:{
+getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v);keep()},
+removeItem:function(k){delete m[k];keep()},clear:function(){m={};keep()},key:function(i){return Object.keys(m)[i]||null},
 get length(){return Object.keys(m).length}}})})()}</script>`;
+
+// Another document: what the GUI before it still says is not for this one.
+export const forget = () => { shown++; };
+
+let keeping;
+function keep(saved) {
+    if (!saved || typeof saved !== 'object') return;
+    const entries = Object.entries(saved).filter(([, value]) => typeof value === 'string');
+    if (entries.reduce((size, [key, value]) => size + key.length + value.length, 0) > 2000000) return;
+    doc.storage = Object.fromEntries(entries);
+    clearTimeout(keeping);
+    keeping = setTimeout(save, 300);
+}
+
+// The kinds of file a GUI may offer to save: data, nothing that runs.
+const savable = /\.(wav|aiff?|flac|mp3|ogg|m4a|mid|midi|json|txt|csv|png|jpe?g)$/i;
+let saving = false;
+
+const requests = {
+    async load({ name, sampleRate, channels }) {
+        const { ok, capacity, frames } = await hafen.loadSample(channels, sampleRate, String(name));
+        if (!capacity) throw new Error('This plugin has no sample buffer.');
+        if (!ok) throw new Error('This plugin could not take the sample.');
+        return { name: String(name), frames, channels: Math.min(2, channels.length), sampleRate };
+    },
+    sample: () => hafen.sample(),
+    async save({ name, blob }) {
+        const file = String(name).replace(/[/\\:*?"<>|]/g, '_');
+        if (!savable.test(file)) throw new Error('Only audio, MIDI, text and picture files can be saved.');
+        if (saving) throw new Error('A save dialog is already open.');
+        saving = true;
+        try {
+            const { ok, path, cancelled } = await hafen.saveFile(file, new Uint8Array(await blob.arrayBuffer()), { ask: true });
+            return { ok, path, cancelled: !!cancelled };
+        } finally {
+            saving = false;
+        }
+    },
+};
+
+addEventListener('message', async e => {
+    const frame = document.getElementById('preview')?.contentWindow, data = e.data;
+    if (!data || !frame || e.source !== frame) return;
+    if (data.vstaiStorage && data.page === shown) keep(data.vstaiStorage);
+    if (!Object.hasOwn(requests, data.vstaiAsk ?? '')) return;
+    try {
+        frame.postMessage({ vstaiAnswer: data.id, result: await requests[data.vstaiAsk](data.content) }, '*');
+    } catch (error) {
+        frame.postMessage({ vstaiAnswer: data.id, error: error.message }, '*');
+    }
+});
 
 const banner = '<div style="position:sticky;top:0;z-index:99;font:600 12px/1.45 system-ui,-apple-system,sans-serif;'
     + 'color:#d3dcec;background:linear-gradient(180deg,#1b2435,#141a27);border-bottom:1px solid rgba(255,255,255,.1);'
@@ -38,6 +96,10 @@ export async function display() {
 const releases = `<script>addEventListener('message',function(e){var d=e.data;if(e.source===parent&&d&&d.hafen==='keyup')
 document.dispatchEvent(new KeyboardEvent('keyup',{key:d.key,code:d.code,bubbles:true}))});</script>`;
 
+// Where the pointer last was, for the DAW's menu of a knob.
+const pointer = `<script>['pointerdown','contextmenu'].forEach(function(t){addEventListener(t,function(e){
+window.__vstaiAt=[Math.round(e.clientX),Math.round(e.clientY)]},true)})</script>`;
+
 // A style preview's knobs are only for show. It can still be running when a plugin arrives, and must
 // not set that plugin's knobs to its own.
 const forShow = '<script>window.vstai.setParam=function(){};</script>';
@@ -45,8 +107,12 @@ const forShow = '<script>window.vstai.setParam=function(){};</script>';
 export async function page() {
     const html = await display();
     const restored = hasPlugin(doc) ? Object.fromEntries(doc.params.map(p => [p.index, live.get(p.index) ?? p.value])) : {};
+    shown++;
+    const kept = hasPlugin(doc) ? await hafen.sample({ data: false }) : null;
     const inject = '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-        + `<script>window.__vstaiRestored=${JSON.stringify(restored)};</script>` + storage + releases + scripts.bridge + (hasPlugin(doc) ? '' : forShow) + scripts.sounds;
+        + `<script>window.__vstaiRestored=${JSON.stringify(restored)};</script>` + storage(hasPlugin(doc) ? doc.storage ?? {} : {})
+        + `<script>window.__vstaiSample=${JSON.stringify(kept).replace(/</g, '\\u003c')};</script>`
+        + releases + pointer + scripts.bridge + `<script>${files}</script>` + (hasPlugin(doc) ? '' : forShow) + scripts.sounds;
     for (const tag of ['<head>', '<body>']) {
         const at = html.toLowerCase().indexOf(tag);
         if (at >= 0) return html.slice(0, at + tag.length) + inject + html.slice(at + tag.length);
@@ -70,8 +136,6 @@ export function setValue(index, value) {
     }, 400));
 }
 
-let upload = null;
-
 export async function bridge(address) {
     const path = address.slice('/__vstai/'.length).split('?')[0];
     const [what, ...args] = path.split('/');
@@ -82,25 +146,7 @@ export async function bridge(address) {
         // The velocity goes through unchanged: some GUIs tell their code more with it than loudness.
         if (key >= 0 && key < 128) hafen.note(key, Number(args[2]) ? (velocity > 0 ? velocity : 1e-9) : 0);
     }
+    if (what === 'ctxmenu') await knobMenu(Number(args[0]) | 0, Number(args[1]) || 0, Number(args[2]) || 0, setValue);
     if (what === 'presets') return sounds.handle(args.join('/'), setValue);
-    if (what === 'sample') {
-        if (args[0] === 'begin') {
-            const { capacity } = await hafen.loadSample([], Number(args[3]));
-            upload = { channels: Math.min(2, Number(args[1]) | 0), rate: Number(args[3]), parts: [] };
-            return String(capacity);
-        }
-        if (!upload) return 'ERR:no upload';
-        if (args[0] === 'data') {
-            upload.parts.push(Uint8Array.from(atob(args[1].replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0)));
-            return 'ok';
-        }
-        const bytes = new Uint8Array(await new Blob(upload.parts).arrayBuffer());
-        const samples = new Float32Array(bytes.buffer, 0, bytes.length >> 2);
-        const frames = Math.floor(samples.length / upload.channels);
-        const channels = Array.from({ length: upload.channels }, (_, c) => samples.subarray(c * frames, (c + 1) * frames));
-        const { ok } = await hafen.loadSample(channels, upload.rate);
-        upload = null;
-        return ok ? 'ok' : 'ERR:This plugin could not take the sample.';
-    }
     return 'ok';
 }

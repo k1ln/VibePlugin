@@ -12,15 +12,17 @@ import * as plugin from './plugin.js';
 import * as preview from './preview.js';
 import * as prompts from './prompts.js';
 import * as settings from './settings.js';
+import * as webclap from './webclap.js';
 
 const hafen = window.hafen;
 const gallery = 'https://k1ln.github.io/VibePlugin/gallery/data/';
+// Turns a submission into a pull request on the gallery; the Keys dialog can name another.
+const publishServer = 'https://nsvibepluginnuskhm4r-fct-cranky-khayyam.functions.fnc.fr-par.scw.cloud';
 let emit = () => {};
 const log = [];
 
 const note = line => { log.push(`${new Date().toLocaleTimeString()}  ${line}`); log.splice(0, log.length - 300); };
 const result = (ok, message) => ({ ok, message });
-const notYet = what => () => result(false, `${what} is not in this build of VibePlugin yet.`);
 let lastBuiltLanguage = '';
 
 const catalogue = [
@@ -69,8 +71,13 @@ const showLocked = () => document.body.classList.toggle('locked', !!plugin.doc.l
 const changed = async () => { showLocked(); emit('documentChanged', await state()); };
 
 // Puts another document into the plugin and shows it.
-async function open(next) {
+// `another`: not the plugin that was open, so without the sound that was loaded into that one.
+async function open(next, another = false) {
     if (!await plugin.install(next)) return false;
+    if (another) {
+        preview.forget();
+        await hafen.loadSample([]);
+    }
     preview.showExample('');
     await changed();
     return true;
@@ -85,7 +92,7 @@ async function openText(text) {
     // A file does not choose the model: that stays as set here.
     for (const key of ['provider', 'model', 'effort', 'thinking']) next[key] = plugin.doc[key];
     if (!next.revisions.length) vstai.pushRevision(next, 'Loaded');
-    if (!await open(next)) return result(false, 'Load failed: its code cannot run.');
+    if (!await open(next, true)) return result(false, 'Load failed: its code cannot run.');
     return result(true, `Loaded ${next.name}`);
 }
 
@@ -101,8 +108,8 @@ async function pickFile(accept) {
 }
 
 async function saveFile(name, text) {
-    const { ok, path } = await hafen.saveFile(name.replace(/[/\\:*?"<>|]/g, '_'), text);
-    return result(ok, ok ? `Saved ${path}` : 'Save failed.');
+    const { ok, path, cancelled } = await hafen.saveFile(name.replace(/[/\\:*?"<>|]/g, '_'), text, { ask: true });
+    return result(ok, ok ? `Saved ${path}` : cancelled ? 'Cancelled.' : 'Save failed.');
 }
 
 const setDoc = async (key, value) => { plugin.doc[key] = value; await plugin.save(); };
@@ -131,7 +138,7 @@ export const functions = {
     async newDoc() {
         const next = vstai.blank(plugin.instrument);
         for (const key of ['provider', 'model', 'effort', 'thinking']) next[key] = plugin.doc[key];
-        await open(next);
+        await open(next, true);
         return state();
     },
 
@@ -377,7 +384,39 @@ export const functions = {
         return answer;
     },
 
-    publish: notYet('Publishing'),
+    async publish() {
+        await settings.load();
+        const base = (String(settings.get('publishUrl', '')).trim() || publishServer).replace(/\/+$/, '');
+        if (!plugin.doc.wasmBase64) return result(false, 'Generate or compile a plugin first.');
+        // The gallery's player runs only these.
+        const language = vstai.language(plugin.doc.language);
+        if (language !== 'assemblyscript' && language !== 'faust')
+            return result(false, `The web gallery plays AssemblyScript and Faust plugins. This one is ${vstai.languageName(language)}.`);
+        const name = await accounts.askPublish(plugin.doc.name === 'Untitled' ? '' : plugin.doc.name);
+        if (!name) return result(false, 'Cancelled.');
+        plugin.doc.name = name;
+        await plugin.save();
+        await changed();
+        const d = plugin.current();
+        // Without the history: it is large, and holds earlier drafts and their prompts.
+        const payload = JSON.stringify({ ...d, html: await designs.expand(d.html || await preview.display()),
+            revisions: [], activeRevision: 0, storage: undefined }); // nor what its GUI remembers
+        if (new TextEncoder().encode(payload).length > 5500000) return result(false, 'Too large to publish (over 5.5 MB).');
+        let answer;
+        try {
+            answer = await fetch(`${base}/api/publish`, { method: 'POST', headers: { 'content-type': 'application/json' },
+                body: payload, signal: AbortSignal.timeout(90000) });
+        } catch {
+            return result(false, `Publish failed: no response from ${base} (offline, or timed out).`);
+        }
+        const json = await answer.json().catch(() => ({}));
+        if (!answer.ok) return result(false, `Publish failed (HTTP ${answer.status})${json.error ? `: ${json.error}` : ''}`);
+        const link = /^https:\/\//.test(json.url ?? '') ? json.url : '';
+        if (link) window.hafen.openURL(link);
+        note(`published ${name} ${link}`);
+        return result(true, `Submitted “${name}”. It will be tested and reviewed before it is published.`
+            + (link ? ' Its progress is in your browser.' : ''));
+    },
     async exportPlugin() {
         if (!plugin.doc.wasmBase64) return result(false, 'Generate a plugin first, then export it.');
         await settings.load();
@@ -390,11 +429,39 @@ export const functions = {
             ...plugin.current(), name: asked.name, locked: true, assembly: '', explanation: '', promptHistory: [],
             revisions: [], activeRevision: 0, nextRevisionId: 1, presets: await sounds.all(),
         };
-        const { ok, message } = await hafen.exportProduct({ ...asked, document: JSON.stringify(product) });
+        const notary = String(settings.get('notaryProfile', '')).trim();
+        if (notary) emit('stage', 'Exporting, then Apple checks the copies. This takes some minutes…');
+        const { ok, message } = await hafen.exportProduct({ ...asked, document: JSON.stringify(product), ask: true, notary });
         note(message);
         return result(ok, message);
     },
-    exportWebClap: notYet('Exporting a WebCLAP'),
+    async exportWebClap() {
+        const d = plugin.current();
+        if (!d.wasmBase64 || !d.assembly.trim()) return result(false, 'Generate or load a plugin first, then export it.');
+        const language = vstai.language(d.language);
+        if (language !== 'assemblyscript')
+            return result(false, `WebCLAP export works for AssemblyScript plugins. This one is in ${vstai.languageName(language)}: `
+                + 'export it as a plugin, or build it in AssemblyScript.');
+        const html = d.html || await preview.display();
+        let made;
+        try {
+            made = await webclap.bundle(d, await designs.expand(html));
+        } catch (e) {
+            note(`WebCLAP failed: ${e.message.slice(0, 300)}`);
+            return result(false, `WebCLAP export failed:\n${e.message.trim().slice(0, 1500)}`);
+        }
+        const { ok, path, cancelled } = await hafen.saveFile(made.name, made.bytes, { ask: true });
+        if (cancelled) return result(false, 'Cancelled.');
+        if (!ok) return result(false, 'The file could not be written.');
+        let message = `Exported “${d.name}” as a WebCLAP bundle (${Math.ceil(made.bytes.length / 1024)} KB): ${path}\n`
+            + 'In openDAW: add a WebCLAP device, then Load Plugin → Import WebCLAP… and pick this file.';
+        if (d.assembly.includes('getSamplePtr'))
+            message += '\n\nThis plugin loads samples, which the WebCLAP version cannot do yet.';
+        if (d.html && d.params.length && !prompts.followsHost(d.html))
+            message += '\n\nIts GUI never calls window.vstai.onParam, so its knobs will not follow the host\'s automation.';
+        note(message);
+        return result(true, message);
+    },
 };
 
 export async function start(send) {

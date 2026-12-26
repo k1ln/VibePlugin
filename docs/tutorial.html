@@ -713,7 +713,7 @@
       <h3>The header</h3>
       <div class="tut-table-wrap">
         <table class="tut-table ref-table">
-          <tr><td><span class="ui">VibePlugin 0.6.0</span></td>
+          <tr><td><span class="ui">VibePlugin 0.6.1</span></td>
               <td>The version badge next to the name is the <strong>exact build the DAW loaded</strong>.
                   Worth checking after an update — DAWs sometimes keep an old copy cached.</td></tr>
           <tr><td><span class="ui">Settings</span></td>
@@ -762,7 +762,9 @@
                   into this instance. The fastest way to hear what the thing can do, and to study
                   prompts that worked.</td></tr>
           <tr><td><span class="ui accent">Publish</span></td>
-              <td>Uploads your creation to the public web gallery. Not in 0.6.0 yet.</td></tr>
+              <td>Sends an AssemblyScript or Faust plugin to the public web gallery, where it is reviewed before it appears.</td></tr>
+          <tr><td><span class="ui accent">Export WebCLAP…</span></td>
+              <td>Makes an AssemblyScript plugin a bundle for hosts in the browser, such as openDAW.</td></tr>
           <tr><td><span class="ui accent">Export plugin…</span></td>
               <td>Makes the current creation a locked plugin of its own —
                   see <a href="#share">export</a>.</td></tr>
@@ -1200,12 +1202,12 @@
           </tr>
           <tr>
             <td><strong>Publish</strong></td>
-            <td>Uploads your creation to the <a href="gallery/index.html">web gallery</a>. Not in 0.6.0 yet.</td>
+            <td>Uploads your creation to the <a href="gallery/index.html">web gallery</a>. It takes AssemblyScript and Faust plugins and is reviewed first.</td>
           </tr>
           <tr>
             <td><strong>Export plugin…</strong></td>
-            <td>Turns the loaded creation into its own locked plugin (VST3, and Audio Unit on macOS) with your
-                name and vendor, in a new folder on the desktop. It opens straight to the finished interface — no prompt box, no editor —
+            <td>Turns the loaded creation into its own locked plugin (your choice of VST3, CLAP, LV2, a standalone app, and Audio Unit on macOS)
+                with your name and vendor, in a new folder where you choose. It opens straight to the finished interface — no prompt box, no editor —
                 so you can hand a finished instrument to someone who doesn't care how it was made.</td>
           </tr>
         </table>
@@ -1230,7 +1232,6 @@
       </p>
 
       <h3>Publishing your own</h3>
-      <p><em>Not in 0.6.0 yet.</em></p>
       <p>
         <span class="ui accent">Publish</span> uploads the loaded creation to the
         <a href="gallery/index.html">web gallery</a>, where it plays live in a browser and anyone
@@ -1244,18 +1245,22 @@
         someone who doesn't care that an AI wrote it — or who doesn't have VibePlugin at all.
       </p>
       <ul>
-        <li>You give it a <strong>name</strong> and a <strong>vendor</strong>, and get a folder on your
-            desktop with the plugin in the formats you have installed: VST3, and Audio Unit on macOS.</li>
+        <li>You give it a <strong>name</strong> and a <strong>vendor</strong>, tick the formats (all are ticked to
+            start), choose where, and get a folder with them: VST3, CLAP, LV2, a standalone app, and Audio Unit on macOS. (AAX for Pro Tools
+            is not possible: it needs a paid signing licence.)</li>
         <li>It opens <strong>straight to the finished interface</strong> — no prompt box, no code
             tabs, no Settings. It looks and behaves like a normal plugin.</li>
         <li>Each export gets its own plugin identity, so exports sit alongside each other and
             alongside VibePlugin in a DAW's plugin list without collisions.</li>
         <li>It needs no API key, no account, and no internet.</li>
+        <li>An audio file you loaded into the plugin goes with it, so clear or replace it first if it is private.</li>
       </ul>
       <p>
-        <strong>On macOS</strong>, an export is signed but not notarized: other people's Macs will
-        refuse it unless they lift the quarantine
-        (<code>xattr -dr com.apple.quarantine</code> followed by the plugin).
+        <strong>On macOS</strong>, other people's Macs open an export only if it is notarized. With an Apple developer
+        account, store a profile once with <code>xcrun notarytool store-credentials</code> and enter its name under
+        <span class="ui">Settings</span>. Without it they refuse the copy unless they lift the quarantine
+        (<code>xattr -dr com.apple.quarantine</code> followed by the plugin). Exporting on Windows and Linux has not
+        been tried yet.
       </p>
       <p>
         VibePlugin is MIT licensed, so what you export is yours to give away or sell; if you do,

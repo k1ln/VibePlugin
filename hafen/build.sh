@@ -14,6 +14,10 @@ python=python3
 case "$(uname -s)" in
     MINGW*|MSYS*) python=python; here="$(cygpath -m "$here")"; framework="$(cygpath -m "$framework")" ;;
 esac
+# The standalone app, which an export can make too, needs Xcode's ibtool; the command line tools lack it.
+if [ "$(uname -s)" = Darwin ] && ! xcrun --find ibtool >/dev/null 2>&1 && [ -d /Applications/Xcode.app ]; then
+    export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+fi
 [ -e "$framework/build/tools/zig" ] || "$python" "$framework/tools/setup.py"
 "$python" "$here/page.py"   # the window's files, before CMake lists them
 cmake -S "$framework" -B "$here/../build-hafen" -DHAFEN_LANGUAGES=c -DHAFEN_PLUGINS="$here/fx;$here/synth;$here/fx-dev;$here/synth-dev"

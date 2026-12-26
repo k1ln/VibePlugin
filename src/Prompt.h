@@ -316,7 +316,12 @@ THE GUI  (single self-contained HTML document)
       window.vstai.onReady(callback)
       window.vstai.noteOn(noteNumber, velocity)   // synth only: play a MIDI note
       window.vstai.noteOff(noteNumber)            // synth only
-      window.vstai.loadSample(file, onProgress)   // sampler only: load an audio file
+      window.vstai.loadSample(file, onProgress)   // only with the sample buffer: load an audio file
+      window.vstai.onSample(cb)             // cb({name, frames, channels, sampleRate}): the file
+                                            // the plugin holds, also after the project is reopened
+      window.vstai.getSample()              // Promise of the same plus channels as Float32Arrays
+      window.vstai.saveFile(name, data)     // Promise {ok, cancelled}: the system's save dialog;
+                                            // data is a Blob, bytes or text
   Guard against window.vstai being briefly undefined (poll / onReady).
   SAMPLE LOADING (only if the module exports the sample buffer): give the GUI a
   file picker (<input type="file" accept="audio/*">) and/or a drag-and-drop zone,
@@ -331,6 +336,15 @@ THE GUI  (single self-contained HTML document)
               showLoaded(f.name, info); }
         catch (err) { showError(err.message); }
       });
+  THE LOADED FILE IS KEPT in the DAW project by the plugin: never ask the user to load it again.
+  Always register window.vstai.onSample to show the file's name (and draw its waveform from
+  getSample()) when the window is opened again. onSample, getSample and saveFile are missing in the
+  browser player, so check that each exists before calling it.
+- STORAGE: localStorage works and is saved in the DAW project, up to about 2 MB of text. Use it
+  for settings of the GUI that are not parameters. Sound files do not belong there.
+- SAVING FILES: to let the user save a file (a .wav you rendered, a .mid, settings as .json), call
+  window.vstai.saveFile(name, data) from a button. An <a download> link works the same way. Only
+  audio, MIDI, text and picture files can be saved.
 - Param INDICES in setParam(index,...) MUST match params[index] in the module.
   Document them in the params list you return.
 - For an instrument, include a playable on-screen keyboard that calls

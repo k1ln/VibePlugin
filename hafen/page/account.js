@@ -153,20 +153,71 @@ export function openAccount(changed) {
 
 // ---- export -----------------------------------------------------------------------------------
 
-// The exported plugin's names, or null if cancelled.
+// The formats an export can make; Audio Units exist only on macOS.
+const formats = () => [['vst3', 'VST3'], ...(/Mac/.test(navigator.platform) ? [['au', 'Audio Unit']] : []),
+    ['clap', 'CLAP'], ['lv2', 'LV2'], ['app', 'Standalone app']];
+
+function checkbox(text) {
+    const input = element('input', { type: 'checkbox', checked: true });
+    const label = element('label', {}, input, ` ${text}`);
+    label.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer';
+    return { input, label };
+}
+
+// The exported plugin's names and the formats to make, or null if cancelled.
 export async function askExport(name, vendor) {
     const dialog = sheet('Export plugin');
     const title = field('Plugin name', name);
     const maker = field('Vendor / company (your DAW lists the plugin under it)', vendor, 'text', 'VibePlugin');
+    const all = checkbox('Select all');
+    const boxes = formats().map(([id, text]) => ({ id, ...checkbox(text) }));
+    const chosen = () => boxes.filter(box => box.input.checked).map(box => box.id);
     let answer = null;
     const go = () => {
         if (!title.input.value.trim()) return title.input.focus();
-        answer = { name: title.input.value.trim(), vendor: maker.input.value.trim() };
+        if (!chosen().length) return;
+        answer = { name: title.input.value.trim(), vendor: maker.input.value.trim(), formats: chosen() };
         dialog.close();
     };
     for (const input of [title.input, maker.input]) input.onkeydown = e => { if (e.key === 'Enter') go(); };
-    dialog.body.append(title.row, maker.row,
-        row(button('Export to the desktop', go, true), button('Cancel', () => dialog.close())));
+    const start = button('Choose where…', go, true);
+    const shown = () => {
+        const count = chosen().length;
+        all.input.checked = count === boxes.length;
+        all.input.indeterminate = count > 0 && count < boxes.length;
+        start.disabled = !count;
+    };
+    all.input.onchange = () => {
+        for (const box of boxes) box.input.checked = all.input.checked;
+        shown();
+    };
+    for (const box of boxes) box.input.onchange = shown;
+    const list = element('div', {}, element('div', { className: 'field-label', textContent: 'Formats' }),
+        all.label, ...boxes.map(box => box.label));
+    list.style.cssText = 'display:flex;flex-direction:column;gap:6px';
+    dialog.body.append(title.row, maker.row, list, row(start, button('Cancel', () => dialog.close())));
+    title.input.focus();
+    await dialog.closed;
+    return answer;
+}
+
+// ---- publish ----------------------------------------------------------------------------------
+
+// The name to publish under, or null if cancelled.
+export async function askPublish(name) {
+    const dialog = sheet('Publish to the web gallery');
+    const title = field('Name (how players will find it)', name);
+    let answer = null;
+    const go = () => {
+        if (!title.input.value.trim()) return title.input.focus();
+        answer = title.input.value.trim();
+        dialog.close();
+    };
+    title.input.onkeydown = e => { if (e.key === 'Enter') go(); };
+    dialog.body.append(
+        element('p', { className: 'muted', textContent: 'The plugin, its code and the prompts that made it become public. '
+            + 'It is tested and reviewed before it appears.' }),
+        title.row, row(button('Publish', go, true), button('Cancel', () => dialog.close())));
     title.input.focus();
     await dialog.closed;
     return answer;

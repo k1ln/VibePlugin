@@ -21,18 +21,23 @@ export as a plugin of its own. Once a plugin is made, it runs entirely offline.
 
 ---
 
+## New in 0.6.1
+
+- **Back again:** publishing to the gallery, exporting a WebCLAP, and the DAW’s right-click menu on a knob.
+- **Export plugin…** makes the formats you tick: VST3, CLAP, LV2, a standalone app, and on macOS the Audio Unit.
+- **Notarized exports** on macOS, with your own Apple developer account.
+- **Save** and both exports ask where to put the file.
+- **Sound files stay:** a file loaded into a plugin is kept in your DAW project, and a plugin’s interface can save WAV files.
+
 ## New in 0.6.0
 
 - **Built on [Klanghafen](https://github.com/k1ln/Klanghafen)** instead of JUCE. Same plugin ids, so your projects and `.vstai` files open as before.
 - **Two editions:** VibePlugin, and **VibePlugin Dev** with nine programming languages.
 - **A sound library** of tested oscillators, filters, reverbs and more that the AI builds with.
-- **Export plugin…** now makes the formats you have installed, under your own name.
+- **Export plugin…** makes your creation a plugin with your own name and vendor.
 - **Newest models:** Opus 5.6 and Sonnet 5.6.
 - **Smaller:** about 25 MB to download, and it runs on macOS 11 or newer.
 - **MIT licensed** (up to 0.5.8: AGPL).
-
-**Not in 0.6.0 yet** (0.5.8 has them): publishing to the gallery, exporting a
-WebCLAP, and the DAW’s right-click menu on a knob.
 
 ---
 
@@ -96,7 +101,7 @@ from [GitHub Releases](https://github.com/k1ln/VibePlugin/releases/latest):
 the [Dev edition](#13-vibeplugin-dev-nine-languages) is much larger. Intel Macs
 are not supported.
 
-> The Windows and Linux builds of 0.6.0 are built and checked automatically, but
+> The Windows and Linux builds are built and checked automatically, but
 > have not yet been tried in a DAW there. Please
 > [report](https://github.com/k1ln/VibePlugin/issues) what you find.
 
@@ -347,7 +352,7 @@ to know what a particular button does.
 
 | | |
 |---|---|
-| **VibePlugin 0.6.0** | The version badge is the exact build the DAW loaded. Worth checking after an update — DAWs sometimes keep an old copy cached. |
+| **VibePlugin 0.6.1** | The version badge is the exact build the DAW loaded. Worth checking after an update — DAWs sometimes keep an old copy cached. |
 | **Settings** | API keys, generation source, design school, diagnostics. |
 | **Account** | Only for the paid cloud route. With your own key or the Claude copy-paste route you never need it. |
 | **Hide editor ▴** | Collapses the generator away so the window shows just your plugin’s interface, like a normal plugin. This is how you’ll want it once a plugin is finished. |
@@ -367,7 +372,8 @@ to know what a particular button does.
 | **New** | Clears the current creation. Save first if you want to keep it. |
 | **Save / Load** | Writes or reads a `.vstai` — the whole plugin in one small portable file. |
 | **Gallery** | Browses the online gallery from inside the plugin and loads any example straight into this instance. The fastest way to hear what it can do, and to study prompts that worked. |
-| **Publish** | Not in 0.6.0 yet. |
+| **Publish** | Sends an AssemblyScript or Faust plugin to the web gallery, where it is reviewed before it appears. |
+| **Export WebCLAP…** | Makes an AssemblyScript plugin a `.wclap.tar.gz` for hosts in the browser, such as openDAW. |
 | **Export plugin…** | Makes the current creation a locked plugin of its own. |
 | **Model** | Which AI writes the code. |
 | **Thinking** | How long the model reasons before answering. |
@@ -566,21 +572,40 @@ large tested library). A plugin keeps the language it was made in.
 
 ## 12. Export a plugin of your own
 
-**Export plugin…** asks for a name and a vendor, and makes a new folder on your
-desktop with the plugin as **VST3** (and on macOS as **Audio Unit**) — the formats
-you have installed. The copy:
+**Export plugin…** asks for a name, a vendor and the formats, then where to put
+a new folder with them. All formats are ticked to start:
+
+| File | What it is for |
+|---|---|
+| `.vst3` | Most DAWs |
+| `.component` | Audio Unit, for Logic and GarageBand (macOS only) |
+| `.clap` | Bitwig, REAPER, FL Studio and others |
+| `.lv2` | Ardour and other Linux hosts |
+| `.app` (macOS) or a folder ending in “app” | The plugin on its own, without a DAW |
+
+AAX for Pro Tools is not possible: each AAX plugin has to be signed with a paid
+licence from Avid and PACE.
+
+The copy:
 
 - has that name and vendor in your DAW, and its own ids,
-- starts with your knob values and sounds,
+- starts with your knob values and sounds, **including an audio file you loaded into it**,
 - shows only its interface: no prompt, no code, no account,
 - keeps its own settings, so your sign-in does not go with it.
 
 To try it, copy it into your plugin folder ([step 1](#1-install-it-and-make-your-daw-see-it))
 and rescan.
 
-> **Giving it to others on a Mac:** the copy is signed but **not notarized**, so
-> other people’s Macs will refuse it unless they lift the quarantine
-> (`xattr -dr com.apple.quarantine "<the plugin>"`).
+**Giving it to others on a Mac** takes an Apple developer account. Store a notary
+profile once, with `xcrun notarytool store-credentials`, and enter its name under
+**Settings**: exports are then signed and notarized, which takes a few minutes.
+Without it, other people’s Macs refuse the copy unless they lift the quarantine
+(`xattr -dr com.apple.quarantine "<the plugin>"`).
+
+> Exporting on Windows and Linux has not been tried yet.
+
+**Export WebCLAP…** is for the browser: in openDAW, add a WebCLAP device, then
+**Load Plugin → Import WebCLAP…**. It works for AssemblyScript plugins.
 
 ---
 

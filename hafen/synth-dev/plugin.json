@@ -4,7 +4,7 @@
   "file": "VibePluginDevSynth",
   "output_name": "VibePlugin Dev Synth",
   "vendor": "VibePlugin",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "au_code": "VDsy",
   "au_manufacturer": "Vsai",
   "juce": {

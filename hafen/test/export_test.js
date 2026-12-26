@@ -32,12 +32,34 @@ const done = functions.exportPlugin().then(r => early = r);
 await wait(500);
 const sheet = [...document.querySelectorAll('.modal')].find(m => m.querySelector('h2')?.textContent === 'Export plugin');
 if (!sheet) return [...out, `FAIL no export dialog  (${early?.message})`].join('\n');
-const [name, vendor] = sheet.querySelectorAll('input');
+const [name, vendor] = sheet.querySelectorAll('input:not([type=checkbox])');
 check('it asks for a name and a vendor', !!name && !!vendor);
+const boxes = root => [...root.querySelectorAll('input[type=checkbox]')];
+const [all, ...formats] = boxes(sheet), start = sheet.querySelector('button.primary');
+check('every format is ticked to start', formats.length === 5 && all.checked && formats.every(box => box.checked));
+all.click();
+check('Select all clears them, and then nothing can be exported', formats.every(box => !box.checked) && start.disabled);
+formats[0].click();
+check('one ticked format shows as part of all', !all.checked && all.indeterminate && !start.disabled);
+all.click();
+check('and ticks them all again', all.checked && formats.every(box => box.checked));
 name.value = 'Test Product';
 vendor.value = 'Test Maker';
-[...sheet.querySelectorAll('button')].find(b => b.textContent.startsWith('Export')).click();
+sheet.querySelector('button.primary').click();
 const result = await done;
-check('the plugin is exported', result.ok && ['.vst3', '.component', '.clap'].every(f => result.message.includes(`Test Product${f}`)),
+check('the plugin is exported', result.ok && ['.vst3', '.component', '.clap', '.lv2', '.app'].every(f => result.message.includes(`Test Product${f}`)),
     result.message);
+
+// Only what is ticked is made.
+const second = functions.exportPlugin();
+await wait(500);
+const again = [...document.querySelectorAll('body > .modal')].at(-1);
+const [every, ...some] = boxes(again);
+every.click();
+some[2].click(); // CLAP
+again.querySelector('input:not([type=checkbox])').value = 'Only Clap';
+again.querySelector('button.primary').click();
+const only = await second;
+check('an export makes only the ticked formats', only.ok && only.message.includes('Only Clap.clap')
+    && !['.vst3', '.component', '.lv2', '.app'].some(ending => only.message.includes(`Only Clap${ending}`)), only.message);
 return out.join('\n');

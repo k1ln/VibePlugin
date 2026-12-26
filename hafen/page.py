@@ -112,6 +112,8 @@ def main():
   let a; try { a = await N.getAccount(); } catch { a = null; }""")
     write("shell.js", shell)
 
+    for path in sorted((ui / "webclap").iterdir()):
+        copy(path, f"vibe/webclap/{path.name}")
     copy(ui / "shell.css", "shell.css")
     for folder in ["libs", "designs"]:
         for path in sorted((ui / folder).rglob("*")):
@@ -126,6 +128,9 @@ def main():
 
     # What the JUCE plugin adds to every generated GUI: window.vstai and the sound browser.
     shim = raw_strings(read("src/BridgeShim.h").split("kBridgeShim = ", 1)[1])[0]
+    # The window is told where the pointer is, to show a knob's menu there.
+    shim = replace(shim, "send('/__vstai/ctxmenu/' + i)",
+                   "send('/__vstai/ctxmenu/' + i + '/' + (window.__vstaiAt || [0, 0]).join('/'))")
     browser = "".join(raw_strings(read("src/PresetBrowserUi.h")))
     write("vibe/starters.json", json.dumps(starters()))
     write("vibe/prompts.json", json.dumps(prompts()))

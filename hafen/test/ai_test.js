@@ -9,7 +9,7 @@ const until = async (what, test, seconds = 40) => {
     }
     throw new Error(`timed out waiting for ${what}: ${$('statusText').textContent}`);
 };
-const out = [];
+const out = window.__out = [];
 const check = (name, ok, detail = '') => out.push(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? `  (${detail})` : ''}`);
 
 await window.hafen.store.set('@VibePlugin.app.json', JSON.stringify(
@@ -65,6 +65,48 @@ check('the header shows the credits', true);
 $('accountBtn').click();
 await until('the account dialog', () => document.body.textContent.includes('42 credits'));
 check('the account dialog opens', true);
+
+// Publish, to the stand-in. The link must not open a browser here.
+// The window has hidden sheets of its own: a dialog that is shown is the last one.
+const dialog = () => [...document.querySelectorAll('body > .modal')].at(-1);
+dialog().querySelector('.iconbtn').click();
+const opened = [];
+window.hafen.openURL = url => opened.push(url);
+await window.hafen.store.set('@VibePlugin.app.json', JSON.stringify(
+    { cloudBaseUrl: fake, cloudToken: 'test-token', cloudEmail: 'someone@example.com', publishUrl: `${fake}/` }));
+const inC = await functions.publish();
+check('a C plugin is not published, the gallery cannot play it', !inC.ok && inC.message.includes('This one is C'), inC.message);
+await functions.newDoc();
+await functions.setDspLanguage('assemblyscript');
+status = await generate('a low pass filter');
+const publishing = functions.publish();
+await until('the publish dialog', () => dialog()?.textContent.includes('Publish to the web gallery'));
+dialog().querySelector('input').value = 'My Filter';
+dialog().querySelector('.primary').click();
+const published = await publishing;
+const [sent] = await (await fetch(`${fake}/published`)).json();
+check('publishing sends the plugin under the name given', published.ok && sent?.name === 'My Filter' && !!sent.wasmBase64
+    && sent.html.includes('<') && sent.revisions.length === 0, published.message);
+check('and opens the pull request', opened[0] === 'https://example.invalid/pull/1', opened[0]);
+
+// Right-click on a knob. This host has no menu of its own, so the window shows one.
+const { bridge } = await import('./vibe/preview.js');
+const { current } = await import('./vibe/plugin.js');
+await bridge('/__vstai/param/0/500');
+await bridge('/__vstai/ctxmenu/0/40/30');
+const reset = [...document.querySelectorAll('#knobMenu button')].find(b => b.textContent === 'Reset to default');
+check('right-click on a knob shows its menu', !!reset && $('knobMenu').textContent.includes('Cutoff'));
+const turned = current().params[0].value;
+reset?.click();
+check('which resets the knob', turned === 500 && current().params[0].value === 2000 && !$('knobMenu'),
+    `${turned} then ${current().params[0].value}`);
+
+// Save and Export WebCLAP ask where; in a test the files go into the test's folder.
+const saved = await functions.save();
+check('Save writes the project file', saved.ok && saved.message.includes('My Filter.vstai'), saved.message);
+const clap = await functions.exportWebClap();
+check('the WebCLAP export writes a bundle', clap.ok && clap.message.includes('my-filter.wclap.tar.gz'), clap.message.split('\n')[0]);
+out.push(`bundle ${clap.message.split('\n')[0].split(': ').pop()}`);
 
 // The real server answers this window too (nothing is charged: no account).
 try {
