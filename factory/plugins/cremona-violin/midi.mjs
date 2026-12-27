@@ -3,7 +3,7 @@
 // violins and a cello): one file with all four parts, and one file per part.
 //   node factory/plugins/cremona-violin/midi.mjs
 // Repeats are taken (the repeated half a little softer), trills and grace groups are written out.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MOVEMENTS, arrange, pitch } from "./arrange.mjs";
@@ -17,6 +17,7 @@ const TRILL = 0.072; // seconds per note of a trill, as in sequencer.ts
 // a word of the notation of sequencer.ts ("_" after a note: held over from the note before)
 function parse(w) {
   if (/^[!=&]/.test(w)) return { kind: w[0], value: +w.slice(1) };
+  if (w[0] === "%") { const [where, much] = w.slice(1).split(":").map(Number); return { kind: "%", where, much }; }
   const m = w.match(/^([^:~'>^/{]+):([\d.]+)([~'>^]*)(?:\/(\d))?(?:\{([^}]+)\})?$/);
   if (!m) throw new Error("bad word " + w);
   const [, what, length, marks, , upper] = m;
@@ -33,11 +34,24 @@ function parse(w) {
 
 // ---- notes in ticks ----------------------------------------------------
 const PARTS = [
-  { id: "solo", name: "Solo violin", program: 40, level: 74 },
-  { id: "violin2", name: "Violin II", program: 40, level: 52 },
-  { id: "violin3", name: "Violin III", program: 40, level: 48 },
-  { id: "cello", name: "Cello", program: 42, level: 58 },
+  { id: "solo", name: "Solo violin", program: 40 },
+  { id: "violin2", name: "Violin II", program: 40 },
+  { id: "violin3", name: "Violin III", program: 40 },
+  { id: "cello", name: "Cello", program: 42 },
 ];
+// The plugin strikes a note at 0.15 + 1.35 * velocity; expression (CC 11) 100 leaves it at that.
+const velocityOf = (level) => Math.max(4, Math.min(127, Math.round((level - 0.15) / 1.35 * 127)));
+// no two bows are alike: a few percent either way, the same every time
+let seed = 1;
+const uneven = () => 1 + 0.08 * ((seed = (seed * 48271) % 2147483647) / 2147483647 - 0.5);
+// the shape of a note that swells, at x of its length (points: [where, how much], from [0, 1])
+function shape(points, x) {
+  for (let i = 1; i < points.length; i++) {
+    if (x <= points[i][0]) return points[i - 1][1] + (points[i][1] - points[i - 1][1]) * (x - points[i - 1][0]) / (points[i][0] - points[i - 1][0]);
+  }
+  return points[points.length - 1][1];
+}
+const controls = PARTS.map(() => []); // [tick, expression]
 let tracks = PARTS.map(() => []);
 const tempi = []; // [tick, quarter notes per minute]
 let tick = 0;
@@ -47,36 +61,36 @@ for (const movement of MOVEMENTS) {
   const bars = m.parts.map((part) => part.map((words) => words.map(parse)));
   const open = PARTS.map(() => new Map()); // pitch -> the last note of that pitch, for ties
   let previous = PARTS.map(() => []);
-  let dynamic = m.start, bpm = m.tempo;
+  const dynamic = PARTS.map(() => m.start), struck = PARTS.map(() => m.start);
+  let bpm = m.tempo;
   const sectionStart = tick;
   bars[0].forEach((_, k) => {
-    // a broadening at the end of each movement
-    const last = bars[0].length - 1 - k;
-    const broaden = last === 0 ? 0.72 : last === 1 ? 0.88 : 1;
     let barLength = 0;
-    const setTempo = (position) => tempi.push([position, bpm * broaden]);
+    const setTempo = (position) => tempi.push([position, bpm]);
     setTempo(tick);
     PARTS.forEach((part, p) => {
       let at = tick;
       const toks = bars[p][k];
       for (let x = 0; x < toks.length; x++) {
         const t = toks[x];
-        if (t.kind === "!") { if (p === 0) dynamic = t.value; continue; }
+        if (t.kind === "!") { dynamic[p] = t.value; continue; }
         if (t.kind === "=") { bpm = t.value; setTempo(at); continue; }
-        if (t.kind === "&") continue;
+        if (t.kind === "&" || t.kind === "%") continue;
         const length = Math.round(t.length * SIXTEENTH);
         const notes = tracks[p];
         if (t.kind !== "n") { previous[p] = []; at += length; continue; }
         const seconds = t.length * 15 / bpm;
         const perSecond = bpm / 60 * PPQ;
-        const follow = toks.slice(x + 1).find((n) => !"!=&".includes(n.kind));
-        const phrase = dynamic > 0 ? dynamic : 1;
-        const velocity = Math.max(20, Math.min(120, Math.round(part.level * (p === 0 ? phrase : 0.35 + 0.65 * phrase) * (t.accent ? 1.25 : 1))));
+        const follow = toks.slice(x + 1).find((n) => !"!=&%".includes(n.kind));
+        const points = [[0, 1]];
+        for (let y = x + 1; y < toks.length && "!=&%".includes(toks[y].kind); y++) if (toks[y].kind === "%") points.push([toks[y].where, toks[y].much]);
+        const level = dynamic[p] * (t.accent ? 1.25 : 1) * (t.notes.length > 1 ? 0.92 : 1);
         const sorted = [...t.notes].sort((a, b) => a - b);
         const top = sorted[sorted.length - 1];
         const gap = Math.min(length * 0.12, 0.025 * perSecond);
         const sounding = t.staccato ? Math.min(length * 0.55, 0.16 * perSecond) : length - gap;
         const made = [];
+        let started = false;
         sorted.forEach((note, i) => {
           const tie = (t.held.has(note) || t.slur) && previous[p].includes(note) && open[p].get(note);
           const roll = sorted.length > 2 && i < sorted.length - 2 ? -Math.round(0.07 * perSecond) : 0;
@@ -87,6 +101,8 @@ for (const movement of MOVEMENTS) {
             else count = Math.max(3, count % 2 === 0 ? count - 1 : count);
             for (let c = 0; c < count; c++) {
               const on = at + Math.round(c * length / count), off = at + Math.round((c + 1) * length / count);
+              // the swell goes into the notes of the trill; the voice under it stays in front
+              const velocity = velocityOf(level * shape(points, c / count) * (c % 2 ? 0.84 : 0.92) * uneven());
               const n = { on, off: c === count - 1 ? Math.round(off - gap) : off + 6, note: c % 2 ? t.upper : top, velocity };
               notes.push(n);
               made.push(n);
@@ -94,7 +110,8 @@ for (const movement of MOVEMENTS) {
             return;
           }
           if (tie) { tie.off = Math.round(at + sounding); made.push(tie); return; }
-          const n = { on: Math.max(0, at + roll), off: Math.round(at + sounding), note, velocity };
+          const n = { on: Math.max(0, at + roll), off: Math.round(at + sounding), note, velocity: velocityOf(level * (t.upper ? 1.08 : 1) * uneven()) };
+          struck[p] = level; started = true;
           notes.push(n);
           open[p].set(note, n);
           made.push(n);
@@ -102,6 +119,16 @@ for (const movement of MOVEMENTS) {
         // a slur: let the note before run into this one
         if (t.slur && previous[p].length) {
           for (const n of notes) if (previous[p].includes(n.note) && !sorted.includes(n.note) && n.off <= at && n.off > at - length - 1 && n.off >= at - 0.03 * perSecond) n.off = at + 6;
+        }
+        // expression: back to 100 for a new note, then along its swell (a held note goes on from
+        // the level it was struck at); a trill has the swell in its notes
+        const base = started ? 1 : t.upper ? 0 : level / struck[p];
+        if (base) {
+          const steps = points.length > 1 ? Math.max(1, Math.floor(length / 30)) : 1;
+          for (let c = 0; c < steps; c++) {
+            const value = Math.max(30, Math.min(127, Math.round(100 * base * shape(points, c / steps))));
+            controls[p].push([at + Math.round(c * length / steps), value]);
+          }
         }
         previous[p] = sorted;
         at += length;
@@ -159,6 +186,10 @@ function conductor(title) {
 function track(p, channel) {
   const part = PARTS[p];
   const events = [[0, 0, meta(3, text(part.name))], [0, 1, [0xc0 | channel, part.program]]];
+  let current = -1;
+  for (const [when, value] of controls[p].slice().sort((a, b) => a[0] - b[0])) {
+    if (value !== current) events.push([when, 2.5, [0xb0 | channel, 11, (current = value)]]);
+  }
   for (const n of tracks[p]) {
     events.push([n.on, 3, [0x90 | channel, n.note, n.velocity]]);
     events.push([Math.max(n.on + 1, n.off), 2, [0x80 | channel, n.note, 0]]);
@@ -184,6 +215,11 @@ const index = [{
   full: NAME + ".mid",
   files: PARTS.map((part) => ({ file: `${NAME}-${part.id}.mid`, name: part.name })),
   loadFor: ["cremona-violin"],
+  credit: "Tempo and loudness after Alfredo Campoli and Eric Gritton (1949); the four lines are shaped by this arrangement",
+  source: "https://archive.org/details/tartini-violin-sonata-the-devils-trill-alfredo-campoli-dvg",
 }];
-writeFileSync(join(out, "index.json"), JSON.stringify(index, null, 2) + "\n");
+// other examples in the list are not ours to touch
+let others = [];
+try { others = JSON.parse(readFileSync(join(out, "index.json"), "utf8")).filter((e) => e.id !== NAME); } catch {}
+writeFileSync(join(out, "index.json"), JSON.stringify([...index, ...others], null, 1) + "\n");
 console.log(`${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`, PARTS.map((p, i) => `${p.name} ${tracks[i].length}`).join(", "));

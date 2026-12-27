@@ -11,7 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../../..");
 // score.ts goes in with its repeats written out, and accomp.ts as one text per movement and part
 let score = readFileSync(join(here, "score.ts"), "utf8");
-const arranged = MOVEMENTS.map(arrange);
+const arranged = MOVEMENTS.map((movement) => arrange(movement));
 const lines = (bars) => bars.map((words) => words.join(" ")).join(" |\n");
 for (const m of arranged) {
   score = score.replace(new RegExp(`(const SCORE_${m.number}: string = \`)[\\s\\S]*?\``), (_, head) => `${head}\n${lines(m.parts[0])}\n\``);

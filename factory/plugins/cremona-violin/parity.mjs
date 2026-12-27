@@ -39,6 +39,13 @@ patch("} else add(on, EV.NOTE, tune(notes[0]), slur ? 1 : 0, slur ? glide : atta
           if (notes.length > 1) add(at, EV.NOTE, n0, 1, .008, string, moving); else add(at, EV.NOTE, moving, 1, .008, string, 0); }
       }
     }`);
+// the swell, which the original does not have either: "%where:how much" after a note
+patch("src.length; x++) { const tok = src[x];", `src.length; x++) { const tok = src[x];
+    if (tok[0] === "%") { const [where, much] = tok.slice(1).split(":").map(Number), from = Math.max(noted.reached * noted.T, 0.015);
+      add(noted.on + from, EV.DYN, noted.level * much, Math.max(0.01, where * noted.T - from)); noted.reached = where; continue; }`);
+patch("const slur = ", "Object.assign(noted, { on, T, level, reached: 0 }); const slur = ");
+patch("'|!=&'.includes(tok[0])", "'|!=&%'.includes(tok[0])"); // the phrasing passes it over
+seq = "const noted = {};\n" + seq;
 const ref = new Function(model + seq + "\nreturn { Violin, perform };")();
 
 // the pieces, read from score.ts
@@ -48,7 +55,7 @@ const pieces = [...scoreTs.matchAll(/new Piece\("(\w+)", ([\d.]+), ([\d.]+), ([\
   .map((m) => ({ id: m[1], bpm: +m[2], lead: +m[3], start: +m[4], vib: +m[5], human: +m[6], phrase: +m[7], release: +m[8], score: texts[m[9]] }));
 if (pieces.length !== 3) throw new Error("expected three pieces in score.ts, found " + pieces.length);
 
-const SR = 48000, N = 128, DEFAULTS = [50, 55, 11, 5.6, 20, 85, 25, 30, 0, 75, 100];
+const SR = 48000, N = 128, DEFAULTS = [50, 55, 11, 5.6, 20, 85, 25, 30, 0, 82, 100];
 const module = await WebAssembly.compile(readFileSync(wasmPath));
 async function plugin() {
   const e = (await WebAssembly.instantiate(module, { env: { abort() {} } })).exports;
@@ -87,7 +94,7 @@ function compare(name, seconds, setup, step) {
 const hz = (m) => Math.fround(440 * 2 ** ((m - 69) / 12));
 const on = (a, b, m, prev) => {
   a.e.noteOn(m, hz(m), 0.9);
-  b.fire(2, 0.35 + Math.fround(0.9) * 1.1, 0.02, 0, -1, 0); b.fire(6, 0, 0, 0, -1, 0);
+  b.fire(2, 0.15 + Math.fround(0.9) * 1.35, 0.02, 0, -1, 0); b.fire(6, 0, 0, 0, -1, 0);
   if (prev) b.fire(0, m, 1, 0.025 + 0.004 * Math.abs(m - prev), -1, 0); else b.fire(0, m, 0, 0.04, -1, 0);
 };
 const sec = (s) => Math.round(s * SR / N);

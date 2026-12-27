@@ -71,7 +71,7 @@ export function parseMidi(buffer) {
     const channels = new Map();
     for (const e of track.events) {
       let part = channels.get(e.channel);
-      if (!part) channels.set(e.channel, part = { channel: e.channel, program: 0, notes: [], open: new Map(), pedal: false, held: [] });
+      if (!part) channels.set(e.channel, part = { channel: e.channel, program: 0, notes: [], expression: [], open: new Map(), pedal: false, held: [] });
       const t = seconds(e.tick);
       const release = (note) => {
         const list = part.open.get(note);
@@ -79,6 +79,7 @@ export function parseMidi(buffer) {
         if (!n) return;
         if (part.pedal) part.held.push(n); else n.off = t;
       };
+      if (e.kind === 0xb0 && e.a === 11) part.expression.push([t, e.b]);
       if (e.kind === 0x90 && e.b > 0) {
         const n = { on: t, off: -1, note: e.a, vel: e.b / 127 };
         part.notes.push(n);
@@ -94,7 +95,7 @@ export function parseMidi(buffer) {
     for (const part of channels.values()) {
       if (!part.notes.length) continue;
       for (const n of part.notes) if (n.off < 0) n.off = n.on + 0.5; // never released
-      parts.push({ name: track.name || "Channel " + (part.channel + 1), channel: part.channel, program: part.program, notes: part.notes });
+      parts.push({ name: track.name || "Channel " + (part.channel + 1), channel: part.channel, program: part.program, notes: part.notes, expression: part.expression });
     }
   }
   const length = parts.reduce((m, p) => p.notes.reduce((x, n) => Math.max(x, n.off), m), 0);
@@ -155,7 +156,7 @@ export async function setupMidiPanel({ pluginId, instruments, start, send, setSt
     $("midiGet").hidden = !full;
   }
 
-  // events: [seconds, on, key, velocity, note id, part]
+  // events: [seconds, on, key, velocity, note id, part]; with on = 2 a controller: [seconds, 2, value, 0, number, part]
   function events() {
     const list = [];
     loaded.forEach((row, p) => {
@@ -163,8 +164,10 @@ export async function setupMidiPanel({ pluginId, instruments, start, send, setSt
         const id = instruments ? n.note | (Math.min(15, p + 1) << 7) | ((row.instrument + 1) << 11) : n.note;
         list.push([n.on, 1, n.note, n.vel, id, p], [Math.max(n.off, n.on + 0.001), 0, n.note, 0, id, p]);
       }
+      for (const [t, value] of row.part.expression) list.push([t, 2, value, 0, 11, p]);
     });
-    return list.sort((a, b) => a[0] - b[0] || a[1] - b[1]); // at one moment: releases first
+    const rank = [0, 2, 1]; // at one moment: releases, then controllers, then new notes
+    return list.sort((a, b) => a[0] - b[0] || rank[a[1]] - rank[b[1]]);
   }
   const mutes = () => loaded.map((row) => row.muted);
 

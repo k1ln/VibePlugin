@@ -11,7 +11,7 @@ const NUM_PARAMS: i32 = 15;
 // 13 voices (1 = one solo instrument with slurs; more = polyphonic, and the sonata with its accompaniment),
 // 14 instrument (0 auto, 1 violin, 2 viola, 3 cello)
 const P_HUMAN: i32 = 10, P_ARTIC: i32 = 11, P_PLAY: i32 = 12, P_VOICES: i32 = 13, P_INSTRUMENT: i32 = 14;
-const DEFAULTS: StaticArray<f32> = [50, 55, 11, 5.6, 20, 85, 25, 30, 0, 75, 100, 0, 0, 8, 0];
+const DEFAULTS: StaticArray<f32> = [50, 55, 11, 5.6, 20, 85, 25, 30, 0, 82, 100, 0, 0, 8, 0];
 
 // The instruments are one model. A viola or cello is a violin played back slower: built for 1.5 or 3
 // times the sample rate, it sounds a fifth or a twelfth lower, with a body to match.
@@ -28,6 +28,7 @@ class Voice {
   id: i32 = -1;       // the note that holds it, -1 none
   part: i32 = -1;     // the MIDI part that used it last
   pitch: f64 = -100;  // the last note, as heard
+  level: f64 = 1;     // how hard the last note was struck
   since: f64 = 0;     // when the note started, in samples
   awake: bool = false;
   quiet: i32 = 0;     // samples of silence since the last note
@@ -73,6 +74,18 @@ const voiceL = new StaticArray<f32>(MAX_FRAMES);
 const voiceR = new StaticArray<f32>(MAX_FRAMES);
 
 // one voice: held keys, the last one sounds
+// expression (CC 11): of every MIDI part and of all together, 1 = as struck
+const expression = new StaticArray<f64>(16);
+let expressionAll: f64 = 1;
+function resetExpression(): void {
+  for (let i = 0; i < 16; i++) expression[i] = 1;
+  expressionAll = 1;
+}
+// a voice's note takes a new expression
+function swell(v: Voice): void {
+  v.dynamic(Math.max(0.02, v.level * expression[max(v.part, 0)] * expressionAll), 0.03);
+}
+
 const held = new StaticArray<i32>(32);
 const pitches = new StaticArray<f64>(32);
 let keys = 0;
@@ -112,6 +125,7 @@ export function init(rate: f32, maxFrames: i32, channels: i32): void {
   for (let i = 0; i < NUM_PARAMS; i++) params[i] = DEFAULTS[i];
   first = true; playParam = 0; movement = -1; pause = 0; artic = 0; keys = 0; poly = 8; shown = 0; clock = 0;
   depthParam = -1; depthWheel = -1;
+  resetExpression();
 }
 
 // violin II, violin III, cello: where the sonata's parts play
@@ -190,7 +204,7 @@ export function noteOn(id: i32, freq: f32, velocity: f32): void {
   if (Math.abs(m - Math.round(m)) < 0.001) m = Math.round(m);
   const kind = instrumentOf(id, m);
   m = clampf(m, LOWEST[kind], HIGHEST[kind]);
-  const vel = 0.35 + <f64>velocity * 1.1;
+  const vel = 0.15 + <f64>velocity * 1.35;
 
   if (poly <= 1) { // one instrument: keys held down slur into each other
     const v = voices[FIRST[kind]];
@@ -202,7 +216,8 @@ export function noteOn(id: i32, freq: f32, velocity: f32): void {
     held[keys] = id; pitches[keys] = m; keys++;
     const glide = 0.025 + 0.004 * Math.abs(m - (prev < 0.0 ? m : prev));
     if (artic == 2) { v.pluck(m, vel); return; }
-    v.dynamic(vel, 0.02);
+    v.part = 0; v.level = vel;
+    v.dynamic(vel * expression[0] * expressionAll, 0.02);
     v.tremolo(artic == 1 ? 11.0 : 0.0);
     if (prev >= 0.0) v.note(m, 1, glide, -1, 0);
     else v.note(m, 0, 0.04, -1, 0);
@@ -217,7 +232,8 @@ export function noteOn(id: i32, freq: f32, velocity: f32): void {
   v.id = id; v.part = part; v.since = clock;
   shown = voices.indexOf(v);
   if (artic == 2) { v.pitch = m; v.pluck(m, vel); return; }
-  v.dynamic(vel, 0.02);
+  v.level = vel;
+  v.dynamic(vel * expression[part] * expressionAll, 0.02);
   v.tremolo(artic == 1 ? 11.0 : 0.0);
   v.note(m, slur ? 1.0 : 0.0, slur ? glide : 0.028, -1, 0);
   v.pitch = m;
@@ -252,9 +268,21 @@ export function noteOff(id: i32): void {
 
 export function controlChange(num: i32, value: f32): void {
   if (num == 1) depthWheel = <f64>value * 60.0;                             // mod wheel: vibrato depth
-  else if (num == 2 || num == 11) {                                        // breath, expression
+  else if (num == 2) {                                                     // breath: the loudness itself
     for (let i = 0; i < voices.length; i++) if (voices[i].awake) voices[i].dynamic(0.1 + <f64>value * 1.4, 0.03);
-  } else if (num == 123 || num == 120) releaseAll(0.05);                    // all notes off
+  } else if (num == 11) {                                                  // expression: 100 = as struck
+    expressionAll = <f64>value * 1.27;
+    for (let i = 0; i < voices.length; i++) if (voices[i].awake) swell(voices[i]);
+  } else if (num == 121) resetExpression();                                // reset controllers
+  else if (num == 123 || num == 120) releaseAll(0.05);                    // all notes off
+}
+
+// The gallery's MIDI player: a controller for one of the parts it plays (the note ids carry the part).
+export function partControl(part: i32, num: i32, value: f32): void {
+  if (num == 121) { resetExpression(); return; }
+  if (num != 11 || part < 0 || part > 15) return;
+  expression[part] = <f64>value * 1.27;
+  for (let i = 0; i < voices.length; i++) if (voices[i].awake && voices[i].part == part) swell(voices[i]);
 }
 
 export function process(numFrames: i32): void {
@@ -307,6 +335,7 @@ export function process(numFrames: i32): void {
       if (c.type == EV_NOTE) v.note(c.a, c.b, c.c, c.d, c.e);
       else if (c.type == EV_LIFT) v.lift(c.a);
       else if (c.type == EV_DYN) v.dynamic(c.a, c.b);
+      else if (c.type == EV_VIB) v.vibrato(c.a);
     }
   }
 

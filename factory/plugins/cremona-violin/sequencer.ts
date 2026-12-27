@@ -6,13 +6,14 @@
 //   r:4       rest                               /2 play on string 2 (0 = G)        |  bar line (ignored)
 //   !1.2      dynamic level                      =96 tempo in quarter notes         &.5 vibrato amount
 //   -:8       hold and change only the dynamic
+//   %.5:1.2   after a note: grow or fade to 1.2 times its level, reached half way through it (added)
 //   c4_       a note of a chord held over from the chord before (accompaniment only)
 //   e4:8{f4}  trill on the top note with the upper note in braces (added for Tartini; not in Cremona)
 
 const TRILL: f64 = 0.072; // seconds per note of a trill
 
 class Tok {
-  kind: i32 = 0; // 0 note, 1 rest, 2 hold, 3 dynamic, 4 tempo, 5 vibrato
+  kind: i32 = 0; // 0 note, 1 rest, 2 hold, 3 dynamic, 4 tempo, 5 vibrato, 6 swell
   value: f64 = 0;
   notes: Array<i32> = new Array<i32>();
   dur: f64 = 1;
@@ -54,6 +55,13 @@ function parseScore(score: string): Array<Tok> {
     if (c == 33 || c == 61 || c == 38) { // ! = &
       t.kind = c == 33 ? 3 : c == 61 ? 4 : 5;
       t.value = F64.parseFloat(w.substring(1));
+      out.push(t);
+      continue;
+    }
+    if (c == 37) { // %where:how much
+      t.kind = 6;
+      t.value = F64.parseFloat(w.substring(w.indexOf(":") + 1));
+      t.level = F64.parseFloat(w.substring(1, w.indexOf(":")));
       out.push(t);
       continue;
     }
@@ -321,6 +329,7 @@ function perform(piece: Piece, player: Player, marks: Array<f64> | null = null):
   let t = piece.lead, bpm = piece.bpm, dyn: f64 = 1, vib = piece.vib;
   let sounding = false;
   let position: f64 = 0;
+  let noteOn: f64 = 0, noteT: f64 = 0, noteLevel: f64 = 0, reached: f64 = 0; // the note a swell shapes
   ev.push(new Ev(0, EV_VIB, vib, 1, 0, -1, 0));
   ev.push(new Ev(0, EV_DYN, piece.start, 0, 0, -1, 0));
   for (let x = 0; x < toks.length; x++) {
@@ -328,6 +337,12 @@ function perform(piece: Piece, player: Player, marks: Array<f64> | null = null):
     if (tok.kind == 3) { dyn = tok.value; continue; }
     if (tok.kind == 4) { bpm = tok.value; continue; }
     if (tok.kind == 5) { vib = tok.value; ev.push(new Ev(t, EV_VIB, vib, 1, 0, -1, 0)); continue; }
+    if (tok.kind == 6) {
+      const from = Math.max(reached * noteT, 0.015); // the note's own level is set first
+      ev.push(new Ev(noteOn + from, EV_DYN, noteLevel * tok.value, Math.max(0.01, tok.level * noteT - from), 0, -1, 0));
+      reached = tok.level;
+      continue;
+    }
     const real = player.notes[4 + h++ % 84];
     const plain = tok.dur * 15.0 / bpm;
     const T = plain * (1.0 + human * (tok.time + real.stretch * (plain < 0.2 ? 0.2 : 0.5)));
@@ -356,6 +371,7 @@ function perform(piece: Piece, player: Player, marks: Array<f64> | null = null):
       const rate = 1.0 + human * (0.14 * rnd.next() + 0.05 * (level - 1.0));
       ev.push(new Ev(on, EV_VIB, trill ? 0.0 : Math.max(0.0, depth), rate, 0, -1, 0));
     }
+    noteOn = on; noteT = T; noteLevel = level; reached = 0;
     const slur = tok.slur && sounding, stacc = tok.stacc;
     line.push(new Line(on, T, <f64>top, slur ? 1 : 0, stacc || trill ? 0.0 : vib));
     ev.push(new Ev(on, EV_DYN, level * (1.0 + rnd.next() * 0.08), slur ? T * 0.6 : 0.006, 0, -1, 0));
@@ -450,8 +466,17 @@ function accompany(part: i32, text: string, marks: Array<f64>, cues: Array<Cue>)
   let position: f64 = 0;
   let sounding = false;
   let previous = new Array<i32>();
+  let own: f64 = 0; // the part's own level, when its text gives one
+  let noteOn: f64 = 0, noteT: f64 = 0, noteLevel: f64 = 0, reached: f64 = 0;
   for (let x = 0; x < toks.length; x++) {
     const tok = toks[x];
+    if (tok.kind == 3) { own = tok.value; continue; }
+    if (tok.kind == 6) {
+      const from = Math.max(reached * noteT, 0.02);
+      cues.push(new Cue(noteOn + from, part, EV_DYN, noteLevel * tok.value, Math.max(0.01, tok.level * noteT - from), 0, -1, 0));
+      reached = tok.level;
+      continue;
+    }
     if (!isTimed(tok)) continue;
     const t0 = map.at(position), dynamic = map.dynamic;
     position += tok.dur;
@@ -472,8 +497,11 @@ function accompany(part: i32, text: string, marks: Array<f64>, cues: Array<Cue>)
     let same = sounding && tok.tied && n == previous.length;
     for (let i = 0; i < n && same; i++) if (notes[i] != previous[i]) same = false;
     previous = notes;
-    const level = (0.35 + 0.5 * dynamic) * (part == 2 ? 0.9 : 0.75) * (tok.accent ? 1.2 : 1.0);
+    const level = (own > 0.0 ? own : (0.35 + 0.5 * dynamic) * (part == 2 ? 0.9 : 0.75)) * (tok.accent ? 1.2 : 1.0);
+    noteOn = t0; noteT = t1 - t0; noteLevel = level; reached = 0;
     cues.push(new Cue(t0, part, EV_DYN, level * (1.0 + rnd.next() * 0.1), 0.01, 0, -1, 0));
+    // long notes get more vibrato than passing ones
+    if (own > 0.0) cues.push(new Cue(t0, part, EV_VIB, t1 - t0 < 0.3 ? 0.3 : t1 - t0 < 0.8 ? 0.6 : 0.9, 1, 0, -1, 0));
     if (!same) { // else the bow just goes on
       const on = t0 + rnd.next() * 0.012;
       const slur = tok.tied && sounding;

@@ -46,9 +46,12 @@ class VstaiProcessor extends AudioWorkletProcessor {
       let next = 0;
       while (next < m.events.length && m.events[next][0] < m.at) next++;
       this.seq = { events: m.events, muted: m.muted || [], t: m.at, next, on: new Map(), count: 0 };
+      // after a jump: the controllers as they stand at that moment
+      this.seqControl(0, 121, 0);
+      for (let i = 0; i < next; i++) if (m.events[i][1] === 2) this.seqControl(m.events[i][5] + 1, m.events[i][4], m.events[i][2]);
       return;
     }
-    if (m.type === "seqstop") { this.seqRelease(); this.seq = null; return; }
+    if (m.type === "seqstop") { this.seqRelease(); this.seqControl(0, 121, 0); this.seq = null; return; }
     if (m.type === "seqmute" && this.seq) { this.seq.muted = m.muted; this.seqRelease(m.muted); return; }
   }
 
@@ -63,6 +66,11 @@ class VstaiProcessor extends AudioWorkletProcessor {
     }
   }
 
+  // a controller of one part of the file, for a plugin that takes them (the parts count from 1)
+  seqControl(part, num, value) {
+    if (this.ready && typeof this.ex.partControl === "function") this.ex.partControl(Math.min(15, part), num, value / 127);
+  }
+
   // the notes of the MIDI file that fall into the next block
   seqRun(numFrames) {
     const s = this.seq;
@@ -70,6 +78,7 @@ class VstaiProcessor extends AudioWorkletProcessor {
     s.t += numFrames / this.sr;
     for (; s.next < s.events.length && s.events[s.next][0] < s.t; s.next++) {
       const [, on, key, vel, id, part] = s.events[s.next];
+      if (on === 2) { this.seqControl(part + 1, id, key); continue; }
       const held = s.on.get(id);
       if (on) {
         if (s.muted[part]) continue;
@@ -88,7 +97,7 @@ class VstaiProcessor extends AudioWorkletProcessor {
       for (const note of s.on.values()) active[note.part] = true;
       this.port.postMessage({ type: "seqpos", t: s.t, active });
     }
-    if (done) { this.seqRelease(); this.seq = null; this.port.postMessage({ type: "seqend" }); }
+    if (done) { this.seqRelease(); this.seqControl(0, 121, 0); this.seq = null; this.port.postMessage({ type: "seqend" }); }
   }
 
   // (re)build the WASM instance from the stored bytes. `seed` mirrors the

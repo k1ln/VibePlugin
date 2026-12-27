@@ -1,6 +1,9 @@
 // Puts the sonata together for the plugin (build.mjs) and the MIDI files (midi.mjs): score.ts and
 // accomp.ts, bar by bar, with the repeats taken (the repeated half a little softer). The result has
 // an explicit length on every note, so bars can be joined in any order.
+// Tempo and loudness come from expression.json, measured in a recording by measure.py, beat by
+// beat: it replaces the marked tempos and dynamics, and interpret() shares it out among the lines.
+// {plain: true} leaves the score as marked.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,6 +16,19 @@ export function pitch(s) {
   const m = s.match(/^([a-g])([#b]?)(\d)/);
   if (!m) throw new Error("bad note " + s);
   return 12 * (+m[3] + 1) + STEPS[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0);
+}
+
+// The tempo and level over a stretch of a written bar: the time each measured step takes, added up.
+function measured(steps, from, length) {
+  let time = 0, level = 0, covered = 0;
+  for (const [offset, size, bpm, loud] of steps) {
+    const overlap = Math.min(from + length, offset + size) - Math.max(from, offset);
+    if (overlap <= 0) continue;
+    time += overlap / bpm;
+    level += overlap * loud;
+    covered += overlap;
+  }
+  return covered ? { bpm: covered / time, level: level / covered } : null;
 }
 
 const WORD = /^([^:~'>^/{]+)(?::([\d.]+))?(.*)$/;
@@ -67,8 +83,120 @@ export const MOVEMENTS = [
   { number: "III", tempo: 72, start: 0.75, vib: 0.6 },
 ];
 
+// ---- the interpretation --------------------------------------------------
+// The recording gives the tempo and the loudness of the whole. How the four lines share it is this
+// arrangement's own: each has its place in the balance and is shaped by its own notes. Every note
+// gets a level ("!") and long notes a swell ("%where:how much", both relative to the note).
+const BALANCE = [1, 0.7, 0.6, 1.05]; // solo, violin II, violin III, cello
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+
+function interpret(parts, order, softs, curves) {
+  // where each played bar starts, and the measured level and tempo along the whole movement
+  const starts = [], points = [], steps = [];
+  let position = 0;
+  order.forEach((bar, k) => {
+    starts.push(position);
+    for (const [offset, size, bpm, level] of curves[bar]) {
+      steps.push([position + offset, size, bpm, level * softs[k]]);
+      points.push([position + offset + size / 2, level * softs[k]]);
+    }
+    position += parts[0][k].reduce((sum, w) => sum + (/^[!=&%]/.test(w) ? 0 : +w.match(WORD)[2]), 0);
+  });
+  const level = (at) => {
+    let i = 0, j = points.length - 1;
+    if (at <= points[0][0]) return points[0][1];
+    if (at >= points[j][0]) return points[j][1];
+    while (j - i > 1) { const m = (i + j) >> 1; if (points[m][0] <= at) i = m; else j = m; }
+    return points[i][1] + (points[j][1] - points[i][1]) * (at - points[i][0]) / (points[j][0] - points[i][0]);
+  };
+
+  // every part as a list of notes and rests with their place
+  const lines = parts.map((bars) => {
+    const list = [];
+    bars.forEach((words, k) => {
+      let at = starts[k];
+      words.forEach((w, index) => {
+        if (/^[!=&%]/.test(w)) return;
+        const [, what, length, marks] = w.match(WORD);
+        const pitches = what === "r" || what === "-" ? [] : what.split("+").map((n) => pitch(n));
+        list.push({ k, index, at, length: +length, marks, rest: what === "r", top: pitches.length ? Math.max(...pitches) : 0,
+          bottom: pitches.length ? Math.min(...pitches) : 0, key: pitches.join() });
+        at += +length;
+      });
+    });
+    return list;
+  });
+  const sounding = (line, at) => { // the note of a line that sounds at a position
+    let i = 0, j = line.length;
+    while (j - i > 1) { const m = (i + j) >> 1; if (line[m].at <= at) i = m; else j = m; }
+    return line[i];
+  };
+
+  const out = parts.map((bars) => bars.map(() => null));
+  lines.forEach((line, p) => {
+    const marks = parts[p].map(() => new Map()); // word index -> [before, after]
+    let bpm = 0;
+    line.forEach((n, i) => {
+      const before = [];
+      if (p === 0) {
+        const m = measured(steps, n.at, n.length);
+        if (m && +m.bpm.toFixed(1) !== bpm) before.push("=" + (bpm = +m.bpm.toFixed(1)));
+      }
+      const after = [];
+      marks[n.k].set(n.index, [before, after]);
+      if (n.rest) return;
+      const tempo = measured(steps, n.at, n.length)?.bpm || 60;
+      const seconds = n.length * 15 / tempo;
+      const whole = level(n.at + Math.min(n.length, 4) / 2);
+      let v = p === 0 ? whole : 0.9 * (whole / 0.9) ** 0.85 * BALANCE[p];
+
+      // its own melody: higher than its surroundings is louder
+      let sum = 0, weight = 0;
+      for (let j = i; j >= 0 && n.at - line[j].at <= 32; j--) if (!line[j].rest) { sum += line[j].top * line[j].length; weight += line[j].length; }
+      for (let j = i + 1; j < line.length && line[j].at - n.at <= 32; j++) if (!line[j].rest) { sum += line[j].top * line[j].length; weight += line[j].length; }
+      v *= 1 + (p === 0 ? 0.01 : 0.022) * clamp(n.top - sum / weight, -8, 8);
+
+      const offset = n.at - starts[n.k], prev = line[i - 1], next = line[i + 1];
+      const joined = prev && !prev.rest;
+      if (offset === 0) v *= p === 0 ? 1.04 : 1.1; // the beat
+      else if (offset % 2) v *= 0.95;
+      if (p > 0 && joined && n.length <= prev.length / 2) v *= 0.84; // long, short: the short one is light
+      if (p > 0 && joined && n.key === prev.key) v *= 0.92; // a repeated note
+      const phraseEnd = !next || next.rest;
+      if (phraseEnd) v *= 0.86;
+      if (p !== 3) { // a dissonance against the bass is leaned on
+        const bass = sounding(lines[3], n.at);
+        if (!bass.rest && [1, 2, 6, 10, 11].includes((n.top - bass.bottom + 120) % 12)) v *= 1.09;
+      }
+      if (p > 0) { // an accompanying line comes forward while the solo rests or holds
+        const lead = sounding(lines[0], n.at);
+        if (lead.rest || lead.length * 15 / tempo > 1.2) v *= 1.15;
+      }
+      v = clamp(v, 0.22, 1.45);
+
+      // a long note starts a little under its level, grows and falls back
+      if (seconds >= 0.6 && !n.marks.includes("'")) {
+        v *= 0.88;
+        const peak = 1.2 + 0.08 * clamp((seconds - 0.6) / 1.5, 0, 1), end = phraseEnd ? 0.6 : 0.92;
+        const shape = (x) => x < 0.45 ? 1 + (peak - 1) * Math.sin(Math.PI / 2 * x / 0.45) : end + (peak - end) * Math.cos(Math.PI / 2 * (x - 0.45) / 0.55);
+        for (const x of seconds < 1.8 ? [0.45, 1] : [0.22, 0.45, 0.72, 1]) {
+          const follow = clamp(level(n.at + x * n.length) / whole, 0.6, 1.5);
+          after.push(`%${x}:${+clamp(shape(x) * follow, 0.4, 1.27).toFixed(2)}`);
+        }
+      }
+      before.push("!" + +v.toFixed(3));
+    });
+    out[p] = parts[p].map((words, k) => words.flatMap((w, index) => {
+      if (w[0] === "!" || w[0] === "=" || w[0] === "%") return []; // the marks of the edition give way
+      const found = marks[k].get(index);
+      return found ? [...found[0], w, ...found[1]] : [w];
+    }));
+  });
+  return out;
+}
+
 // { parts: [solo, violin II, violin III, cello], each a list of bars (lists of words) in playing order }
-export function arrange({ number, tempo, start, vib }) {
+export function arrange({ number, tempo, start, vib }, { plain = false } = {}) {
   const state = { length: 2 };
   const solo = source("score.ts", "SCORE_" + number).split("|").map((bar) => explicit(bar, state));
   const acc = source("accomp.ts", "ACC_" + number).trim().split("\n");
@@ -89,9 +217,11 @@ export function arrange({ number, tempo, start, vib }) {
     return before;
   });
 
-  const parts = [[], [], [], []];
+  const parts = [[], [], [], []], order = [], softs = [];
   let now = { level: start, bpm: tempo, shake: vib };
   for (const [bar, soft, replaced] of form(number, solo)) {
+    order.push(bar);
+    softs.push(soft);
     const scale = (v) => "!" + +(v * soft).toFixed(3);
     const head = [];
     if (at[bar].bpm !== now.bpm) head.push("=" + at[bar].bpm);
@@ -106,5 +236,7 @@ export function arrange({ number, tempo, start, vib }) {
     parts[0].push([...head, ...words]);
     for (let p = 0; p < 3; p++) parts[p + 1].push(others[p][bar]);
   }
-  return { number, tempo, start, vib, parts };
+  const curves = plain ? null : JSON.parse(readFileSync(join(here, "expression.json"), "utf8")).movements[number];
+  // order: the written bar each played bar is
+  return { number, tempo, start, vib, parts: curves ? interpret(parts, order, softs, curves) : parts, order };
 }

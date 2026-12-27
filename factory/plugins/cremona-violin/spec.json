@@ -1,7 +1,7 @@
 {
   "name": "Cremona Violin",
   "isInstrument": true,
-  "explanation": "A violin, viola and cello that are computed, not sampled: bowed strings, a bow, a wooden body and a hall. Play them from the keyboard or from MIDI files, several instruments at once, or press play and hear Tartini's \"Devil's Trill\" sonata (about sixteen minutes, transcribed from the public-domain Alard edition of about 1863 and arranged for three violins and a cello). An AssemblyScript port of Cremona (github.com/georgi/violin), after Stéphane Letz's Faust version (github.com/sletz/faust-violin). The viola and cello are the violin model tuned lower. AGPL-3.0, source: github.com/k1ln/VibePlugin, factory/plugins/cremona-violin.",
+  "explanation": "A violin, viola and cello that are computed, not sampled: bowed strings, a bow, a wooden body and a hall. Play them from the keyboard or from MIDI files, several instruments at once, or press play and hear Tartini's \"Devil's Trill\" sonata (about eighteen minutes, transcribed from the public-domain Alard edition of about 1863 and arranged for three violins and a cello). Its tempo and loudness follow Alfredo Campoli's recording of 1949; each of the four lines is then shaped on its own. MIDI files may carry expression (CC 11) per part. An AssemblyScript port of Cremona (github.com/georgi/violin), after Stéphane Letz's Faust version (github.com/sletz/faust-violin). The viola and cello are the violin model tuned lower. AGPL-3.0, source: github.com/k1ln/VibePlugin, factory/plugins/cremona-violin.",
   "assembly": "factory/plugins/cremona-violin/assembly.ts",
   "out": "factory/plugins/cremona-violin/x.vstai",
   "guiFile": "factory/plugins/cremona-violin/gui.html",
@@ -79,7 +79,7 @@
       "index": 9,
       "min": 0,
       "max": 100,
-      "default": 75
+      "default": 82
     },
     {
       "name": "Human player",

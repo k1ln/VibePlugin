@@ -2,7 +2,7 @@
  {
   "id": "tartini-devils-trill",
   "title": "Tartini: Devil's Trill Sonata (violins and cello)",
-  "seconds": 967,
+  "seconds": 1059,
   "full": "tartini-devils-trill.mid",
   "files": [
    {
@@ -24,7 +24,9 @@
   ],
   "loadFor": [
    "cremona-violin"
-  ]
+  ],
+  "credit": "Tempo and loudness after Alfredo Campoli and Eric Gritton (1949); the four lines are shaped by this arrangement",
+  "source": "https://archive.org/details/tartini-violin-sonata-the-devils-trill-alfredo-campoli-dvg"
  },
  {
   "id": "concert-beethoven-symphony-no-5-movements-1-2",
