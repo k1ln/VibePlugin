@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  :root { --ac: __ACCENT__; --ac2: __ACCENT2__; --ink: #f1e9da; --dim: #a89c88; --line: rgba(241,233,218,.11); }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; padding: 14px; color: var(--ink); font: 12px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: radial-gradient(120% 90% at 50% -10%, #2b1d17, #0d0a0b 70%); -webkit-user-select: none; user-select: none; }
+  .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+  header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+  h1 { margin: 0; font: 600 21px/1.1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; color: var(--ac); letter-spacing: .02em; }
+  header .sub { color: var(--dim); }
+  .meter { margin-left: auto; display: flex; gap: 8px; align-items: center; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .meter i { display: block; width: 90px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .meter b { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--ac), var(--ac2)); }
+  .groups { display: flex; flex-wrap: wrap; gap: 10px; }
+  fieldset { margin: 0; border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px 10px; background: rgba(255,255,255,.025); flex: 1 1 auto; min-width: 0; }
+  legend { padding: 0 6px; color: var(--dim); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 10px; justify-content: center; align-items: flex-start; }
+  .knob { width: 66px; text-align: center; touch-action: none; cursor: ns-resize; outline: none; }
+  .knob svg { width: 44px; height: 44px; display: block; margin: 0 auto 2px; }
+  .knob .t { fill: none; stroke: rgba(255,255,255,.1); stroke-width: 4; stroke-linecap: round; }
+  .knob .a { fill: none; stroke: var(--ac); stroke-width: 4; stroke-linecap: round; }
+  .knob .n { stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }
+  .knob:focus-visible svg { filter: drop-shadow(0 0 4px var(--ac)); }
+  .knob .l { font-size: 10.5px; color: var(--dim); }
+  .knob .v { font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  .seg { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+  .seg button, .stage button { font: inherit; color: var(--ink); background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 8px; padding: 6px 11px; cursor: pointer; }
+  .seg button:hover, .stage button:hover { border-color: var(--ac); }
+  .seg button[aria-pressed="true"], .stage button[aria-pressed="true"] { background: var(--ac); border-color: var(--ac); color: #1a1109; font-weight: 700; }
+  .stage { position: relative; height: 330px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+    background: radial-gradient(110% 130% at 50% 110%, #4a2f1c, #1c120d 60%, #120c0b); }
+  .stage button { position: absolute; transform: translate(-50%, -50%); padding: 4px 8px; font-size: 11px; white-space: nowrap; background: rgba(20,12,9,.85); }
+  .stage button.playing { box-shadow: 0 0 12px var(--ac); border-color: var(--ac); }
+  .stage .podium { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); }
+  .stage .podium button { position: static; transform: none; }
+  details { border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; background: rgba(255,255,255,.025); }
+  summary { cursor: pointer; color: var(--dim); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; padding: 3px 0; }
+  .algos { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; padding: 8px 0 4px; }
+  .algos label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  select { font: inherit; color: var(--ink); background: #1b1412; border: 1px solid var(--line); border-radius: 7px; padding: 4px 6px; max-width: 150px; }
+  .keys { position: relative; height: 92px; display: flex; touch-action: none; }
+  .keys .w { flex: 1; background: linear-gradient(#f7f1e4, #d9d0bd); border: 1px solid #1a1210; border-radius: 0 0 6px 6px; position: relative; }
+  .keys .b { position: absolute; top: 0; height: 56px; background: linear-gradient(#35282a, #120d0f); border-radius: 0 0 4px 4px; z-index: 2; }
+  .keys .dn { background: var(--ac) !important; }
+  .keys .out { opacity: .42; }
+  .keys span { position: absolute; bottom: 3px; left: 0; right: 0; text-align: center; font-size: 8.5px; color: #4c4033; overflow: hidden; white-space: nowrap; }
+  .kbar { display: flex; gap: 8px; align-items: center; color: var(--dim); }
+  .kbar button { font: inherit; color: var(--ink); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 7px; padding: 2px 10px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title"></h1><span class="sub" id="sub"></span>
+    <span class="meter"><span id="voices">0 voices</span><i><b id="level"></b></i></span>
+  </header>
+  <div class="stage" id="stage" hidden></div>
+  <div class="groups" id="groups"></div>
+  <details id="algoBox" hidden><summary>Algorithm per instrument</summary><div class="algos" id="algos"></div></details>
+  <div class="kbar"><button id="down" type="button">◀ octave</button><span id="range"></span><button id="up" type="button">octave ▶</button></div>
+  <div class="keys" id="keys"></div>
+</div>
+<script>
+(function () {
+  var INFO = __INFO__;
+  var host = window.vstai || {};
+  var $ = function (id) { return document.getElementById(id); };
+  var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  var views = {}, values = {};
+
+  function send(p, v) {
+    values[p.index] = v;
+    if (host.setParam) host.setParam(p.index, v);
+    if (views[p.index]) views[p.index](v);
+  }
+  function fmt(p, v) {
+    if (p.step >= 1) return String(Math.round(v));
+    var span = p.max - p.min;
+    return span > 50 ? v.toFixed(0) : span > 8 ? v.toFixed(1) : span > 2 ? v.toFixed(2) : v < 0.1 && v > 0 ? v.toFixed(3) : v.toFixed(2);
+  }
+
+  function arc(a, b) {
+    var p = function (t) { var r = (t - 90) * Math.PI / 180; return (22 + 17 * Math.cos(r)).toFixed(2) + " " + (22 + 17 * Math.sin(r)).toFixed(2); };
+    return "M" + p(a) + "A17 17 0 " + (b - a > 180 ? 1 : 0) + " 1 " + p(b);
+  }
+  function knob(p) {
+    var box = el("div", "knob");
+    box.tabIndex = 0;
+    box.setAttribute("role", "slider");
+    box.setAttribute("aria-label", p.name);
+    box.setAttribute("aria-valuemin", p.min);
+    box.setAttribute("aria-valuemax", p.max);
+    box.innerHTML = '<svg viewBox="0 0 44 44"><path class="t"/><path class="a"/><line class="n" x1="22" y1="22" x2="22" y2="11"/></svg><div class="v"></div><div class="l"></div>';
+    box.querySelector(".t").setAttribute("d", arc(-135, 135));
+    box.querySelector(".l").textContent = p.name;
+    var draw = function (v) {
+      var t = (v - p.min) / (p.max - p.min), deg = -135 + 270 * t;
+      box.querySelector(".a").setAttribute("d", t > 0.004 ? arc(-135, deg) : "M0 0");
+      box.querySelector(".n").setAttribute("transform", "rotate(" + deg + " 22 22)");
+      box.querySelector(".v").textContent = fmt(p, v);
+      box.setAttribute("aria-valuenow", v);
+    };
+    var set = function (v) {
+      v = Math.min(p.max, Math.max(p.min, v));
+      if (p.step >= 1) v = Math.round(v);
+      send(p, v);
+    };
+    var from = null;
+    box.addEventListener("pointerdown", function (e) { from = { y: e.clientY, v: values[p.index] }; box.setPointerCapture(e.pointerId); e.preventDefault(); });
+    box.addEventListener("pointermove", function (e) { if (from) set(from.v + (from.y - e.clientY) / (e.shiftKey ? 700 : 150) * (p.max - p.min)); });
+    box.addEventListener("pointerup", function () { from = null; });
+    box.addEventListener("dblclick", function () { set(p.default); });
+    box.addEventListener("keydown", function (e) {
+      var d = e.key === "ArrowUp" || e.key === "ArrowRight" ? 1 : e.key === "ArrowDown" || e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault(); e.stopPropagation();
+      set(values[p.index] + d * (p.step >= 1 ? 1 : (p.max - p.min) / 50));
+    });
+    views[p.index] = draw;
+    return box;
+  }
+  function segments(p) {
+    var box = el("div", "seg");
+    var buttons = p.options.map(function (label, i) {
+      var b = el("button", "", label);
+      b.type = "button";
+      b.addEventListener("click", function () { send(p, i); });
+      box.appendChild(b);
+      return b;
+    });
+    views[p.index] = function (v) { buttons.forEach(function (b, i) { b.setAttribute("aria-pressed", i === Math.round(v)); }); };
+    return box;
+  }
+  function dropdown(p) {
+    var box = el("label");
+    box.appendChild(el("span", "", p.name));
+    var s = el("select");
+    p.options.forEach(function (label, i) { var o = el("option", "", label); o.value = i; s.appendChild(o); });
+    s.addEventListener("change", function () { send(p, +s.value); });
+    box.appendChild(s);
+    views[p.index] = function (v) { s.value = Math.round(v); };
+    return box;
+  }
+
+  // ---- layout ----
+  $("title").textContent = INFO.name;
+  $("sub").textContent = INFO.sub;
+  var groups = {};
+  function group(name) {
+    if (!groups[name]) {
+      var f = el("fieldset");
+      f.appendChild(el("legend", "", name));
+      var row = el("div", "row");
+      f.appendChild(row);
+      $("groups").appendChild(f);
+      groups[name] = row;
+    }
+    return groups[name];
+  }
+  var instrumentParam = null;
+  INFO.params.forEach(function (p) {
+    values[p.index] = p.default;
+    if (INFO.orchestra && p.name === "Instrument") instrumentParam = p;
+    else if (p.group === "Algorithms") { $("algoBox").hidden = false; $("algos").appendChild(dropdown(p)); }
+    else if (p.options) group(p.group).appendChild(segments(p));
+    else group(p.group).appendChild(knob(p));
+  });
+
+  // ---- the stage: the orchestra as seen from the hall ----
+  var chips = [];
+  if (instrumentParam) {
+    var stage = $("stage");
+    stage.hidden = false;
+    var SEATS = {
+      "Violin": [10, 84], "Violin II": [27, 72], "Viola": [63, 70], "Cello": [79, 80], "Double bass": [91, 64], "Pizzicato strings": [14, 66],
+      "Harp": [8, 48], "Piano": [31, 90], "Harpsichord": [69, 92], "Celesta": [18, 36], "Organ": [50, 7], "Guitar": [40, 82], "Mandolin": [60, 82],
+      "Flute": [38, 58], "Piccolo": [29, 53], "Oboe": [53, 58], "English horn": [66, 56], "Clarinet": [41, 46], "Bass clarinet": [56, 46],
+      "Saxophone": [28, 40], "Bassoon": [70, 44], "Contrabassoon": [83, 46],
+      "French horn": [32, 28], "Trumpet": [48, 33], "Trombone": [63, 29], "Bass trombone": [78, 31], "Tuba": [90, 22],
+      "Timpani": [39, 18], "Percussion": [24, 19], "Glockenspiel": [10, 24], "Xylophone": [12, 12], "Marimba": [25, 8], "Vibraphone": [36, 6],
+      "Tubular bells": [65, 10], "Choir": [80, 10]
+    };
+    var chip = function (label, i, into) {
+      var b = el("button", "", label);
+      b.type = "button";
+      b.addEventListener("click", function () { send(instrumentParam, i); });
+      into.appendChild(b);
+      chips[i] = b;
+      return b;
+    };
+    INFO.instruments.forEach(function (q, i) {
+      var b = chip(q.name, i + 1, stage), at = SEATS[q.name] || [50, 50];
+      b.style.left = at[0] + "%";
+      b.style.top = at[1] + "%";
+    });
+    var podium = el("div", "podium");
+    stage.appendChild(podium);
+    chip("Auto: strings by range", 0, podium);
+    views[instrumentParam.index] = function (v) {
+      chips.forEach(function (b, i) { b.setAttribute("aria-pressed", i === Math.round(v)); });
+      var q = INFO.instruments[Math.round(v) - 1];
+      base = q ? (q.drums ? 36 : Math.min(84, Math.max(24, Math.floor((q.lo + q.hi) / 24) * 12 - 12))) : 48;
+      keyboard();
+    };
+  }
+
+  // ---- keyboard ----
+  var DRUMS = { 35: "Kick 2", 36: "Kick", 37: "Stick", 38: "Snare", 40: "Snare 2", 41: "Tom", 42: "Hat", 45: "Tom", 46: "Open", 48: "Tom", 49: "Crash", 51: "Ride",
+    52: "China", 54: "Tamb.", 55: "Splash", 56: "Cowbell", 57: "Crash 2", 60: "Bongo", 62: "Conga", 64: "Conga", 70: "Maraca", 72: "", 75: "Clave", 76: "Block", 80: "Tri.", 81: "Tri. ring", 83: "Sleigh" };
+  var first = INFO.instruments[0];
+  var base = INFO.orchestra ? 48 : first.drums ? 36 : Math.min(84, Math.max(24, Math.floor((first.lo + first.hi) / 24) * 12 - 12));
+  var held = {};
+  function current() {
+    if (!INFO.orchestra) return first;
+    return INFO.instruments[Math.round(values[instrumentParam.index]) - 1] || null;
+  }
+  function off(n) { if (held[n]) { held[n].classList.remove("dn"); delete held[n]; if (host.noteOff) host.noteOff(n); } }
+  function on(n, key) { if (held[n]) return; held[n] = key; key.classList.add("dn"); if (host.noteOn) host.noteOn(n, 0.8); }
+  function keyboard() {
+    Object.keys(held).forEach(function (n) { off(+n); });
+    var box = $("keys"), inst = current(), octaves = window.innerWidth < 620 ? 2 : 3, whites = octaves * 7;
+    box.textContent = "";
+    var w = 0;
+    for (var n = base; n < base + octaves * 12; n++) {
+      var black = [1, 3, 6, 8, 10].indexOf(n % 12) >= 0;
+      var key = el("div", black ? "b" : "w");
+      key.dataset.note = n;
+      if (black) { key.style.left = (w * 100 / whites - 32 / whites) + "%"; key.style.width = (64 / whites) + "%"; }
+      else w++;
+      if (inst && !inst.drums && (n < inst.lo || n > inst.hi)) key.classList.add("out");
+      var label = inst && inst.drums ? DRUMS[n] : n % 12 === 0 ? "C" + (n / 12 - 1) : "";
+      if (label && !black) key.appendChild(el("span", "", label));
+      box.appendChild(key);
+    }
+    $("range").textContent = inst ? inst.name + (inst.drums ? ": one drum per key" : ": keys outside its range play an octave nearer") : "Strings by range";
+  }
+  var playing = null;
+  $("keys").addEventListener("pointerdown", function (e) {
+    var k = e.target.closest("[data-note]");
+    if (!k) return;
+    e.preventDefault();
+    playing = +k.dataset.note;
+    on(playing, k);
+  });
+  $("keys").addEventListener("pointerover", function (e) {
+    var k = e.target.closest("[data-note]");
+    if (!k || playing === null || +k.dataset.note === playing) return;
+    off(playing);
+    playing = +k.dataset.note;
+    on(playing, k);
+  });
+  window.addEventListener("pointerup", function () { if (playing !== null) off(playing); playing = null; });
+  window.addEventListener("pointercancel", function () { if (playing !== null) off(playing); playing = null; });
+  $("down").addEventListener("click", function () { base = Math.max(12, base - 12); keyboard(); });
+  $("up").addEventListener("click", function () { base = Math.min(84, base + 12); keyboard(); });
+
+  INFO.params.forEach(function (p) {
+    var v = p.default;
+    if (views[p.index]) views[p.index](v);
+    if (host.setParam) host.setParam(p.index, v);
+  });
+  if (!instrumentParam) keyboard();
+  if (host.onParam) host.onParam(function (i, v) { values[i] = v; if (views[i]) views[i](v); });
+  if (host.onDisplay) host.onDisplay(function (d) {
+    $("level").style.width = Math.min(100, Math.sqrt(d[0] || 0) * 100) + "%";
+    $("voices").textContent = Math.round(d[1] || 0) + " voices";
+    chips.forEach(function (b, i) { b.classList.toggle("playing", (d[1] || 0) > 0 && i === Math.round(d[2]) + 1); });
+  });
+})();
+</script>
+</body>
+</html>

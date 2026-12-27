@@ -103,14 +103,35 @@ export function parseMidi(buffer) {
 
 // ---- which instrument plays a part ---------------------------------------
 // A plugin that has several instruments says so in its .vstai: "midiParts": ["Violin", "Viola", ...].
-// The MIDI file's program (General MIDI) or the part's name picks one, else the lowest note does.
-// The visitor can change it in the list.
-const GM = { violin: [40], viola: [41], cello: [42, 43] };
-function instrumentFor(part, file, instruments) {
-  const find = (word) => instruments.findIndex((name) => name.toLowerCase() === word);
-  const label = (part.name + " " + file).toLowerCase();
-  for (const [word, programs] of Object.entries(GM)) if (programs.includes(part.program) && find(word) >= 0) return find(word);
-  for (const word of ["cello", "viola", "violin"]) if (label.includes(word) && find(word) >= 0) return find(word);
+// The part's name, the MIDI file's program (General MIDI) or the drum channel picks one, else
+// the lowest note does. The visitor can change it in the list.
+const GM = {
+  "piano": [0, 1, 2, 3, 4, 5], "harpsichord": [6, 7], "celesta": [8, 10], "glockenspiel": [9],
+  "vibraphone": [11], "marimba": [12], "xylophone": [13], "tubular bells": [14],
+  "organ": [16, 17, 18, 19, 20, 21, 22, 23], "guitar": [24, 25, 26, 27, 28, 29, 30, 31],
+  "double bass": [32, 33, 34, 35, 36, 37, 38, 39, 43], "violin": [40, 44], "viola": [41], "cello": [42, 43],
+  "pizzicato strings": [45], "harp": [46], "timpani": [47], "choir": [52, 53, 54],
+  "trumpet": [56, 59], "trombone": [57], "tuba": [58], "french horn": [60, 61],
+  "saxophone": [64, 65, 66, 67], "oboe": [68], "english horn": [69], "bassoon": [70], "clarinet": [71],
+  "piccolo": [72], "flute": [73, 74, 75, 76, 77, 78, 79],
+};
+export function instrumentFor(part, file, instruments) {
+  const names = instruments.map((name) => name.toLowerCase());
+  const find = (word) => names.indexOf(word);
+  if (part.channel === 9 && find("percussion") >= 0) return find("percussion");
+  const own = find(part.name.trim().toLowerCase());
+  if (own >= 0) return own;
+  // program 0 is also what a file without any program change has: ask the names first then
+  const byProgram = () => {
+    for (const [word, programs] of Object.entries(GM)) if (programs.includes(part.program) && find(word) >= 0) return find(word);
+    return -1;
+  };
+  if (part.program && byProgram() >= 0) return byProgram();
+  const label = (part.name + " " + file).toLowerCase().replace(/[-_.]+/g, " ");
+  for (const word of [...names].sort((a, b) => b.length - a.length)) {
+    if (new RegExp("\\b" + word + "\\b").test(label)) return find(word);
+  }
+  if (byProgram() >= 0) return byProgram();
   const lowest = part.notes.reduce((m, n) => Math.min(m, n.note), 127);
   const word = lowest < 48 ? "cello" : lowest < 55 ? "viola" : "violin";
   return Math.max(0, find(word));
@@ -212,8 +233,9 @@ export async function setupMidiPanel({ pluginId, instruments, start, send, setSt
     if (!midi.parts.length) throw new Error("no notes in " + name);
     for (const part of midi.parts) {
       if (partName && midi.parts.length === 1) part.name = partName;
-      // drum tracks start muted when the file has other parts
-      loaded.push({ file: name, url, part, muted: part.channel === 9 && midi.parts.length > 1,
+      // drum tracks start muted when the file has other parts and the plugin has no drums
+      const drums = instruments && instruments.includes("Percussion");
+      loaded.push({ file: name, url, part, muted: part.channel === 9 && midi.parts.length > 1 && !drums,
         instrument: instruments ? instrumentFor(part, name, instruments) : 0 });
     }
   }
@@ -227,10 +249,25 @@ export async function setupMidiPanel({ pluginId, instruments, start, send, setSt
       return { f, url, buffer: await res.arrayBuffer() };
     }));
     loaded = [];
-    for (const { f, url, buffer } of next) add(f.file, url, buffer, f.name);
+    for (const { f, url, buffer } of next) add(f.file.split("/").pop(), url, buffer, f.name);
     full = example.full;
     if (full) { $("midiGet").href = "midi/" + full; $("midiGet").setAttribute("download", full); }
     render();
+    credit(example);
+  }
+
+  // who typeset an example and under which licence: CC BY and BY-SA ask for this
+  function credit(example) {
+    const line = $("midiCredit");
+    line.textContent = example && example.credit ? example.credit : "";
+    line.hidden = !line.textContent;
+    if (!example || !/^https:\/\//.test(example.source || "")) return;
+    const link = document.createElement("a");
+    link.href = example.source;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = "source";
+    line.append(" · ", link);
   }
 
   let examples = [];
@@ -241,7 +278,17 @@ export async function setupMidiPanel({ pluginId, instruments, start, send, setSt
   first.disabled = true;
   first.selected = true;
   select.appendChild(first);
-  examples.forEach((e, i) => select.appendChild(new Option(e.title, String(i))));
+  const groups = new Map();
+  examples.forEach((e, i) => {
+    let into = e.group ? groups.get(e.group) : select;
+    if (!into) {
+      into = document.createElement("optgroup");
+      into.label = e.group;
+      select.appendChild(into);
+      groups.set(e.group, into);
+    }
+    into.appendChild(new Option(e.title, String(i)));
+  });
   select.hidden = !examples.length;
   const fail = (e) => setStatus("MIDI: " + e.message);
   select.addEventListener("change", () => loadExample(examples[+select.value]).catch(fail));
@@ -253,6 +300,7 @@ export async function setupMidiPanel({ pluginId, instruments, start, send, setSt
     if (!files.length) return;
     stop(true);
     full = null;
+    credit(null);
     for (const f of files) {
       try {
         if (f.size > MAX_FILE) throw new Error(f.name + " is larger than 5 MB");
@@ -264,7 +312,7 @@ export async function setupMidiPanel({ pluginId, instruments, start, send, setSt
   });
   $("midiPlay").addEventListener("click", () => { if (playing) stop(false); else play().catch(fail); });
   $("midiStop").addEventListener("click", () => stop(true));
-  $("midiClear").addEventListener("click", () => { stop(true); loaded = []; full = null; select.selectedIndex = 0; render(); });
+  $("midiClear").addEventListener("click", () => { stop(true); loaded = []; full = null; select.selectedIndex = 0; credit(null); render(); });
   $("midiPos").addEventListener("input", () => { seeking = true; $("midiTime").textContent = clock($("midiPos").value / 1000 * duration) + " / " + clock(duration); });
   $("midiPos").addEventListener("change", () => {
     seeking = false;

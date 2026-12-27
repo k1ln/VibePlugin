@@ -60,7 +60,7 @@ async function boot() {
     params: doc.params || [],
     html: doc.html || "",
     presets: doc.presets || [],
-    midiParts: Array.isArray(doc.midiParts) ? doc.midiParts.map(String).slice(0, 7) : null, // instruments a MIDI part can have
+    midiParts: Array.isArray(doc.midiParts) ? doc.midiParts.map(String).slice(0, 63) : null, // instruments a MIDI part can have
   };
   wasmBytes = b64ToBytes(doc.wasmBase64);
 

@@ -1,0 +1,111 @@
+Beethoven|Symphony No. 5 (movements 1-2)|orch|BeethovenLv/O67/Symphony5_1 BeethovenLv/O67/Symphony5_2
+Vivaldi|The Four Seasons: Spring|orch|VivaldiA/O8/spring
+Mozart|Requiem: Dies irae|orch|MozartWA/KV626/dies_irae
+Beethoven|Symphony No. 9: Ode to Joy (choral theme)|orch|BeethovenLv/ode
+Allegri|Miserere|choir|AllegriG/miserere-mei-deus
+Pachelbel|Canon in D|orch|PachelbelJ/CanonInD
+Beethoven|Symphony No. 7 (movements 1-2)|orch|BeethovenLv/O92/Symphony7_1 BeethovenLv/O92/Symphony7_2
+Beethoven|Violin Concerto in D|orch|BeethovenLv/O61/violin_concerto_1 BeethovenLv/O61/violin_concerto_2 BeethovenLv/O61/violin_concerto_3
+Beethoven|Piano Concerto No. 3: Allegro con brio|orch|BeethovenLv/O37/Concerto_No3
+Vivaldi|The Four Seasons: Summer|orch|VivaldiA/O8/summer
+Vivaldi|The Four Seasons: Autumn|orch|VivaldiA/O8/autumn
+Vivaldi|The Four Seasons: Winter|orch|VivaldiA/O8/winter
+Bach|Air on the G String|orch|BachJS/BWV1068/bach-air
+Grieg|Peer Gynt: In the Hall of the Mountain King|orch|GriegE/O46/Dans_l_antre_du_roi_de_la_montagne
+Handel|Messiah: Hallelujah Chorus|orch|HandelGF/hallelujah
+Mozart|The Magic Flute: Overture|orch|MozartWA/KV620/magicflute-00-overture
+Mendelssohn|A Midsummer Night's Dream|orch|Mendelssohn-BartholdyF/O61/Sommernachtstraum
+Bach|Brandenburg Concerto No. 5|orch|BachJS/BWV1050/brand5-3
+Bach|Violin Concerto in E, BWV 1042|orch|BachJS/BWV1042/concerto-in-e-major
+Bach|Concerto for Two Violins, BWV 1043|orch|BachJS/BWV1043/concerto-in-d-minor
+Beethoven|Egmont Overture|orch|BeethovenLv/O84/Egmont
+Beethoven|Coriolan Overture|orch|BeethovenLv/O62/Coriolan
+Beethoven|Fidelio Overture|orch|BeethovenLv/O72b/fidelio
+Beethoven|Romance No. 2 in F for violin|orch|BeethovenLv/O50/Romanze_Opus50
+Beethoven|Romance No. 1 in G for violin|orch|BeethovenLv/O40/Romanze_Opus40
+Mozart|Symphony No. 25 (movements 1-2)|orch|MozartWA/KV183/Symphony25_1 MozartWA/KV183/Symphony25_2
+Mozart|Concerto for Flute and Harp: Allegro|orch|MozartWA/KV299/Mozart-Concerto/allegro
+Mozart|Andante in C for flute, K. 315|orch|MozartWA/KV315/k315
+Mozart|Horn Concerto No. 3|chamber|MozartWA/KV447/mozart-hrn-3
+Mozart|The Magic Flute: Queen of the Night aria|orch|MozartWA/KV620/magicflute-14-aria
+Mozart|The Magic Flute: March of the Priests|orch|MozartWA/KV620/magicflute-09-march
+Mozart|The Magic Flute: Bei Maennern|orch|MozartWA/KV620/magicflute-07-duet
+Mozart|Masonic Funeral Music|orch|MozartWA/KV477/k477
+Mozart|Clarinet Quintet, K. 581|chamber|MozartWA/KV581/k581
+Mozart|Ave verum corpus|choir|MozartWA/AveverumM
+Mozart|Piano Quartet in G minor, K. 478|chamber|MozartWA/KV478/k478
+Mozart|A Musical Joke: first movement|orch|MozartWA/KV522/k522-mv1
+Mozart|Piano Sonata in C, K. 545|piano|MozartWA/KV545/K545-1 MozartWA/KV545/K545-2 MozartWA/KV545/K545-3
+Mozart|Rondo alla turca|piano|MozartWA/KV331/KV331_3_RondoAllaTurca
+Mozart|Fantasia in D minor, K. 397|piano|MozartWA/KV397/Fantasia
+Mozart|Piano Sonata in C minor, K. 457|piano|MozartWA/KV457/sonata1 MozartWA/KV457/sonata2 MozartWA/KV457/sonata3
+Mozart|Ah vous dirai-je, Maman: variations|guitar|MozartWA/KV265/guitar-duo-complete
+Beethoven|Moonlight Sonata: Adagio|piano|BeethovenLv/O27/moonlight
+Beethoven|Fuer Elise|piano|BeethovenLv/WoO59/fur_Elise_WoO59
+Beethoven|Pathetique Sonata|piano|BeethovenLv/O13/pathetique-1 BeethovenLv/O13/pathetique-2 BeethovenLv/O13/pathetique-3
+Beethoven|Appassionata: movements 2-3|piano|BeethovenLv/O57/LVB_Sonate_57_2 BeethovenLv/O57/LVB_Sonate_57_3
+Beethoven|Tempest Sonata (movements 1-2)|piano|BeethovenLv/O31/LVB_Sonate_31no2_1 BeethovenLv/O31/LVB_Sonate_31no2_2
+Beethoven|Kreutzer Sonata (movements 1, 3)|chamber|BeethovenLv/O47/Violinsonata_No9_1 BeethovenLv/O47/Violinsonata_No9_3
+Beethoven|Cello Sonata No. 3|chamber|BeethovenLv/O69/Cellosonata_No3_1 BeethovenLv/O69/Cellosonata_No3_2 BeethovenLv/O69/Cellosonata_No3_3
+Beethoven|String Quartet No. 14, Op. 131|strings|BeethovenLv/O131/quartet_o131
+Bach|Toccata and Fugue in D minor|organ|BachJS/BWV565/ToccataFugue
+Bach|Prelude and Fugue in C (WTC I)|piano|BachJS/BWV846/wtk1-prelude1 BachJS/BWV846/wtk1-fugue1
+Bach|Goldberg Variations: Aria|harpsichord|BachJS/BWV988/bwv-988-aria
+Bach|Cello Suite No. 6: Prelude|strings|BachJS/BWV1012/bwv-1012-1
+Bach|Partita for violin No. 2|strings|BachJS/BWV1004/bwv-1004_1 BachJS/BWV1004/bwv-1004_2
+Bach|Partita for violin No. 3|strings|BachJS/BWV1006/bwv-1006_1
+Bach|Passacaglia and Fugue in C minor|organ|BachJS/BWV582/bwv582
+Bach|Fantasia and Fugue in G minor|organ|BachJS/BWV542/bwv542
+Bach|Chromatic Fantasy and Fugue|harpsichord|BachJS/BWV903/bwv903fan BachJS/BWV903/bwv903fug
+Bach|The Art of Fugue: Contrapunctus I|harpsichord|BachJS/BWV1080/contrapunctusI
+Bach|Partita for flute in A minor|woodwind|BachJS/BWV1013/bwv1013
+Bach|Bourree in E minor|guitar|BachJS/BWV996/bourree
+Handel|La Rejouissance|brass|HandelGF/BWV351/LaRej
+Grieg|Peer Gynt: The Death of Aase|strings|GriegE/O46/02-lamortdase-strings
+Grieg|Peer Gynt: Anitra's Dance|strings|GriegE/O46/03-anitrasdance
+Grieg|Wedding Day at Troldhaugen|piano|GriegE/O65/troldhaugen
+Chopin|Nocturne in E flat, Op. 9 No. 2|piano|ChopinFF/O9/chopin_nocturne_op9_n2
+Debussy|Clair de Lune|piano|DebussyC/L75/debussy_Ste_Bergamesq_Clair
+Satie|Gnossienne No. 1|piano|SatieE/Gnossienne/no_1
+Chopin|Fantaisie-Impromptu|piano|ChopinFF/O66/chopin_fantaisie-impromptu
+Chopin|Raindrop Prelude|piano|ChopinFF/O28/Chop-28-15
+Chopin|Nocturne in D flat, Op. 27 No. 2|piano|ChopinFF/O27/chopin-nocturne-8
+Chopin|Minute Waltz family: Waltz Op. 64 No. 1|piano|ChopinFF/O64/chopin_valse_op64_no1
+Chopin|Ballade No. 1|piano|ChopinFF/O23/chopin-op23-ballade-1
+Chopin|Prelude in E minor|piano|ChopinFF/O28/Chop-28-4
+Chopin|Nocturne in E minor|piano|ChopinFF/O72/nocturne_in_e_minor
+Chopin|Ballade No. 4|piano|ChopinFF/O52/ballade-4
+Chopin|Prelude in A|piano|ChopinFF/O28/Chop-28-7
+Debussy|Arabesque No. 1|piano|DebussyC/L66/debussy_Arabesque_1
+Schumann|Traeumerei|piano|SchumannR/O15/SchumannOp15No07
+Brahms|Lullaby|chamber|BrahmsJ/O49/Wiegenlied
+Brahms|Waltz in A flat, Op. 39 No. 15|piano|BrahmsJ/O39/waltz-op39-15
+Schubert|The Trout (song)|chamber|SchubertF/D550/forelle
+Schubert|Impromptu in B flat, D. 935 No. 3|piano|SchubertF/D935/SchubertF-D935-3-Impromptu
+Schubert|Moment musical No. 3|piano|SchubertF/D780/MomentsNo3
+Schubert|Gretchen am Spinnrade|chamber|SchubertF/D118/gretchen
+Gounod|Ave Maria (after Bach)|chamber|GounodC/AveMaria-PianoViolin
+Strauss|The Blue Danube|piano|StraussJJ/O314/blue_danube
+Strauss|Thunder and Lightning Polka|piano|StraussJJ/O324/blitz
+Mussorgsky|Pictures at an Exhibition|piano|MussorgskyM/pictures-at-an-exhibition
+Mussorgsky|Night on Bald Mountain (piano)|piano|MussorgskyM/nobm
+Rachmaninoff|Prelude in G minor, Op. 23 No. 5|piano|RachmaninoffS/O23/rach-prelude23-05
+Tchaikovsky|Swan Lake: Neapolitan Dance|chamber|TchaikovskyPI/dansenapolitaine
+Liszt|Consolation No. 3|piano|LisztF/S.172/liszt-consolation-no3
+Joplin|The Entertainer|piano|JoplinS/entertainer
+Joplin|Maple Leaf Rag|piano|JoplinS/maple
+Sousa|The Stars and Stripes Forever|piano|SousaJP/TheStarsAndStripesForever
+Sousa|The Liberty Bell|piano|SousaJP/TheLibertyBell
+Sousa|The Washington Post|piano|SousaJP/sousa_washington_post
+Tarrega|Recuerdos de la Alhambra|guitar|TarregaF/recuerdos
+Faure|Pavane|chamber|FaureG/O50/GF_pavane50
+Faure|Apres un reve|chamber|FaureG/O7/apres
+Faure|Sicilienne|guitar|FaureG/O78/faure-sicilienne-guitare-doigtee
+Verdi|La Traviata: Prelude|piano|VerdiG/Traviata_Preludio
+Haydn|Emperor's Hymn|piano|HaydnFJ/Austria
+Scarlatti|Sonata in G, K. 455|harpsichord|ScarlattiD/K455/scarlatti-k455
+Mendelssohn|Octet|strings|Mendelssohn-BartholdyF/O20/MendelssohnOctet
+Mendelssohn|Venetian Gondola Song|piano|Mendelssohn-BartholdyF/O19/Lieder-ohne-Worte-Venetianisches-Gondellied-Op19-No6
+Joplin|Solace|piano|JoplinS/solace
+Beethoven|Sextet for horns and strings|chamber|BeethovenLv/O81b/beethoven_sextet
+Satie|Gnossienne No. 3|piano|SatieE/Gnossienne/no_3

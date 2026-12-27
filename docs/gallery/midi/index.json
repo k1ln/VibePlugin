@@ -226,7 +226,7 @@
  },
  {
   "id": "concert-grieg-peer-gynt-in-the-hall-of-the-mountain-king",
-  "title": "Grieg: Peer Gynt: In the Hall of the Mountain King",
+  "title": "Grieg: Peer Gynt: In the Hall of the Mountain King (piano)",
   "composer": "Grieg",
   "group": "Concert programme",
   "seconds": 158,
@@ -436,7 +436,7 @@
  },
  {
   "id": "concert-mozart-horn-concerto-no-3",
-  "title": "Mozart: Horn Concerto No. 3",
+  "title": "Mozart: Horn Concerto No. 3 (solo horn part only)",
   "composer": "Mozart",
   "group": "Concert programme",
   "seconds": 1136,
@@ -1036,7 +1036,7 @@
  },
  {
   "id": "concert-chopin-minute-waltz-family-waltz-op-64-no-1",
-  "title": "Chopin: Minute Waltz family: Waltz Op. 64 No. 1 (piano)",
+  "title": "Chopin: Minute Waltz, Op. 64 No. 1 (piano)",
   "composer": "Chopin",
   "group": "Concert programme",
   "seconds": 210,
@@ -1276,7 +1276,7 @@
  },
  {
   "id": "concert-mussorgsky-night-on-bald-mountain-piano",
-  "title": "Mussorgsky: Night on Bald Mountain (piano) (piano)",
+  "title": "Mussorgsky: Night on Bald Mountain (piano)",
   "composer": "Mussorgsky",
   "group": "Concert programme",
   "seconds": 916,

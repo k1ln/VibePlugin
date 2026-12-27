@@ -27,7 +27,7 @@ Licences: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
 | [Vivaldi: The Four Seasons: Autumn](vivaldi-the-four-seasons-autumn.mid) | Anonymous | CC BY-SA 4.0 | [source](https://www.mutopiaproject.org/ftp/VivaldiA/O8/autumn/) |
 | [Vivaldi: The Four Seasons: Winter](vivaldi-the-four-seasons-winter.mid) | Anonymous | CC BY-SA 4.0 | [source](https://www.mutopiaproject.org/ftp/VivaldiA/O8/winter/) |
 | [Bach: Air on the G String](bach-air-on-the-g-string.mid) | jeff covey | CC BY-SA 4.0 | [source](https://www.mutopiaproject.org/ftp/BachJS/BWV1068/bach-air/) |
-| [Grieg: Peer Gynt: In the Hall of the Mountain King](grieg-peer-gynt-in-the-hall-of-the-mountain-king.mid) | Coyau | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/GriegE/O46/Dans_l_antre_du_roi_de_la_montagne/) |
+| [Grieg: Peer Gynt: In the Hall of the Mountain King (piano)](grieg-peer-gynt-in-the-hall-of-the-mountain-king.mid) | Coyau | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/GriegE/O46/Dans_l_antre_du_roi_de_la_montagne/) |
 | [Handel: Messiah: Hallelujah Chorus](handel-messiah-hallelujah-chorus.mid) | Joshua Koo | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/HandelGF/hallelujah/) |
 | [Mozart: The Magic Flute: Overture](mozart-the-magic-flute-overture.mid) | Deborah Lowrey | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/MozartWA/KV620/magicflute-00-overture/) |
 | [Mendelssohn: A Midsummer Night's Dream](mendelssohn-a-midsummer-night-s-dream.mid) | Felix Braun | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/Mendelssohn-BartholdyF/O61/Sommernachtstraum/) |
@@ -41,7 +41,7 @@ Licences: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
 | [Beethoven: Romance No. 1 in G for violin](beethoven-romance-no-1-in-g-for-violin.mid) | Stelios Samelis | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/BeethovenLv/O40/Romanze_Opus40/) |
 | [Mozart: Symphony No. 25 (movements 1-2)](mozart-symphony-no-25-movements-1-2.mid) | Stelios Samelis | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/MozartWA/KV183/Symphony25_1/) |
 | [Mozart: Andante in C for flute, K. 315](mozart-andante-in-c-for-flute-k-315.mid) | Maurizio Tomasi | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/MozartWA/KV315/k315/) |
-| [Mozart: Horn Concerto No. 3](mozart-horn-concerto-no-3.mid) | hanwen@cs.uu.nl | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/MozartWA/KV447/mozart-hrn-3/) |
+| [Mozart: Horn Concerto No. 3 (solo horn part only)](mozart-horn-concerto-no-3.mid) | hanwen@cs.uu.nl | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/MozartWA/KV447/mozart-hrn-3/) |
 | [Mozart: The Magic Flute: Queen of the Night aria](mozart-the-magic-flute-queen-of-the-night-aria.mid) | Deborah Lowrey | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/MozartWA/KV620/magicflute-14-aria/) |
 | [Mozart: The Magic Flute: March of the Priests](mozart-the-magic-flute-march-of-the-priests.mid) | Deborah Lowrey | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/MozartWA/KV620/magicflute-09-march/) |
 | [Mozart: Clarinet Quintet, K. 581](mozart-clarinet-quintet-k-581.mid) | Maurizio Tomasi | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/MozartWA/KV581/k581/) |
@@ -81,7 +81,7 @@ Licences: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
 | [Chopin: Fantaisie-Impromptu (piano)](chopin-fantaisie-impromptu.mid) | Guy D. Lederfein | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/ChopinFF/O66/chopin_fantaisie-impromptu/) |
 | [Chopin: Raindrop Prelude (piano)](chopin-raindrop-prelude.mid) | Magnus Lewis-Smith | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/ChopinFF/O28/Chop-28-15/) |
 | [Chopin: Nocturne in D flat, Op. 27 No. 2 (piano)](chopin-nocturne-in-d-flat-op-27-no-2.mid) | Keith OHara | CC BY-SA 4.0 | [source](https://www.mutopiaproject.org/ftp/ChopinFF/O27/chopin-nocturne-8/) |
-| [Chopin: Minute Waltz family: Waltz Op. 64 No. 1 (piano)](chopin-minute-waltz-family-waltz-op-64-no-1.mid) | Magnus Lewis-Smith | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/ChopinFF/O64/chopin_valse_op64_no1/) |
+| [Chopin: Minute Waltz, Op. 64 No. 1 (piano)](chopin-minute-waltz-family-waltz-op-64-no-1.mid) | Magnus Lewis-Smith | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/ChopinFF/O64/chopin_valse_op64_no1/) |
 | [Chopin: Ballade No. 1 (piano)](chopin-ballade-no-1.mid) | Javier Ruiz-Alma | CC BY-SA 4.0 | [source](https://www.mutopiaproject.org/ftp/ChopinFF/O23/chopin-op23-ballade-1/) |
 | [Chopin: Prelude in E minor (piano)](chopin-prelude-in-e-minor.mid) | Magnus Lewis-Smith | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/ChopinFF/O28/Chop-28-4/) |
 | [Chopin: Nocturne in E minor (piano)](chopin-nocturne-in-e-minor.mid) | Benjamin D. Esham | CC BY-SA 4.0 | [source](https://www.mutopiaproject.org/ftp/ChopinFF/O72/nocturne_in_e_minor/) |
@@ -97,7 +97,7 @@ Licences: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
 | [Strauss: The Blue Danube (piano)](strauss-the-blue-danube.mid) | Nikos Kouremenos | CC BY-SA 4.0 | [source](https://www.mutopiaproject.org/ftp/StraussJJ/O314/blue_danube/) |
 | [Strauss: Thunder and Lightning Polka (piano)](strauss-thunder-and-lightning-polka.mid) | Stan Sanderson | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/StraussJJ/O324/blitz/) |
 | [Mussorgsky: Pictures at an Exhibition (piano)](mussorgsky-pictures-at-an-exhibition.mid) | Knute Snortum | CC BY-SA 4.0 | [source](https://www.mutopiaproject.org/ftp/MussorgskyM/pictures-at-an-exhibition/) |
-| [Mussorgsky: Night on Bald Mountain (piano) (piano)](mussorgsky-night-on-bald-mountain-piano.mid) | Robert Clausecker | CC BY 4.0 | [source](https://www.mutopiaproject.org/ftp/MussorgskyM/nobm/) |
+| [Mussorgsky: Night on Bald Mountain (piano)](mussorgsky-night-on-bald-mountain-piano.mid) | Robert Clausecker | CC BY 4.0 | [source](https://www.mutopiaproject.org/ftp/MussorgskyM/nobm/) |
 | [Rachmaninoff: Prelude in G minor, Op. 23 No. 5 (piano)](rachmaninoff-prelude-in-g-minor-op-23-no-5.mid) | Joram Berger | CC BY-SA 4.0 | [source](https://www.mutopiaproject.org/ftp/RachmaninoffS/O23/rach-prelude23-05/) |
 | [Liszt: Consolation No. 3 (piano)](liszt-consolation-no-3.mid) | Ryan Prince | CC BY 4.0 | [source](https://www.mutopiaproject.org/ftp/LisztF/S.172/liszt-consolation-no3/) |
 | [Joplin: The Entertainer (piano)](joplin-the-entertainer.mid) | Chris Sawer | CC0 1.0 | [source](https://www.mutopiaproject.org/ftp/JoplinS/entertainer/) |
