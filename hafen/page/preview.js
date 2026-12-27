@@ -4,6 +4,7 @@ import * as designs from './designs.js';
 import { knobMenu } from './menu.js';
 import * as settings from './settings.js';
 import * as sounds from './sounds.js';
+import { sealed } from './sealed.js';
 import { doc, live, save } from './plugin.js';
 import { hasPlugin } from './document.js';
 
@@ -112,15 +113,11 @@ export async function page() {
     const restored = hasPlugin(doc) ? Object.fromEntries(doc.params.map(p => [p.index, live.get(p.index) ?? p.value])) : {};
     shown++;
     const kept = hasPlugin(doc) ? await hafen.sample({ data: false }) : null;
-    const inject = '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' + scrolls
+    const inject = '<meta name="viewport" content="width=device-width, initial-scale=1">' + scrolls
         + `<script>window.__vstaiRestored=${JSON.stringify(restored)};</script>` + storage(hasPlugin(doc) ? doc.storage ?? {} : {})
         + `<script>window.__vstaiSample=${JSON.stringify(kept).replace(/</g, '\\u003c')};</script>`
         + releases + pointer + scripts.bridge + `<script>${files}</script>` + (hasPlugin(doc) ? '' : forShow) + scripts.sounds;
-    for (const tag of ['<head>', '<body>']) {
-        const at = html.toLowerCase().indexOf(tag);
-        if (at >= 0) return html.slice(0, at + tag.length) + inject + html.slice(at + tag.length);
-    }
-    return inject + html;
+    return sealed(html, inject);
 }
 
 // A knob turned in the GUI is one gesture for the DAW until it rests.

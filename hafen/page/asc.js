@@ -28,7 +28,13 @@ export const compile = source => run(options, { 'input.ts': source });
 // A host calls such a plugin through its function table and adds its own functions to it.
 export async function compileClap(adapter, plugin, meta) {
     const files = { 'input.ts': adapter, 'plugin.ts': plugin, 'meta.ts': meta };
-    return openTable(await run([...options, '--exportTable'], files));
+    const wasm = await run([...options, '--exportTable'], files);
+    // The plugin refuses a module that asks for functions from outside, and so does this: a web host
+    // might have them to give.
+    const asked = WebAssembly.Module.imports(new WebAssembly.Module(wasm));
+    if (asked.length)
+        throw new Error(`the sound code imports ${asked.map(i => `${i.module}.${i.name}`).join(', ')}; a plugin imports nothing.`);
+    return openTable(wasm);
 }
 
 // asc exports the table as "table" with a fixed size. A WebCLAP host looks for

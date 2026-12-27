@@ -79,6 +79,9 @@ def main():
     page = replace(page, "</head>", "<style>body.locked > :not(main), body.locked .modal{display:none !important}"
                    "body.locked .pane{display:none !important}"
                    "body.locked .pane[data-pane=preview]{display:block !important}</style>\n</head>")
+    # A generated GUI cannot leave its frame for another address. Its own page's policy (sealed.js)
+    # cannot say that: this is the window's to decide.
+    page = replace(page, "<head>", '<head>\n<meta http-equiv="Content-Security-Policy" content="frame-src \'none\'">')
     write("index.html", page)
 
     shell = read("ui/shell.js")

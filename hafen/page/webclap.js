@@ -7,6 +7,7 @@
 // packed as <name>.wclap.tar.gz.
 import { compileClap } from './asc.js';
 import { category } from './sounds.js';
+import { sealed } from './sealed.js';
 
 const width = 900, height = 600; // the window, as an exported plugin's
 
@@ -61,13 +62,11 @@ async function page(doc, html, params) {
         })),
     };
     const browser = (await (await fetch('vibe/gui-scripts.json')).json()).sounds;
-    const added = '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+    const added = '<meta name="viewport" content="width=device-width, initial-scale=1">'
         + `<script>${await text('shim.js')}</script>`
         + `<script>window.__vstaiPresetCfg=${JSON.stringify(sounds).replaceAll('</', '<\\/')};</script>`
         + `<script>${await text('presets.js')}</script>${browser}`;
-    const at = /<head>/i.exec(html) ?? /<body>/i.exec(html);
-    const end = at ? at.index + at[0].length : 0;
-    return html.slice(0, end) + added + html.slice(end);
+    return sealed(html, added);
 }
 
 // Plain ustar with fixed times and owners, so the same plugin gives the same bytes.
