@@ -63,7 +63,8 @@ jobs:
       - name: Validate one of the CLAPs
         shell: bash
         run: |
-          zip=$(ls "$RUNNER_TEMP"/export/dist/*-clap.zip | head -1)
+          zip=$(ls "$RUNNER_TEMP"/export/dist/*-clap.zip 2>/dev/null | head -1 || true)
+          [ -n "$zip" ] || exit 0   # with "only", a part may have nothing to build
           python -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$zip" "$RUNNER_TEMP/one"
           validator=$(find klanghafen/build/tools/clap-validator -type f -name 'clap-validator*' | head -1)
           chmod +x "$validator"
