@@ -21,6 +21,10 @@ export as a plugin of its own. Once a plugin is made, it runs entirely offline.
 
 ---
 
+## New in 0.6.3
+
+- **A plugin's interface is cut off from the network:** it cannot load from or send to a server, leave for another address, or use WebRTC. One gap remains: it can still make the computer open a connection to a server (`preconnect`).
+
 ## New in 0.6.2
 
 - **Faster reverbs:** plugins are compiled with SIMD, and for a reverb the AI is asked to run four delay lines at a time. In a test with a 16-line reverb this needed less than a quarter of the time. Reverbs in Go and Faust are written as before.
@@ -357,7 +361,7 @@ to know what a particular button does.
 
 | | |
 |---|---|
-| **VibePlugin 0.6.2** | The version badge is the exact build the DAW loaded. Worth checking after an update — DAWs sometimes keep an old copy cached. |
+| **VibePlugin 0.6.3** | The version badge is the exact build the DAW loaded. Worth checking after an update — DAWs sometimes keep an old copy cached. |
 | **Settings** | API keys, generation source, design school, diagnostics. |
 | **Account** | Only for the paid cloud route. With your own key or the Claude copy-paste route you never need it. |
 | **Hide editor ▴** | Collapses the generator away so the window shows just your plugin’s interface, like a normal plugin. This is how you’ll want it once a plugin is finished. |
