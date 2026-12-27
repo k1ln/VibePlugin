@@ -37,7 +37,7 @@ const DL_ICON = '<svg class="ai" viewBox="0 0 24 24" fill="none" stroke="current
 
 // Two editions: VibePlugin Standard, and VibePlugin Dev with every language.
 const isDev = (a) => /-dev-/i.test(a.name);
-const isAu = (a) => /-au\.zip$/i.test(a.name);
+const isAu = (a) => /-au(-|\.zip$)/i.test(a.name);
 
 function assetRow(a) {
   return `<a class="dl-asset${isDev(a) ? " dev" : ""}" href="${a.browser_download_url}">

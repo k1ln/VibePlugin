@@ -93,7 +93,7 @@ jobs:
             case "$name" in *" Dev "*) cp -R "$built" dev/ ;; *) cp -R "$built" normal/ ;; esac
           done
           python Klanghafen/tools/bundle_compilers.py compilers dev/*.vst3
-          for edition in normal:VibePlugin dev:VibePlugin-Dev; do
+          for edition in normal:VibePlugin-Standard dev:VibePlugin-Dev; do
             out="$PWD/dist/${edition#*:}-$tag-${{ matrix.os }}.zip"
             if [ "${{ matrix.os }}" = windows ]; then (cd "${edition%:*}" && 7z a -tzip "$out" . >/dev/null)
             else (cd "${edition%:*}" && zip -qry "$out" .); fi

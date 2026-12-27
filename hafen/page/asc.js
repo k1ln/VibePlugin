@@ -4,7 +4,7 @@ import asc from 'assemblyscript/asc';
 import hafen from '../../../Klanghafen/lib/assemblyscript/hafen/index.ts';
 
 const options = [
-    'input.ts', '--outFile', 'output.wasm', '--optimizeLevel', '3', '--shrinkLevel', '0', '--noAssert',
+    'input.ts', '--outFile', 'output.wasm', '--optimizeLevel', '3', '--shrinkLevel', '0', '--noAssert', '--enable', 'simd',
     '--runtime', 'minimal', '--bindings', 'raw', '--initialMemory', '16', '--maximumMemory', '4096', '--use', 'abort=',
 ];
 

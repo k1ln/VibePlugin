@@ -21,6 +21,11 @@ export as a plugin of its own. Once a plugin is made, it runs entirely offline.
 
 ---
 
+## New in 0.6.2
+
+- **Faster reverbs:** plugins are compiled with SIMD, and for a reverb the AI is asked to run four delay lines at a time. In a test with a 16-line reverb this needed less than a quarter of the time. Reverbs in Go and Faust are written as before.
+- Plugins you already have keep their code; ask for a reverb again, or ask the AI to rewrite it for SIMD.
+
 ## New in 0.6.1
 
 - **Back again:** publishing to the gallery, exporting a WebCLAP, and the DAW’s right-click menu on a knob.
@@ -90,14 +95,14 @@ Grab the build for your system from the
 [Downloads page](https://k1ln.github.io/VibePlugin/releases.html) or straight
 from [GitHub Releases](https://github.com/k1ln/VibePlugin/releases/latest):
 
-| System | VibePlugin | VibePlugin Dev | Needs |
+| System | VibePlugin Standard | VibePlugin Dev | Needs |
 |---|---|---|---|
-| **macOS**, VST3 | `VibePlugin-<version>-macos.zip` | `VibePlugin-Dev-<version>-macos.zip` | Apple Silicon, macOS 11 or newer |
-| **macOS**, Audio Unit | `VibePlugin-<version>-macos-au.zip` | `VibePlugin-Dev-<version>-macos-au.zip` | the same |
-| **Windows** | `VibePlugin-<version>-windows.zip` | `VibePlugin-Dev-<version>-windows.zip` | Windows 10 / 11, 64-bit |
-| **Linux** | `VibePlugin-<version>-linux.zip` | `VibePlugin-Dev-<version>-linux.zip` | x86-64 |
+| **macOS**, VST3 | `VibePlugin-Standard-VST3-<version>-macos.zip` | `VibePlugin-Dev-VST3-<version>-macos.zip` | Apple Silicon, macOS 11 or newer |
+| **macOS**, Audio Unit | `VibePlugin-Standard-AU-<version>-macos.zip` | `VibePlugin-Dev-AU-<version>-macos.zip` | the same |
+| **Windows** | `VibePlugin-Standard-<version>-windows.zip` | `VibePlugin-Dev-<version>-windows.zip` | Windows 10 / 11, 64-bit |
+| **Linux** | `VibePlugin-Standard-<version>-linux.zip` | `VibePlugin-Dev-<version>-linux.zip` | x86-64 |
 
-**Take VibePlugin** unless you want to write the audio code in another language;
+**Take VibePlugin Standard** unless you want to write the audio code in another language;
 the [Dev edition](#13-vibeplugin-dev-nine-languages) is much larger. Intel Macs
 are not supported.
 
@@ -352,7 +357,7 @@ to know what a particular button does.
 
 | | |
 |---|---|
-| **VibePlugin 0.6.1** | The version badge is the exact build the DAW loaded. Worth checking after an update — DAWs sometimes keep an old copy cached. |
+| **VibePlugin 0.6.2** | The version badge is the exact build the DAW loaded. Worth checking after an update — DAWs sometimes keep an old copy cached. |
 | **Settings** | API keys, generation source, design school, diagnostics. |
 | **Account** | Only for the paid cloud route. With your own key or the Claude copy-paste route you never need it. |
 | **Hide editor ▴** | Collapses the generator away so the window shows just your plugin’s interface, like a normal plugin. This is how you’ll want it once a plugin is finished. |

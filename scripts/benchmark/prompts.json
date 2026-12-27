@@ -1,0 +1,20 @@
+[
+  {
+    "id": "saturator",
+    "label": "Tape saturator",
+    "synth": false,
+    "prompt": "A warm tape saturator with drive, tone, wow and flutter, output level and a dry/wet mix."
+  },
+  {
+    "id": "delay",
+    "label": "Ping-pong delay",
+    "synth": false,
+    "prompt": "A stereo ping-pong delay synced to the host tempo, with note values, feedback, a low-pass filter in the feedback path and a dry/wet mix."
+  },
+  {
+    "id": "pad",
+    "label": "Analog pad synth",
+    "synth": true,
+    "prompt": "A warm polyphonic analog pad synth: two detuned saws, a resonant low-pass filter with its own envelope, an amp envelope and a chorus."
+  }
+]

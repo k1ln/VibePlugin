@@ -194,8 +194,37 @@ export function libraryNotes(lib) {
         '=== END UI LIBRARY ==='].join('\n');
 }
 
+// ---- reverbs ----------------------------------------------------------------------------------
+
+const reverbWords = /reverb|nachhall|cathedral|concert hall|shimmer|\bfdn\b|feedback delay network|\b(plate|hall|room|spring)[ -]?verb\b/i;
+
+// For a request about a reverb: how to write one with SIMD, from Klanghafen's docs/simd.md. It goes
+// with the request, so the system prompt stays the same for every plugin. Go and Faust have no
+// section there, and get nothing.
+function reverbNotes(prompt, code, language) {
+    const l = byName(language), doc = texts.simd;
+    if (!reverbWords.test(`${prompt}\n${code ?? ''}`)) return '';
+    const section = title => {
+        const at = doc.indexOf(`\n## ${title}\n`);
+        if (at < 0) return '';
+        const end = doc.indexOf('\n## ', at + 1);
+        return doc.slice(doc.indexOf('\n', at + 1), end < 0 ? doc.length : end).trim();
+    };
+    const example = section(l.id === 'c' || l.id === 'cpp' ? 'C and C++' : l.name);
+    if (!example) return '';
+    let guide = section('Writing a reverb');
+    if (l.id === 'assemblyscript') guide = guide.replace('hafen_prepare and hafen_reset', 'init');
+    return ['', '', '=== REVERB: WRITE IT FOR SIMD ===', guide,
+        ...(code ? ['Do not rebuild a reverb that already works this way or another unless the change asks for it.'] : []),
+        '', example, '=== END REVERB ==='].join('\n');
+}
+
 // The part that differs: the current code and the change asked for.
 export function task(prompt, code, html, language) {
+    return request(prompt, code, html, language) + reverbNotes(prompt, code, language);
+}
+
+function request(prompt, code, html, language) {
     const t = text => forLanguage(text, language);
     if (code) return [
         'Here is the current plugin. Apply the change request that follows.', '',

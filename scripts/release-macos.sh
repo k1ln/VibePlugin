@@ -6,9 +6,9 @@
 #    scripts/release-macos.sh [--no-notarize] [path to Klanghafen]      default: ../Klanghafen
 #
 #  Makes in dist/release/vX.Y.Z, the version being the one in hafen/fx/plugin.json:
-#    VibePlugin-vX.Y.Z-macos.zip, -macos-au.zip          VibePlugin FX and Synth (AssemblyScript, Faust)
-#    VibePlugin-Dev-vX.Y.Z-macos.zip, -macos-au.zip      VibePlugin Dev FX and Synth: every language,
-#                                                        the compilers inside each plugin
+#    VibePlugin-Standard-{VST3,AU}-vX.Y.Z-macos.zip    VibePlugin FX and Synth (AssemblyScript, Faust)
+#    VibePlugin-Dev-{VST3,AU}-vX.Y.Z-macos.zip         VibePlugin Dev FX and Synth: every language,
+#                                                      the compilers inside each plugin
 #
 #  Needs: the Developer ID Application certificate in the keychain, a notarytool keychain profile
 #  (default "vibeplugin", see `xcrun notarytool store-credentials`), compiler/node_modules
@@ -103,10 +103,10 @@ fi
 # Both plugins of a format at the archive's root, so unzipping gives two .vst3s to drop into the
 # VST3 folder, or two .component files for ~/Library/Audio/Plug-Ins/Components.
 package() { ( cd "$STAGE/upload/$1" && ditto -c -k --sequesterRsrc . "$OUT/$2" ); }
-package vst3     "VibePlugin-v$VERSION-macos.zip"
-package au       "VibePlugin-v$VERSION-macos-au.zip"
-package dev-vst3 "VibePlugin-Dev-v$VERSION-macos.zip"
-package dev-au   "VibePlugin-Dev-v$VERSION-macos-au.zip"
+package vst3     "VibePlugin-Standard-VST3-v$VERSION-macos.zip"
+package au       "VibePlugin-Standard-AU-v$VERSION-macos.zip"
+package dev-vst3 "VibePlugin-Dev-VST3-v$VERSION-macos.zip"
+package dev-au   "VibePlugin-Dev-AU-v$VERSION-macos.zip"
 rm -rf "$STAGE"
 
 echo

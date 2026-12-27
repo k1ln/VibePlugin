@@ -210,6 +210,7 @@ def prompts():
         "planner": text("src/Planner.h", "kPlannerSystem"),
         "contract": (klanghafen / "core" / "hafen_dsp.h").read_text(encoding="utf-8"),
         "library": (klanghafen / "docs" / "library.md").read_text(encoding="utf-8"),
+        "simd": (klanghafen / "docs" / "simd.md").read_text(encoding="utf-8"),
     }
 
 
