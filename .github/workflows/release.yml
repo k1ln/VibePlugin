@@ -19,7 +19,7 @@ permissions:
 
 env:
   # Klanghafen's released compiler pack, put inside the VibePlugin Dev plugins.
-  PACK: https://github.com/k1ln/Klanghafen/releases/download/compilers-v2
+  PACK: https://github.com/k1ln/Klanghafen/releases/download/compilers-v3
   PYTHONUTF8: "1"
 
 jobs:
@@ -31,11 +31,11 @@ jobs:
           - os: linux
             runner: ubuntu-24.04
             pack: compilers-linux-x86_64.tar.xz
-            sha256: b69e1ebad98f1b4ca5a0fd7e4dbaac9063d3f282a979a1c587bda08f2a8de0ea
+            sha256: 264369179d44daded13c6e0da8b89fd2ede2daa66051bc722ab681988bf22bd0
           - os: windows
             runner: windows-2022
             pack: compilers-windows-x86_64.zip
-            sha256: 4eaf7b79152c7486058bc3d0914e246f724ad08f19cb29acdaa170d9d70fb47a
+            sha256: 759c3233284c2f6cdd677767d04cc8652ca98268f9a246d13677e150075e20da
     name: build (${{ matrix.os }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
