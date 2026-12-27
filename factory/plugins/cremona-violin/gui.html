@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg: #17100c; --panel: #221711; --line: #3d2a1d; --text: #f2e6d8; --dim: #a8927d; --amber: #d98a3d; --red: #e24b3b; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font: 12px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 10px 14px; user-select: none; -webkit-user-select: none; }
+  header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  h1 { font: italic 700 22px Georgia, "Times New Roman", serif; color: var(--amber); }
+  header span { color: var(--dim); }
+  canvas { display: block; width: 100%; height: clamp(96px, calc(100vh - 450px), 240px); margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; background: #100a07; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+  .title { font: italic 700 14px Georgia, serif; margin-bottom: 6px; }
+  .title small { font: 11px system-ui, sans-serif; color: var(--dim); }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  button { background: #2e2017; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--amber); }
+  button.on { background: var(--amber); border-color: var(--amber); color: #1b0f06; font-weight: 700; }
+  button.stop:hover { border-color: var(--red); }
+  .progress { height: 5px; background: #100a07; border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--amber), var(--red)); }
+  .now { color: var(--dim); margin-top: 4px; min-height: 16px; font-variant-numeric: tabular-nums; }
+  .knobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
+  .knob { text-align: center; touch-action: none; cursor: ns-resize; }
+  .knob svg { width: 42px; height: 42px; }
+  .knob b { display: block; font-weight: 500; font-size: 11px; white-space: nowrap; }
+  .knob em { display: block; font-style: normal; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .bowing { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .bowing > span { color: var(--dim); margin-right: 2px; }
+  footer { color: var(--dim); font-size: 10.5px; }
+  footer a { color: var(--amber); }
+</style>
+</head>
+<body>
+<header><h1>Cremona Violin</h1><span>a bowed-string physical model: four strings, a bow and a wooden body</span></header>
+<canvas id="view"></canvas>
+
+<div class="panel">
+  <div class="title">Tartini, the Devil's Trill <small>Sonata in G minor: the solo violin with two violins and a cello. Press a key to take the violin back.</small></div>
+  <div class="row">
+    <button data-play="1">&#9654; Whole sonata (16 min)</button>
+    <button data-play="2">&#9654; I. Larghetto</button>
+    <button data-play="3">&#9654; II. Tempo giusto</button>
+    <button data-play="4">&#9654; III. The trill</button>
+    <button data-play="0" class="stop">&#9632; Stop</button>
+  </div>
+  <div class="progress"><i id="bar"></i></div>
+  <div class="now" id="now"></div>
+</div>
+
+<div class="panel">
+  <div class="knobs" id="knobs"></div>
+  <div class="bowing" id="instrument"><span>Instrument</span></div>
+  <div class="bowing" id="bowing"><span>Bowing</span></div>
+</div>
+
+<footer>
+  AGPL-3.0. A port of <a href="https://github.com/georgi/violin" target="_blank" rel="noopener">Cremona</a> (github.com/georgi/violin),
+  after Stéphane Letz's <a href="https://github.com/sletz/faust-violin" target="_blank" rel="noopener">Faust version</a> (github.com/sletz/faust-violin).
+  Source of this plugin: <a href="https://github.com/k1ln/VibePlugin/tree/main/factory/plugins/cremona-violin" target="_blank" rel="noopener">github.com/k1ln/VibePlugin</a>, factory/plugins/cremona-violin.
+</footer>
+
+<script>
+(function () {
+  var v = window.vstai || { setParam: function () {}, onParam: function () {}, onDisplay: function () {}, getParam: function () { return 0; } };
+  var PLAY = 12, ARTIC = 11;
+  var KNOBS = [
+    [9, "Volume", 0, 100, 75], [0, "Pressure", 0, 100, 50], [1, "Bow speed", 0, 100, 55], [2, "Bow position", 2, 25, 11],
+    [3, "Vibrato rate", 0, 10, 5.6], [4, "Vibrato depth", 0, 100, 20], [5, "Resonance", 0, 100, 85], [6, "Bow noise", 0, 100, 25],
+    [7, "Damping", 0, 100, 30], [8, "Reverb", 0, 30, 0], [10, "Human player", 0, 100, 100], [13, "Voices", 1, 8, 8]
+  ];
+
+  // ---- knobs ----
+  var controls = {};
+  function arc(a0, a1) {
+    function p(a) { var r = (a - 90) * Math.PI / 180; return (21 + 16 * Math.cos(r)).toFixed(2) + " " + (21 + 16 * Math.sin(r)).toFixed(2); }
+    return "M" + p(a0) + " A16 16 0 " + (a1 - a0 > 180 ? 1 : 0) + " 1 " + p(a1);
+  }
+  KNOBS.forEach(function (k) {
+    var i = k[0], lo = k[2], hi = k[3], def = k[4], value = def;
+    var el = document.createElement("div");
+    el.className = "knob";
+    el.title = "Drag up and down. Double-click for the default.";
+    el.innerHTML = '<svg viewBox="0 0 42 42" fill="none" stroke-width="4" stroke-linecap="round"><path d="' + arc(-135, 135) +
+      '" stroke="#3d2a1d"/><path class="v" stroke="#d98a3d"/><line class="n" x1="21" y1="21" x2="21" y2="9" stroke="#f2e6d8" stroke-width="2.5"/></svg><b>' + k[1] + "</b><em></em>";
+    document.getElementById("knobs").appendChild(el);
+    var path = el.querySelector(".v"), needle = el.querySelector(".n"), out = el.querySelector("em");
+    function draw() {
+      var a = -135 + 270 * (value - lo) / (hi - lo);
+      path.setAttribute("d", a > -134 ? arc(-135, a) : "");
+      needle.setAttribute("transform", "rotate(" + a + " 21 21)");
+      out.textContent = hi <= 10 && i !== 13 ? value.toFixed(1) : Math.round(value);
+    }
+    function set(x, send) {
+      value = Math.max(lo, Math.min(hi, i === 13 ? Math.round(x) : x));
+      draw();
+      if (send) v.setParam(i, value);
+    }
+    var startY = 0, startValue = 0;
+    el.addEventListener("pointerdown", function (e) { startY = e.clientY; startValue = value; el.setPointerCapture(e.pointerId); });
+    el.addEventListener("pointermove", function (e) { if (el.hasPointerCapture(e.pointerId)) set(startValue + (startY - e.clientY) / 150 * (hi - lo), true); });
+    el.addEventListener("dblclick", function () { set(def, true); });
+    controls[i] = function (x) { set(x, false); };
+    draw();
+  });
+
+  // ---- bowing ----
+  var artic = 0;
+  var articButtons = ["Bowed", "Tremolo", "Pizzicato"].map(function (name, n) {
+    var b = document.createElement("button");
+    b.textContent = name;
+    b.addEventListener("click", function () { setArtic(n); v.setParam(ARTIC, n); });
+    document.getElementById("bowing").appendChild(b);
+    return b;
+  });
+  function setArtic(n) {
+    artic = Math.round(n);
+    articButtons.forEach(function (b, k) { b.classList.toggle("on", k === artic); });
+  }
+  setArtic(0);
+  controls[ARTIC] = setArtic;
+
+  // ---- which instrument plays ----
+  var INSTRUMENT = 14;
+  var instrumentButtons = ["Auto", "Violin", "Viola", "Cello"].map(function (name, n) {
+    var b = document.createElement("button");
+    b.textContent = name;
+    if (!n) b.title = "What each MIDI part asks for; keys below G3 are a cello, the rest a violin.";
+    b.addEventListener("click", function () { setInstrument(n); v.setParam(INSTRUMENT, n); });
+    document.getElementById("instrument").appendChild(b);
+    return b;
+  });
+  function setInstrument(n) {
+    instrumentButtons.forEach(function (b, k) { b.classList.toggle("on", k === Math.round(n)); });
+  }
+  setInstrument(0);
+  controls[INSTRUMENT] = setInstrument;
+
+  // ---- the sonata ----
+  var NAMES = ["", "I. Larghetto affettuoso", "II. Tempo giusto", "III. Andante and Allegro assai: the trill"];
+  var asked = 0, askedAt = 0, heard = false;
+  var playButtons = [].slice.call(document.querySelectorAll("[data-play]"));
+  var bar = document.getElementById("bar"), now = document.getElementById("now");
+  function mark(n) {
+    playButtons.forEach(function (b) { b.classList.toggle("on", n > 0 && +b.dataset.play === n); });
+  }
+  playButtons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var n = +b.dataset.play;
+      asked = n; askedAt = Date.now(); heard = false;
+      mark(n);
+      // The plugin starts on a change of the value, so go through 0 to start the same piece again.
+      v.setParam(PLAY, 0);
+      if (n) setTimeout(function () { if (asked === n) v.setParam(PLAY, n); }, 80);
+      now.textContent = n ? "Starting. If you hear nothing, click the page to let the browser play sound." : "";
+      bar.style.width = "0";
+    });
+  });
+  controls[PLAY] = function (n) { asked = Math.round(n); heard = false; askedAt = Date.now(); mark(asked); };
+
+  function clock(s) { s = Math.floor(s); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
+
+  // ---- the strings and the bow ----
+  var canvas = document.getElementById("view"), g = canvas.getContext("2d");
+  var state = { lead: 2, velocity: 0, bow: 0.5, level: 0, energy: [0, 0, 0, 0], pitch: [55, 62, 69, 76] };
+  var shown = [0, 0, 0, 0], OPEN = [55, 62, 69, 76], STRING = ["G", "D", "A", "E"], NOTE = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"];
+  function draw(t) {
+    var dpr = Math.min(2, window.devicePixelRatio || 1), W = canvas.clientWidth, H = canvas.clientHeight;
+    if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    var x0 = 62, x1 = W - 14, length = x1 - x0, bowX = x1 - length * 0.11;
+    for (var i = 0; i < 4; i++) {
+      var y = H - 20 - i * (H - 36) / 3;
+      shown[i] += (state.energy[i] - shown[i]) * 0.3;
+      var semis = Math.max(0, state.pitch[i] - OPEN[i]);
+      var finger = x0 + length * (1 - Math.pow(2, -semis / 12)); // where the finger stops the string
+      var amp = Math.min(9, shown[i] * 60);
+      g.strokeStyle = "rgba(242,230,216,.25)"; g.lineWidth = 2.4 - i * 0.45;
+      g.beginPath(); g.moveTo(x0, y); g.lineTo(finger, y); g.stroke();
+      g.strokeStyle = amp > 0.4 ? "#f0b56b" : "rgba(242,230,216,.55)";
+      for (var side = -1; side <= 1; side += 2) { // the envelope of the vibrating part
+        g.beginPath(); g.moveTo(finger, y);
+        g.quadraticCurveTo((finger + x1) / 2, y + side * amp * (1 + 0.15 * Math.sin(t / 37 + i * 2)), x1, y);
+        g.stroke();
+      }
+      if (semis > 0.3) { g.fillStyle = "#d98a3d"; g.beginPath(); g.arc(finger, y, 4.5, 0, 7); g.fill(); }
+      var m = Math.round(state.pitch[i]);
+      g.fillStyle = shown[i] > 0.01 ? "#f2e6d8" : "#6f5b4a"; g.font = "11px system-ui, sans-serif"; g.textBaseline = "middle";
+      g.fillText(STRING[i] + "  " + (shown[i] > 0.01 ? NOTE[m % 12] + (Math.floor(m / 12) - 1) : ""), 14, y);
+    }
+    // the bow, at the string it plays, moved as far as the model has drawn it
+    var by = H - 20 - state.lead * (H - 36) / 3, slide = (state.bow - 0.5) * (H - 10);
+    g.strokeStyle = "rgba(217,138,61,.9)"; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(bowX - 5, by - H * 0.42 + slide * 0.6); g.lineTo(bowX + 5, by + H * 0.42 + slide * 0.6); g.stroke();
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+
+  v.onDisplay(function (d) {
+    var movement = Math.round(d[0]);
+    state.lead = Math.max(0, Math.min(3, Math.round(d[3])));
+    state.velocity = d[4]; state.bow = d[5]; state.level = d[6];
+    for (var i = 0; i < 4; i++) { state.energy[i] = d[7 + i]; if (d[11 + i] > 0) state.pitch[i] = d[11 + i]; }
+    if (movement > 0) {
+      heard = true;
+      bar.style.width = Math.min(100, 100 * d[1] / Math.max(1, d[2])) + "%";
+      now.textContent = NAMES[movement] + "   " + clock(d[1]) + " / " + clock(d[2]);
+    } else if (asked > 0 && heard && Date.now() - askedAt > 500) {
+      // the piece is over, or a key was pressed
+      asked = 0; heard = false; mark(0);
+      v.setParam(PLAY, 0);
+      bar.style.width = "0"; now.textContent = "";
+    }
+  });
+
+  v.onParam(function (i, value) { if (controls[i]) controls[i](+value); });
+})();
+</script>
+</body>
+</html>

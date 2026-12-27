@@ -18,6 +18,7 @@ class VstaiProcessor extends AudioWorkletProcessor {
     this.notes = [];                       // queued note events
     this.ccs = [];                         // queued controller events (Web MIDI)
     this.quanta = 0;                       // render quanta since the last display post
+    this.seq = null;                       // MIDI file playback (midi.js)
     this.shadow = new Float32Array(MAX_PARAMS);  // GUI param values, mirrored each block
     this.port.onmessage = (e) => this.onMessage(e.data);
   }
@@ -40,6 +41,54 @@ class VstaiProcessor extends AudioWorkletProcessor {
     if (m.type === "note")  { this.notes.push(m); return; }
     if (m.type === "cc")    { this.ccs.push(m); return; }
     if (m.type === "sample") { this.loadSample(m); return; }
+    if (m.type === "seq") {
+      this.seqRelease();
+      let next = 0;
+      while (next < m.events.length && m.events[next][0] < m.at) next++;
+      this.seq = { events: m.events, muted: m.muted || [], t: m.at, next, on: new Map(), count: 0 };
+      return;
+    }
+    if (m.type === "seqstop") { this.seqRelease(); this.seq = null; return; }
+    if (m.type === "seqmute" && this.seq) { this.seq.muted = m.muted; this.seqRelease(m.muted); return; }
+  }
+
+  // let go of what the file holds: everything, or the notes of the muted parts
+  seqRelease(muted) {
+    const s = this.seq;
+    if (!s) return;
+    for (const [id, note] of s.on) {
+      if (muted && !muted[note.part]) continue;
+      if (this.ready && typeof this.ex.noteOff === "function") this.ex.noteOff(id);
+      s.on.delete(id);
+    }
+  }
+
+  // the notes of the MIDI file that fall into the next block
+  seqRun(numFrames) {
+    const s = this.seq;
+    const off = typeof this.ex.noteOff === "function";
+    s.t += numFrames / this.sr;
+    for (; s.next < s.events.length && s.events[s.next][0] < s.t; s.next++) {
+      const [, on, key, vel, id, part] = s.events[s.next];
+      const held = s.on.get(id);
+      if (on) {
+        if (s.muted[part]) continue;
+        if (held && off) this.ex.noteOff(id);          // the same key again: strike it anew
+        this.ex.noteOn(id, noteToHz(key), vel);
+        s.on.set(id, { part, count: held ? held.count + 1 : 1 });
+      } else if (held && --held.count <= 0) {          // two parts on one key: the last one lets go
+        if (off) this.ex.noteOff(id);
+        s.on.delete(id);
+      }
+    }
+    const done = s.next >= s.events.length;
+    if (++s.count >= 16 || done) {
+      s.count = 0;
+      const active = [];
+      for (const note of s.on.values()) active[note.part] = true;
+      this.port.postMessage({ type: "seqpos", t: s.t, active });
+    }
+    if (done) { this.seqRelease(); this.seq = null; this.port.postMessage({ type: "seqend" }); }
   }
 
   // (re)build the WASM instance from the stored bytes. `seed` mirrors the
@@ -122,6 +171,8 @@ class VstaiProcessor extends AudioWorkletProcessor {
       }
       this.notes.length = 0;
     }
+
+    if (this.seq && this.hasNoteOn) this.seqRun(numFrames);
 
     // params (mirror the GUI's values into the module each block)
     for (let i = 0; i < this.numParams; i++) f[this.paramsPtr + i] = this.shadow[i];

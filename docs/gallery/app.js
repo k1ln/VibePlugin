@@ -1,7 +1,7 @@
 // app.js — the gallery: a searchable list (left) + a live player (right).
 // Clicking an item loads it into the player pane and starts audio. Reads a
 // prebuilt catalogue (data/index.json) — no server.
-import { loadDownloads, webclapLink, vst3Menu } from "./dl.js";
+import { loadDownloads, webclapLink, vst3Menu, nativeMenu, allMenu } from "./dl.js";
 
 const grid   = document.getElementById("grid");
 const empty  = document.getElementById("empty");
@@ -42,7 +42,7 @@ function row(p) {
   el.querySelector(".row-name").textContent = p.name;
   el.querySelector(".row-desc").textContent = p.explanation || "";
   const dls = el.querySelector(".row-dls");
-  const extras = [vst3Menu(dl, p.id, "row-dl"), webclapLink(dl, p.id, "row-dl")].filter(Boolean);
+  const extras = [nativeMenu(dl, p.id, "row-dl"), vst3Menu(dl, p.id, "row-dl"), webclapLink(dl, p.id, "row-dl")].filter(Boolean);
   dls.prepend(...extras);
   for (const a of dls.querySelectorAll("a.row-dl")) a.addEventListener("click", (e) => e.stopPropagation());
   el.addEventListener("click", () => select(p.id, true));
@@ -164,6 +164,8 @@ window.addEventListener("keyup", forwardKey("keyup"));
     return;
   }
   dl = await loadDownloads();
+  const bundles = allMenu(dl, "sharebtn");
+  if (bundles) document.querySelector("header.bar .back").before(bundles);
   render();
   const linked = linkedId();
   if (linked) { openLinked(linked); return; }

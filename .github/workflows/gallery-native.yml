@@ -1,0 +1,74 @@
+# =====================================================================
+#  Every gallery plugin as CLAP, VST3, LV2 and standalone app for Linux and
+#  Windows, built with Klanghafen (scripts/export-native.py). The zips are
+#  left as artifacts of the run; macOS is built and signed on a Mac.
+#
+#  Manual: Actions → "gallery native" → Run workflow.
+# =====================================================================
+name: gallery native
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Space-separated plugin ids (empty = the whole catalogue)"
+        required: false
+      klanghafen:
+        description: "Klanghafen commit, tag or branch"
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.os }} ${{ matrix.shard }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-2022]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: k1ln/Klanghafen, ref: "${{ inputs.klanghafen }}", path: klanghafen }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: System packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libgtkmm-3.0-dev libasound2-dev libjack-jackd2-dev libpulse-dev libx11-dev libxext-dev libwebkit2gtk-4.1-dev lv2-dev
+      - uses: actions/cache@v4
+        with:
+          path: klanghafen/build/tools/downloads
+          key: klanghafen-tools-${{ runner.os }}-${{ hashFiles('klanghafen/tools/setup.py') }}
+      - name: Compilers
+        working-directory: klanghafen
+        run: python tools/setup.py
+      - name: Build and zip
+        shell: bash
+        env:
+          ONLY: ${{ inputs.only }}
+        run: python scripts/export-native.py --hafen klanghafen --work "$RUNNER_TEMP/export" --shard ${{ matrix.shard }}/8 --batch 6 $ONLY
+      - name: Validate one of the CLAPs
+        shell: bash
+        run: |
+          zip=$(ls "$RUNNER_TEMP"/export/dist/*-clap.zip | head -1)
+          python -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$zip" "$RUNNER_TEMP/one"
+          validator=$(find klanghafen/build/tools/clap-validator -type f -name 'clap-validator*' | head -1)
+          chmod +x "$validator"
+          "$validator" validate "$RUNNER_TEMP"/one/*.clap --exclude preset-discovery --hide-output
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-${{ runner.os }}-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/export/dist/*.zip
+            ${{ runner.temp }}/export/failed-*.json
+          retention-days: 14
+          compression-level: 0

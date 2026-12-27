@@ -1,0 +1,30 @@
+Cremona Violin, a VibePlugin instrument
+https://github.com/k1ln/VibePlugin/tree/main/factory/plugins/cremona-violin
+
+Copyright (c) 2026 the author of georgi/violin, for Cremona, the original model,
+score player and recorded gestures: https://github.com/georgi/violin
+Copyright (c) 2026 Stéphane Letz (GRAME), for the Faust port through which it
+was found: https://github.com/sletz/faust-violin
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License, version 3 (SPDX:
+AGPL-3.0-only), without any warranty. See LICENSE in this folder.
+
+This folder is NOT covered by the MIT license of the rest of the repository.
+
+This is a modified version of Cremona, made on 27 December 2026: the model and
+its score player rewritten in AssemblyScript from the page at commit
+5a62250ef0daee3f63b6722683f6cae4d5d797f9 of georgi/violin (the author put
+Cremona under the AGPL-3.0 on 23 December 2026), trills added to the score
+notation, a new window, and the sonata below.
+
+The gestures of the "Human player" (take.ts) were measured by the author of
+Cremona from a violin stem of the URMP data set (University of Rochester). They
+are control curves, not audio.
+
+Giuseppe Tartini's Sonata in G minor, "Devil's Trill", is in the public domain.
+score.ts was transcribed for this plugin from the violin part of the edition by
+Delphin Alard (Mainz, B. Schott's Soehne, about 1863, plate 17184), also in the
+public domain: https://imslp.org
+The parts for violin II, violin III and cello (accomp.ts) are an arrangement
+made for this plugin from Alard's piano accompaniment in the same edition.

@@ -4,7 +4,8 @@
 // lives in data/<id>.vstai. We fetch it, decode the WASM in the browser, and run it
 // in an AudioWorklet (worklet.js) with the SAME ABI as the desktop host.
 
-import { loadDownloads, webclapLink, vst3Menu } from "./dl.js";
+import { loadDownloads, webclapLink, vst3Menu, nativeMenu } from "./dl.js";
+import { setupMidiPanel } from "./midi.js";
 
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
@@ -15,6 +16,8 @@ const intro = qs.get("intro") === "1";         // homepage: the GUI runs a stage
 
 let ctx, node, meta, wasmBytes;
 let inputNode = null;        // current effect input source feeding `node`
+let onSequence = null;       // the MIDI panel's listener for the worklet's playback messages
+let starting = null;         // the promise of start(), so that Play can wait for the audio graph
 let analyser = null;         // view-only scope/EQ tap on the output
 
 // remember the chosen effect input (shared across gallery items, per-origin) so
@@ -57,6 +60,7 @@ async function boot() {
     params: doc.params || [],
     html: doc.html || "",
     presets: doc.presets || [],
+    midiParts: Array.isArray(doc.midiParts) ? doc.midiParts.map(String).slice(0, 7) : null, // instruments a MIDI part can have
   };
   wasmBytes = b64ToBytes(doc.wasmBase64);
 
@@ -68,11 +72,18 @@ async function boot() {
   // WebCLAP bundle / signed VST3 zips, when published (dl.js; both manifests are optional).
   loadDownloads().then((dl) => {
     const slot = $("dls");
-    const extras = [vst3Menu(dl, id, "btn"), webclapLink(dl, id, "btn")].filter(Boolean);
+    const extras = [nativeMenu(dl, id, "btn"), vst3Menu(dl, id, "btn"), webclapLink(dl, id, "btn")].filter(Boolean);
     slot.prepend(...extras);
   });
   document.title = "VibePlugin · " + meta.name;
   setStatus("Loaded. Press Start audio.");
+  if (meta.isInstrument && !intro) {
+    setupMidiPanel({
+      pluginId: id, instruments: meta.midiParts, setStatus,
+      start: async () => { await start(); tryResume(); },
+      send: (m) => { if (node) node.port.postMessage(m); },
+    }).then((listener) => { onSequence = listener; }, (e) => setStatus("MIDI: " + e.message));
+  }
 
   if (embed) {
     document.body.classList.add("embed");
@@ -148,8 +159,11 @@ function afterRunning() {
 }
 function tryResume() { if (ctx) ctx.resume().then(afterRunning, afterRunning); }
 
-async function start() {
-  if (ctx) { tryResume(); return; }          // already booted — just (re)resume
+function start() {
+  if (ctx) { tryResume(); return starting; } // already booted — just (re)resume
+  return (starting = bootAudio());
+}
+async function bootAudio() {
   setStatus("Starting audio…");
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   await ctx.audioWorklet.addModule("worklet.js");   // OK while suspended (no gesture yet)
@@ -161,6 +175,7 @@ async function start() {
   });
   node.port.onmessage = (e) => {
     if (e.data.type === "error") setStatus("DSP error: " + e.data.message);
+    else if (e.data.type === "seqpos" || e.data.type === "seqend") { if (onSequence) onSequence(e.data); }
     else if (e.data.type === "display") {
       const f = $("gui");
       if (f && f.contentWindow) { try { f.contentWindow.postMessage({ type: "vstai:display", values: e.data.values }, "*"); } catch (_) {} }

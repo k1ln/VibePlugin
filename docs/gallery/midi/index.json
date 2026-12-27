@@ -1,0 +1,1532 @@
+[
+ {
+  "id": "tartini-devils-trill",
+  "title": "Tartini: Devil's Trill Sonata (violins and cello)",
+  "seconds": 967,
+  "full": "tartini-devils-trill.mid",
+  "files": [
+   {
+    "file": "tartini-devils-trill-solo.mid",
+    "name": "Solo violin"
+   },
+   {
+    "file": "tartini-devils-trill-violin2.mid",
+    "name": "Violin II"
+   },
+   {
+    "file": "tartini-devils-trill-violin3.mid",
+    "name": "Violin III"
+   },
+   {
+    "file": "tartini-devils-trill-cello.mid",
+    "name": "Cello"
+   }
+  ],
+  "loadFor": [
+   "cremona-violin"
+  ]
+ },
+ {
+  "id": "concert-beethoven-symphony-no-5-movements-1-2",
+  "title": "Beethoven: Symphony No. 5 (movements 1-2)",
+  "composer": "Beethoven",
+  "group": "Concert programme",
+  "seconds": 1225,
+  "full": "concert/beethoven-symphony-no-5-movements-1-2.mid",
+  "files": [
+   {
+    "file": "concert/beethoven-symphony-no-5-movements-1-2.mid"
+   }
+  ],
+  "credit": "Typeset by Stelios Samelis (adapted to 2.16.2 by Johannes Heinecke), Stelios Samelis (adapted to v2.16 by Johannes Heinecke) (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BeethovenLv/O67/Symphony5_1/",
+  "loadFor": [
+   "concert-orchestra"
+  ]
+ },
+ {
+  "id": "concert-vivaldi-the-four-seasons-spring",
+  "title": "Vivaldi: The Four Seasons: Spring",
+  "composer": "Vivaldi",
+  "group": "Concert programme",
+  "seconds": 587,
+  "full": "concert/vivaldi-the-four-seasons-spring.mid",
+  "files": [
+   {
+    "file": "concert/vivaldi-the-four-seasons-spring.mid"
+   }
+  ],
+  "credit": "Typeset by Anonymous (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/VivaldiA/O8/spring/"
+ },
+ {
+  "id": "concert-mozart-requiem-dies-irae",
+  "title": "Mozart: Requiem: Dies irae",
+  "composer": "Mozart",
+  "group": "Concert programme",
+  "seconds": 135,
+  "full": "concert/mozart-requiem-dies-irae.mid",
+  "files": [
+   {
+    "file": "concert/mozart-requiem-dies-irae.mid"
+   }
+  ],
+  "credit": "Typeset by Martin Norbäck (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/MozartWA/KV626/dies_irae/"
+ },
+ {
+  "id": "concert-beethoven-symphony-no-9-ode-to-joy-choral-theme",
+  "title": "Beethoven: Symphony No. 9: Ode to Joy (choral theme)",
+  "composer": "Beethoven",
+  "group": "Concert programme",
+  "seconds": 38,
+  "full": "concert/beethoven-symphony-no-9-ode-to-joy-choral-theme.mid",
+  "files": [
+   {
+    "file": "concert/beethoven-symphony-no-9-ode-to-joy-choral-theme.mid"
+   }
+  ],
+  "credit": "Typeset by Peter Chubb (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BeethovenLv/ode/"
+ },
+ {
+  "id": "concert-allegri-miserere",
+  "title": "Allegri: Miserere (voices)",
+  "composer": "Allegri",
+  "group": "Concert programme",
+  "seconds": 1351,
+  "full": "concert/allegri-miserere.mid",
+  "files": [
+   {
+    "file": "concert/allegri-miserere.mid"
+   }
+  ],
+  "credit": "Typeset by Jay Nelsestuen (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/AllegriG/miserere-mei-deus/"
+ },
+ {
+  "id": "concert-pachelbel-canon-in-d",
+  "title": "Pachelbel: Canon in D",
+  "composer": "Pachelbel",
+  "group": "Concert programme",
+  "seconds": 228,
+  "full": "concert/pachelbel-canon-in-d.mid",
+  "files": [
+   {
+    "file": "concert/pachelbel-canon-in-d.mid"
+   }
+  ],
+  "credit": "Typeset by Anonymous (Mutopia Project), CC BY 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/PachelbelJ/CanonInD/"
+ },
+ {
+  "id": "concert-beethoven-symphony-no-7-movements-1-2",
+  "title": "Beethoven: Symphony No. 7 (movements 1-2)",
+  "composer": "Beethoven",
+  "group": "Concert programme",
+  "seconds": 1324,
+  "full": "concert/beethoven-symphony-no-7-movements-1-2.mid",
+  "files": [
+   {
+    "file": "concert/beethoven-symphony-no-7-movements-1-2.mid"
+   }
+  ],
+  "credit": "Typeset by Stelios Samelis (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BeethovenLv/O92/Symphony7_1/"
+ },
+ {
+  "id": "concert-beethoven-violin-concerto-in-d",
+  "title": "Beethoven: Violin Concerto in D",
+  "composer": "Beethoven",
+  "group": "Concert programme",
+  "seconds": 2316,
+  "full": "concert/beethoven-violin-concerto-in-d.mid",
+  "files": [
+   {
+    "file": "concert/beethoven-violin-concerto-in-d.mid"
+   }
+  ],
+  "credit": "Typeset by Stelios Samelis (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BeethovenLv/O61/violin_concerto_1/"
+ },
+ {
+  "id": "concert-beethoven-piano-concerto-no-3-allegro-con-brio",
+  "title": "Beethoven: Piano Concerto No. 3: Allegro con brio",
+  "composer": "Beethoven",
+  "group": "Concert programme",
+  "seconds": 886,
+  "full": "concert/beethoven-piano-concerto-no-3-allegro-con-brio.mid",
+  "files": [
+   {
+    "file": "concert/beethoven-piano-concerto-no-3-allegro-con-brio.mid"
+   }
+  ],
+  "credit": "Typeset by Stelios Samelis (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BeethovenLv/O37/Concerto_No3/"
+ },
+ {
+  "id": "concert-vivaldi-the-four-seasons-summer",
+  "title": "Vivaldi: The Four Seasons: Summer",
+  "composer": "Vivaldi",
+  "group": "Concert programme",
+  "seconds": 575,
+  "full": "concert/vivaldi-the-four-seasons-summer.mid",
+  "files": [
+   {
+    "file": "concert/vivaldi-the-four-seasons-summer.mid"
+   }
+  ],
+  "credit": "Typeset by Anonymous (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/VivaldiA/O8/summer/"
+ },
+ {
+  "id": "concert-vivaldi-the-four-seasons-autumn",
+  "title": "Vivaldi: The Four Seasons: Autumn",
+  "composer": "Vivaldi",
+  "group": "Concert programme",
+  "seconds": 568,
+  "full": "concert/vivaldi-the-four-seasons-autumn.mid",
+  "files": [
+   {
+    "file": "concert/vivaldi-the-four-seasons-autumn.mid"
+   }
+  ],
+  "credit": "Typeset by Anonymous (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/VivaldiA/O8/autumn/"
+ },
+ {
+  "id": "concert-vivaldi-the-four-seasons-winter",
+  "title": "Vivaldi: The Four Seasons: Winter",
+  "composer": "Vivaldi",
+  "group": "Concert programme",
+  "seconds": 413,
+  "full": "concert/vivaldi-the-four-seasons-winter.mid",
+  "files": [
+   {
+    "file": "concert/vivaldi-the-four-seasons-winter.mid"
+   }
+  ],
+  "credit": "Typeset by Anonymous (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/VivaldiA/O8/winter/"
+ },
+ {
+  "id": "concert-bach-air-on-the-g-string",
+  "title": "Bach: Air on the G String",
+  "composer": "Bach",
+  "group": "Concert programme",
+  "seconds": 152,
+  "full": "concert/bach-air-on-the-g-string.mid",
+  "files": [
+   {
+    "file": "concert/bach-air-on-the-g-string.mid"
+   }
+  ],
+  "credit": "Typeset by jeff covey (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1068/bach-air/"
+ },
+ {
+  "id": "concert-grieg-peer-gynt-in-the-hall-of-the-mountain-king",
+  "title": "Grieg: Peer Gynt: In the Hall of the Mountain King",
+  "composer": "Grieg",
+  "group": "Concert programme",
+  "seconds": 158,
+  "full": "concert/grieg-peer-gynt-in-the-hall-of-the-mountain-king.mid",
+  "files": [
+   {
+    "file": "concert/grieg-peer-gynt-in-the-hall-of-the-mountain-king.mid"
+   }
+  ],
+  "credit": "Typeset by Coyau (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/GriegE/O46/Dans_l_antre_du_roi_de_la_montagne/"
+ },
+ {
+  "id": "concert-handel-messiah-hallelujah-chorus",
+  "title": "Handel: Messiah: Hallelujah Chorus",
+  "composer": "Handel",
+  "group": "Concert programme",
+  "seconds": 188,
+  "full": "concert/handel-messiah-hallelujah-chorus.mid",
+  "files": [
+   {
+    "file": "concert/handel-messiah-hallelujah-chorus.mid"
+   }
+  ],
+  "credit": "Typeset by Joshua Koo (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/HandelGF/hallelujah/"
+ },
+ {
+  "id": "concert-mozart-the-magic-flute-overture",
+  "title": "Mozart: The Magic Flute: Overture",
+  "composer": "Mozart",
+  "group": "Concert programme",
+  "seconds": 485,
+  "full": "concert/mozart-the-magic-flute-overture.mid",
+  "files": [
+   {
+    "file": "concert/mozart-the-magic-flute-overture.mid"
+   }
+  ],
+  "credit": "Typeset by Deborah Lowrey (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/MozartWA/KV620/magicflute-00-overture/"
+ },
+ {
+  "id": "concert-mendelssohn-a-midsummer-night-s-dream",
+  "title": "Mendelssohn: A Midsummer Night's Dream",
+  "composer": "Mendelssohn",
+  "group": "Concert programme",
+  "seconds": 210,
+  "full": "concert/mendelssohn-a-midsummer-night-s-dream.mid",
+  "files": [
+   {
+    "file": "concert/mendelssohn-a-midsummer-night-s-dream.mid"
+   }
+  ],
+  "credit": "Typeset by Felix Braun (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/Mendelssohn-BartholdyF/O61/Sommernachtstraum/"
+ },
+ {
+  "id": "concert-bach-brandenburg-concerto-no-5",
+  "title": "Bach: Brandenburg Concerto No. 5",
+  "composer": "Bach",
+  "group": "Concert programme",
+  "seconds": 310,
+  "full": "concert/bach-brandenburg-concerto-no-5.mid",
+  "files": [
+   {
+    "file": "concert/bach-brandenburg-concerto-no-5.mid"
+   }
+  ],
+  "credit": "Typeset by Joshua Koo (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1050/brand5-3/"
+ },
+ {
+  "id": "concert-bach-violin-concerto-in-e-bwv-1042",
+  "title": "Bach: Violin Concerto in E, BWV 1042",
+  "composer": "Bach",
+  "group": "Concert programme",
+  "seconds": 689,
+  "full": "concert/bach-violin-concerto-in-e-bwv-1042.mid",
+  "files": [
+   {
+    "file": "concert/bach-violin-concerto-in-e-bwv-1042.mid"
+   }
+  ],
+  "credit": "Typeset by David Chan (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1042/concerto-in-e-major/"
+ },
+ {
+  "id": "concert-bach-concerto-for-two-violins-bwv-1043",
+  "title": "Bach: Concerto for Two Violins, BWV 1043",
+  "composer": "Bach",
+  "group": "Concert programme",
+  "seconds": 840,
+  "full": "concert/bach-concerto-for-two-violins-bwv-1043.mid",
+  "files": [
+   {
+    "file": "concert/bach-concerto-for-two-violins-bwv-1043.mid"
+   }
+  ],
+  "credit": "Typeset by David Chan (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1043/concerto-in-d-minor/"
+ },
+ {
+  "id": "concert-beethoven-egmont-overture",
+  "title": "Beethoven: Egmont Overture",
+  "composer": "Beethoven",
+  "group": "Concert programme",
+  "seconds": 479,
+  "full": "concert/beethoven-egmont-overture.mid",
+  "files": [
+   {
+    "file": "concert/beethoven-egmont-overture.mid"
+   }
+  ],
+  "credit": "Typeset by Stelios Samelis (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BeethovenLv/O84/Egmont/"
+ },
+ {
+  "id": "concert-beethoven-coriolan-overture",
+  "title": "Beethoven: Coriolan Overture",
+  "composer": "Beethoven",
+  "group": "Concert programme",
+  "seconds": 626,
+  "full": "concert/beethoven-coriolan-overture.mid",
+  "files": [
+   {
+    "file": "concert/beethoven-coriolan-overture.mid"
+   }
+  ],
+  "credit": "Typeset by Jan Nieuwenhuizen (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BeethovenLv/O62/Coriolan/"
+ },
+ {
+  "id": "concert-beethoven-fidelio-overture",
+  "title": "Beethoven: Fidelio Overture",
+  "composer": "Beethoven",
+  "group": "Concert programme",
+  "seconds": 340,
+  "full": "concert/beethoven-fidelio-overture.mid",
+  "files": [
+   {
+    "file": "concert/beethoven-fidelio-overture.mid"
+   }
+  ],
+  "credit": "Typeset by Will Oram (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BeethovenLv/O72b/fidelio/"
+ },
+ {
+  "id": "concert-beethoven-romance-no-2-in-f-for-violin",
+  "title": "Beethoven: Romance No. 2 in F for violin",
+  "composer": "Beethoven",
+  "group": "Concert programme",
+  "seconds": 513,
+  "full": "concert/beethoven-romance-no-2-in-f-for-violin.mid",
+  "files": [
+   {
+    "file": "concert/beethoven-romance-no-2-in-f-for-violin.mid"
+   }
+  ],
+  "credit": "Typeset by Stelios Samelis (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BeethovenLv/O50/Romanze_Opus50/"
+ },
+ {
+  "id": "concert-beethoven-romance-no-1-in-g-for-violin",
+  "title": "Beethoven: Romance No. 1 in G for violin",
+  "composer": "Beethoven",
+  "group": "Concert programme",
+  "seconds": 460,
+  "full": "concert/beethoven-romance-no-1-in-g-for-violin.mid",
+  "files": [
+   {
+    "file": "concert/beethoven-romance-no-1-in-g-for-violin.mid"
+   }
+  ],
+  "credit": "Typeset by Stelios Samelis (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BeethovenLv/O40/Romanze_Opus40/"
+ },
+ {
+  "id": "concert-mozart-symphony-no-25-movements-1-2",
+  "title": "Mozart: Symphony No. 25 (movements 1-2)",
+  "composer": "Mozart",
+  "group": "Concert programme",
+  "seconds": 1138,
+  "full": "concert/mozart-symphony-no-25-movements-1-2.mid",
+  "files": [
+   {
+    "file": "concert/mozart-symphony-no-25-movements-1-2.mid"
+   }
+  ],
+  "credit": "Typeset by Stelios Samelis (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/MozartWA/KV183/Symphony25_1/"
+ },
+ {
+  "id": "concert-mozart-andante-in-c-for-flute-k-315",
+  "title": "Mozart: Andante in C for flute, K. 315",
+  "composer": "Mozart",
+  "group": "Concert programme",
+  "seconds": 255,
+  "full": "concert/mozart-andante-in-c-for-flute-k-315.mid",
+  "files": [
+   {
+    "file": "concert/mozart-andante-in-c-for-flute-k-315.mid"
+   }
+  ],
+  "credit": "Typeset by Maurizio Tomasi (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/MozartWA/KV315/k315/"
+ },
+ {
+  "id": "concert-mozart-horn-concerto-no-3",
+  "title": "Mozart: Horn Concerto No. 3",
+  "composer": "Mozart",
+  "group": "Concert programme",
+  "seconds": 1136,
+  "full": "concert/mozart-horn-concerto-no-3.mid",
+  "files": [
+   {
+    "file": "concert/mozart-horn-concerto-no-3.mid"
+   }
+  ],
+  "credit": "Typeset by hanwen@cs.uu.nl (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/MozartWA/KV447/mozart-hrn-3/"
+ },
+ {
+  "id": "concert-mozart-the-magic-flute-queen-of-the-night-aria",
+  "title": "Mozart: The Magic Flute: Queen of the Night aria",
+  "composer": "Mozart",
+  "group": "Concert programme",
+  "seconds": 197,
+  "full": "concert/mozart-the-magic-flute-queen-of-the-night-aria.mid",
+  "files": [
+   {
+    "file": "concert/mozart-the-magic-flute-queen-of-the-night-aria.mid"
+   }
+  ],
+  "credit": "Typeset by Deborah Lowrey (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/MozartWA/KV620/magicflute-14-aria/"
+ },
+ {
+  "id": "concert-mozart-the-magic-flute-march-of-the-priests",
+  "title": "Mozart: The Magic Flute: March of the Priests",
+  "composer": "Mozart",
+  "group": "Concert programme",
+  "seconds": 102,
+  "full": "concert/mozart-the-magic-flute-march-of-the-priests.mid",
+  "files": [
+   {
+    "file": "concert/mozart-the-magic-flute-march-of-the-priests.mid"
+   }
+  ],
+  "credit": "Typeset by Deborah Lowrey (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/MozartWA/KV620/magicflute-09-march/"
+ },
+ {
+  "id": "concert-mozart-clarinet-quintet-k-581",
+  "title": "Mozart: Clarinet Quintet, K. 581",
+  "composer": "Mozart",
+  "group": "Concert programme",
+  "seconds": 1149,
+  "full": "concert/mozart-clarinet-quintet-k-581.mid",
+  "files": [
+   {
+    "file": "concert/mozart-clarinet-quintet-k-581.mid"
+   }
+  ],
+  "credit": "Typeset by Maurizio Tomasi (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/MozartWA/KV581/k581/"
+ },
+ {
+  "id": "concert-mozart-ave-verum-corpus",
+  "title": "Mozart: Ave verum corpus (voices)",
+  "composer": "Mozart",
+  "group": "Concert programme",
+  "seconds": 84,
+  "full": "concert/mozart-ave-verum-corpus.mid",
+  "files": [
+   {
+    "file": "concert/mozart-ave-verum-corpus.mid"
+   }
+  ],
+  "credit": "Typeset by Klaus Rettinghaus (Mutopia Project), CC BY 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/MozartWA/AveverumM/"
+ },
+ {
+  "id": "concert-mozart-piano-quartet-in-g-minor-k-478",
+  "title": "Mozart: Piano Quartet in G minor, K. 478",
+  "composer": "Mozart",
+  "group": "Concert programme",
+  "seconds": 720,
+  "full": "concert/mozart-piano-quartet-in-g-minor-k-478.mid",
+  "files": [
+   {
+    "file": "concert/mozart-piano-quartet-in-g-minor-k-478.mid"
+   }
+  ],
+  "credit": "Typeset by Maurizio Tomasi (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/MozartWA/KV478/k478/"
+ },
+ {
+  "id": "concert-mozart-piano-sonata-in-c-k-545",
+  "title": "Mozart: Piano Sonata in C, K. 545 (piano)",
+  "composer": "Mozart",
+  "group": "Concert programme",
+  "seconds": 457,
+  "full": "concert/mozart-piano-sonata-in-c-k-545.mid",
+  "files": [
+   {
+    "file": "concert/mozart-piano-sonata-in-c-k-545.mid"
+   }
+  ],
+  "credit": "Typeset by Alejandro Sierra (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/MozartWA/KV545/K545-1/"
+ },
+ {
+  "id": "concert-mozart-rondo-alla-turca",
+  "title": "Mozart: Rondo alla turca (piano)",
+  "composer": "Mozart",
+  "group": "Concert programme",
+  "seconds": 255,
+  "full": "concert/mozart-rondo-alla-turca.mid",
+  "files": [
+   {
+    "file": "concert/mozart-rondo-alla-turca.mid"
+   }
+  ],
+  "credit": "Typeset by Rune Zedeler and Chris Sawer (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/MozartWA/KV331/KV331_3_RondoAllaTurca/"
+ },
+ {
+  "id": "concert-mozart-fantasia-in-d-minor-k-397",
+  "title": "Mozart: Fantasia in D minor, K. 397 (piano)",
+  "composer": "Mozart",
+  "group": "Concert programme",
+  "seconds": 283,
+  "full": "concert/mozart-fantasia-in-d-minor-k-397.mid",
+  "files": [
+   {
+    "file": "concert/mozart-fantasia-in-d-minor-k-397.mid"
+   }
+  ],
+  "credit": "Typeset by Andrés Necochea (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/MozartWA/KV397/Fantasia/"
+ },
+ {
+  "id": "concert-mozart-piano-sonata-in-c-minor-k-457",
+  "title": "Mozart: Piano Sonata in C minor, K. 457 (piano)",
+  "composer": "Mozart",
+  "group": "Concert programme",
+  "seconds": 1264,
+  "full": "concert/mozart-piano-sonata-in-c-minor-k-457.mid",
+  "files": [
+   {
+    "file": "concert/mozart-piano-sonata-in-c-minor-k-457.mid"
+   }
+  ],
+  "credit": "Typeset by Will Oram (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/MozartWA/KV457/sonata1/"
+ },
+ {
+  "id": "concert-mozart-ah-vous-dirai-je-maman-variations",
+  "title": "Mozart: Ah vous dirai-je, Maman: variations (guitar)",
+  "composer": "Mozart",
+  "group": "Concert programme",
+  "seconds": 532,
+  "full": "concert/mozart-ah-vous-dirai-je-maman-variations.mid",
+  "files": [
+   {
+    "file": "concert/mozart-ah-vous-dirai-je-maman-variations.mid"
+   }
+  ],
+  "credit": "Typeset by Jeffrey Olson (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/MozartWA/KV265/guitar-duo-complete/"
+ },
+ {
+  "id": "concert-beethoven-moonlight-sonata-adagio",
+  "title": "Beethoven: Moonlight Sonata: Adagio (piano)",
+  "composer": "Beethoven",
+  "group": "Concert programme",
+  "seconds": 1267,
+  "full": "concert/beethoven-moonlight-sonata-adagio.mid",
+  "files": [
+   {
+    "file": "concert/beethoven-moonlight-sonata-adagio.mid"
+   }
+  ],
+  "credit": "Typeset by Stewart Holmes (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/BeethovenLv/O27/moonlight/"
+ },
+ {
+  "id": "concert-beethoven-fuer-elise",
+  "title": "Beethoven: Fuer Elise (piano)",
+  "composer": "Beethoven",
+  "group": "Concert programme",
+  "seconds": 130,
+  "full": "concert/beethoven-fuer-elise.mid",
+  "files": [
+   {
+    "file": "concert/beethoven-fuer-elise.mid"
+   }
+  ],
+  "credit": "Typeset by Stelios Samelis (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BeethovenLv/WoO59/fur_Elise_WoO59/"
+ },
+ {
+  "id": "concert-beethoven-pathetique-sonata",
+  "title": "Beethoven: Pathetique Sonata (piano)",
+  "composer": "Beethoven",
+  "group": "Concert programme",
+  "seconds": 1047,
+  "full": "concert/beethoven-pathetique-sonata.mid",
+  "files": [
+   {
+    "file": "concert/beethoven-pathetique-sonata.mid"
+   }
+  ],
+  "credit": "Typeset by Chris Sawer (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BeethovenLv/O13/pathetique-1/"
+ },
+ {
+  "id": "concert-beethoven-appassionata-movements-2-3",
+  "title": "Beethoven: Appassionata: movements 2-3 (piano)",
+  "composer": "Beethoven",
+  "group": "Concert programme",
+  "seconds": 757,
+  "full": "concert/beethoven-appassionata-movements-2-3.mid",
+  "files": [
+   {
+    "file": "concert/beethoven-appassionata-movements-2-3.mid"
+   }
+  ],
+  "credit": "Typeset by Andreas Scherer, Stelios Samelis (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BeethovenLv/O57/LVB_Sonate_57_2/"
+ },
+ {
+  "id": "concert-beethoven-tempest-sonata-movements-1-2",
+  "title": "Beethoven: Tempest Sonata (movements 1-2) (piano)",
+  "composer": "Beethoven",
+  "group": "Concert programme",
+  "seconds": 844,
+  "full": "concert/beethoven-tempest-sonata-movements-1-2.mid",
+  "files": [
+   {
+    "file": "concert/beethoven-tempest-sonata-movements-1-2.mid"
+   }
+  ],
+  "credit": "Typeset by Stelios Samelis (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BeethovenLv/O31/LVB_Sonate_31no2_1/"
+ },
+ {
+  "id": "concert-beethoven-kreutzer-sonata-movements-1-3",
+  "title": "Beethoven: Kreutzer Sonata (movements 1, 3)",
+  "composer": "Beethoven",
+  "group": "Concert programme",
+  "seconds": 1783,
+  "full": "concert/beethoven-kreutzer-sonata-movements-1-3.mid",
+  "files": [
+   {
+    "file": "concert/beethoven-kreutzer-sonata-movements-1-3.mid"
+   }
+  ],
+  "credit": "Typeset by Stelios Samelis (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BeethovenLv/O47/Violinsonata_No9_1/"
+ },
+ {
+  "id": "concert-beethoven-cello-sonata-no-3",
+  "title": "Beethoven: Cello Sonata No. 3",
+  "composer": "Beethoven",
+  "group": "Concert programme",
+  "seconds": 2024,
+  "full": "concert/beethoven-cello-sonata-no-3.mid",
+  "files": [
+   {
+    "file": "concert/beethoven-cello-sonata-no-3.mid"
+   }
+  ],
+  "credit": "Typeset by Stelios Samelis (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BeethovenLv/O69/Cellosonata_No3_1/"
+ },
+ {
+  "id": "concert-beethoven-string-quartet-no-14-op-131",
+  "title": "Beethoven: String Quartet No. 14, Op. 131",
+  "composer": "Beethoven",
+  "group": "Concert programme",
+  "seconds": 2590,
+  "full": "concert/beethoven-string-quartet-no-14-op-131.mid",
+  "files": [
+   {
+    "file": "concert/beethoven-string-quartet-no-14-op-131.mid"
+   }
+  ],
+  "credit": "Typeset by Will Oram (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/BeethovenLv/O131/quartet_o131/"
+ },
+ {
+  "id": "concert-bach-toccata-and-fugue-in-d-minor",
+  "title": "Bach: Toccata and Fugue in D minor (organ)",
+  "composer": "Bach",
+  "group": "Concert programme",
+  "seconds": 572,
+  "full": "concert/bach-toccata-and-fugue-in-d-minor.mid",
+  "files": [
+   {
+    "file": "concert/bach-toccata-and-fugue-in-d-minor.mid"
+   }
+  ],
+  "credit": "Typeset by Anonymous (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV565/ToccataFugue/"
+ },
+ {
+  "id": "concert-bach-prelude-and-fugue-in-c-wtc-i",
+  "title": "Bach: Prelude and Fugue in C (WTC I) (piano)",
+  "composer": "Bach",
+  "group": "Concert programme",
+  "seconds": 243,
+  "full": "concert/bach-prelude-and-fugue-in-c-wtc-i.mid",
+  "files": [
+   {
+    "file": "concert/bach-prelude-and-fugue-in-c-wtc-i.mid"
+   }
+  ],
+  "credit": "Typeset by Andreas Scherer, Tobias Erbsland (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV846/wtk1-prelude1/"
+ },
+ {
+  "id": "concert-bach-goldberg-variations-aria",
+  "title": "Bach: Goldberg Variations: Aria (harpsichord)",
+  "composer": "Bach",
+  "group": "Concert programme",
+  "seconds": 96,
+  "full": "concert/bach-goldberg-variations-aria.mid",
+  "files": [
+   {
+    "file": "concert/bach-goldberg-variations-aria.mid"
+   }
+  ],
+  "credit": "Typeset by JD Erickson (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV988/bwv-988-aria/"
+ },
+ {
+  "id": "concert-bach-cello-suite-no-6-prelude",
+  "title": "Bach: Cello Suite No. 6: Prelude",
+  "composer": "Bach",
+  "group": "Concert programme",
+  "seconds": 624,
+  "full": "concert/bach-cello-suite-no-6-prelude.mid",
+  "files": [
+   {
+    "file": "concert/bach-cello-suite-no-6-prelude.mid"
+   }
+  ],
+  "credit": "Typeset by Hajo Dezelski (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1012/bwv-1012-1/"
+ },
+ {
+  "id": "concert-bach-partita-for-violin-no-2",
+  "title": "Bach: Partita for violin No. 2",
+  "composer": "Bach",
+  "group": "Concert programme",
+  "seconds": 295,
+  "full": "concert/bach-partita-for-violin-no-2.mid",
+  "files": [
+   {
+    "file": "concert/bach-partita-for-violin-no-2.mid"
+   }
+  ],
+  "credit": "Typeset by Hajo Dezelski (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1004/bwv-1004_1/"
+ },
+ {
+  "id": "concert-bach-partita-for-violin-no-3",
+  "title": "Bach: Partita for violin No. 3",
+  "composer": "Bach",
+  "group": "Concert programme",
+  "seconds": 414,
+  "full": "concert/bach-partita-for-violin-no-3.mid",
+  "files": [
+   {
+    "file": "concert/bach-partita-for-violin-no-3.mid"
+   }
+  ],
+  "credit": "Typeset by Hajo Dezelski (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1006/bwv-1006_1/"
+ },
+ {
+  "id": "concert-bach-passacaglia-and-fugue-in-c-minor",
+  "title": "Bach: Passacaglia and Fugue in C minor (organ)",
+  "composer": "Bach",
+  "group": "Concert programme",
+  "seconds": 738,
+  "full": "concert/bach-passacaglia-and-fugue-in-c-minor.mid",
+  "files": [
+   {
+    "file": "concert/bach-passacaglia-and-fugue-in-c-minor.mid"
+   }
+  ],
+  "credit": "Typeset by Urs Metzger (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV582/bwv582/"
+ },
+ {
+  "id": "concert-bach-fantasia-and-fugue-in-g-minor",
+  "title": "Bach: Fantasia and Fugue in G minor (organ)",
+  "composer": "Bach",
+  "group": "Concert programme",
+  "seconds": 678,
+  "full": "concert/bach-fantasia-and-fugue-in-g-minor.mid",
+  "files": [
+   {
+    "file": "concert/bach-fantasia-and-fugue-in-g-minor.mid"
+   }
+  ],
+  "credit": "Typeset by Urs Metzger (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV542/bwv542/"
+ },
+ {
+  "id": "concert-bach-chromatic-fantasy-and-fugue",
+  "title": "Bach: Chromatic Fantasy and Fugue (harpsichord)",
+  "composer": "Bach",
+  "group": "Concert programme",
+  "seconds": 611,
+  "full": "concert/bach-chromatic-fantasy-and-fugue.mid",
+  "files": [
+   {
+    "file": "concert/bach-chromatic-fantasy-and-fugue.mid"
+   }
+  ],
+  "credit": "Typeset by Greg Louis (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV903/bwv903fan/"
+ },
+ {
+  "id": "concert-bach-the-art-of-fugue-contrapunctus-i",
+  "title": "Bach: The Art of Fugue: Contrapunctus I (harpsichord)",
+  "composer": "Bach",
+  "group": "Concert programme",
+  "seconds": 156,
+  "full": "concert/bach-the-art-of-fugue-contrapunctus-i.mid",
+  "files": [
+   {
+    "file": "concert/bach-the-art-of-fugue-contrapunctus-i.mid"
+   }
+  ],
+  "credit": "Typeset by Pierre-Luc Gauthier (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1080/contrapunctusI/"
+ },
+ {
+  "id": "concert-bach-partita-for-flute-in-a-minor",
+  "title": "Bach: Partita for flute in A minor",
+  "composer": "Bach",
+  "group": "Concert programme",
+  "seconds": 667,
+  "full": "concert/bach-partita-for-flute-in-a-minor.mid",
+  "files": [
+   {
+    "file": "concert/bach-partita-for-flute-in-a-minor.mid"
+   }
+  ],
+  "credit": "Typeset by Jacob Shapiro (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1013/bwv1013/"
+ },
+ {
+  "id": "concert-handel-la-rejouissance",
+  "title": "Handel: La Rejouissance",
+  "composer": "Handel",
+  "group": "Concert programme",
+  "seconds": 48,
+  "full": "concert/handel-la-rejouissance.mid",
+  "files": [
+   {
+    "file": "concert/handel-la-rejouissance.mid"
+   }
+  ],
+  "credit": "Typeset by Cyprien Lecourt (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/HandelGF/BWV351/LaRej/"
+ },
+ {
+  "id": "concert-grieg-peer-gynt-the-death-of-aase",
+  "title": "Grieg: Peer Gynt: The Death of Aase",
+  "composer": "Grieg",
+  "group": "Concert programme",
+  "seconds": 216,
+  "full": "concert/grieg-peer-gynt-the-death-of-aase.mid",
+  "files": [
+   {
+    "file": "concert/grieg-peer-gynt-the-death-of-aase.mid"
+   }
+  ],
+  "credit": "Typeset by Deborah Lowrey (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/GriegE/O46/02-lamortdase-strings/"
+ },
+ {
+  "id": "concert-grieg-peer-gynt-anitra-s-dance",
+  "title": "Grieg: Peer Gynt: Anitra's Dance",
+  "composer": "Grieg",
+  "group": "Concert programme",
+  "seconds": 138,
+  "full": "concert/grieg-peer-gynt-anitra-s-dance.mid",
+  "files": [
+   {
+    "file": "concert/grieg-peer-gynt-anitra-s-dance.mid"
+   }
+  ],
+  "credit": "Typeset by Deborah Lowrey (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/GriegE/O46/03-anitrasdance/"
+ },
+ {
+  "id": "concert-grieg-wedding-day-at-troldhaugen",
+  "title": "Grieg: Wedding Day at Troldhaugen (piano)",
+  "composer": "Grieg",
+  "group": "Concert programme",
+  "seconds": 366,
+  "full": "concert/grieg-wedding-day-at-troldhaugen.mid",
+  "files": [
+   {
+    "file": "concert/grieg-wedding-day-at-troldhaugen.mid"
+   }
+  ],
+  "credit": "Typeset by David Whipple (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/GriegE/O65/troldhaugen/"
+ },
+ {
+  "id": "concert-chopin-nocturne-in-e-flat-op-9-no-2",
+  "title": "Chopin: Nocturne in E flat, Op. 9 No. 2 (piano)",
+  "composer": "Chopin",
+  "group": "Concert programme",
+  "seconds": 202,
+  "full": "concert/chopin-nocturne-in-e-flat-op-9-no-2.mid",
+  "files": [
+   {
+    "file": "concert/chopin-nocturne-in-e-flat-op-9-no-2.mid"
+   }
+  ],
+  "credit": "Typeset by Renato Biolcati Rinaldi (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/ChopinFF/O9/chopin_nocturne_op9_n2/"
+ },
+ {
+  "id": "concert-debussy-clair-de-lune",
+  "title": "Debussy: Clair de Lune (piano)",
+  "composer": "Debussy",
+  "group": "Concert programme",
+  "seconds": 322,
+  "full": "concert/debussy-clair-de-lune.mid",
+  "files": [
+   {
+    "file": "concert/debussy-clair-de-lune.mid"
+   }
+  ],
+  "credit": "Typeset by Keith OHara (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/DebussyC/L75/debussy_Ste_Bergamesq_Clair/"
+ },
+ {
+  "id": "concert-satie-gnossienne-no-1",
+  "title": "Satie: Gnossienne No. 1 (piano)",
+  "composer": "Satie",
+  "group": "Concert programme",
+  "seconds": 197,
+  "full": "concert/satie-gnossienne-no-1.mid",
+  "files": [
+   {
+    "file": "concert/satie-gnossienne-no-1.mid"
+   }
+  ],
+  "credit": "Typeset by Knute Snortum (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/SatieE/Gnossienne/no_1/"
+ },
+ {
+  "id": "concert-chopin-fantaisie-impromptu",
+  "title": "Chopin: Fantaisie-Impromptu (piano)",
+  "composer": "Chopin",
+  "group": "Concert programme",
+  "seconds": 276,
+  "full": "concert/chopin-fantaisie-impromptu.mid",
+  "files": [
+   {
+    "file": "concert/chopin-fantaisie-impromptu.mid"
+   }
+  ],
+  "credit": "Typeset by Guy D. Lederfein (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/ChopinFF/O66/chopin_fantaisie-impromptu/"
+ },
+ {
+  "id": "concert-chopin-raindrop-prelude",
+  "title": "Chopin: Raindrop Prelude (piano)",
+  "composer": "Chopin",
+  "group": "Concert programme",
+  "seconds": 267,
+  "full": "concert/chopin-raindrop-prelude.mid",
+  "files": [
+   {
+    "file": "concert/chopin-raindrop-prelude.mid"
+   }
+  ],
+  "credit": "Typeset by Magnus Lewis-Smith (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/ChopinFF/O28/Chop-28-15/"
+ },
+ {
+  "id": "concert-chopin-nocturne-in-d-flat-op-27-no-2",
+  "title": "Chopin: Nocturne in D flat, Op. 27 No. 2 (piano)",
+  "composer": "Chopin",
+  "group": "Concert programme",
+  "seconds": 267,
+  "full": "concert/chopin-nocturne-in-d-flat-op-27-no-2.mid",
+  "files": [
+   {
+    "file": "concert/chopin-nocturne-in-d-flat-op-27-no-2.mid"
+   }
+  ],
+  "credit": "Typeset by Keith OHara (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/ChopinFF/O27/chopin-nocturne-8/"
+ },
+ {
+  "id": "concert-chopin-minute-waltz-family-waltz-op-64-no-1",
+  "title": "Chopin: Minute Waltz family: Waltz Op. 64 No. 1 (piano)",
+  "composer": "Chopin",
+  "group": "Concert programme",
+  "seconds": 210,
+  "full": "concert/chopin-minute-waltz-family-waltz-op-64-no-1.mid",
+  "files": [
+   {
+    "file": "concert/chopin-minute-waltz-family-waltz-op-64-no-1.mid"
+   }
+  ],
+  "credit": "Typeset by Magnus Lewis-Smith (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/ChopinFF/O64/chopin_valse_op64_no1/"
+ },
+ {
+  "id": "concert-chopin-ballade-no-1",
+  "title": "Chopin: Ballade No. 1 (piano)",
+  "composer": "Chopin",
+  "group": "Concert programme",
+  "seconds": 695,
+  "full": "concert/chopin-ballade-no-1.mid",
+  "files": [
+   {
+    "file": "concert/chopin-ballade-no-1.mid"
+   }
+  ],
+  "credit": "Typeset by Javier Ruiz-Alma (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/ChopinFF/O23/chopin-op23-ballade-1/"
+ },
+ {
+  "id": "concert-chopin-prelude-in-e-minor",
+  "title": "Chopin: Prelude in E minor (piano)",
+  "composer": "Chopin",
+  "group": "Concert programme",
+  "seconds": 108,
+  "full": "concert/chopin-prelude-in-e-minor.mid",
+  "files": [
+   {
+    "file": "concert/chopin-prelude-in-e-minor.mid"
+   }
+  ],
+  "credit": "Typeset by Magnus Lewis-Smith (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/ChopinFF/O28/Chop-28-4/"
+ },
+ {
+  "id": "concert-chopin-nocturne-in-e-minor",
+  "title": "Chopin: Nocturne in E minor (piano)",
+  "composer": "Chopin",
+  "group": "Concert programme",
+  "seconds": 195,
+  "full": "concert/chopin-nocturne-in-e-minor.mid",
+  "files": [
+   {
+    "file": "concert/chopin-nocturne-in-e-minor.mid"
+   }
+  ],
+  "credit": "Typeset by Benjamin D. Esham (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/ChopinFF/O72/nocturne_in_e_minor/"
+ },
+ {
+  "id": "concert-chopin-ballade-no-4",
+  "title": "Chopin: Ballade No. 4 (piano)",
+  "composer": "Chopin",
+  "group": "Concert programme",
+  "seconds": 717,
+  "full": "concert/chopin-ballade-no-4.mid",
+  "files": [
+   {
+    "file": "concert/chopin-ballade-no-4.mid"
+   }
+  ],
+  "credit": "Typeset by Bruce J Keeler (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/ChopinFF/O52/ballade-4/"
+ },
+ {
+  "id": "concert-debussy-arabesque-no-1",
+  "title": "Debussy: Arabesque No. 1 (piano)",
+  "composer": "Debussy",
+  "group": "Concert programme",
+  "seconds": 212,
+  "full": "concert/debussy-arabesque-no-1.mid",
+  "files": [
+   {
+    "file": "concert/debussy-arabesque-no-1.mid"
+   }
+  ],
+  "credit": "Typeset by Keith OHara (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/DebussyC/L66/debussy_Arabesque_1/"
+ },
+ {
+  "id": "concert-schumann-traeumerei",
+  "title": "Schumann: Traeumerei (piano)",
+  "composer": "Schumann",
+  "group": "Concert programme",
+  "seconds": 111,
+  "full": "concert/schumann-traeumerei.mid",
+  "files": [
+   {
+    "file": "concert/schumann-traeumerei.mid"
+   }
+  ],
+  "credit": "Typeset by Ying-Chun Liu (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No07/"
+ },
+ {
+  "id": "concert-brahms-lullaby",
+  "title": "Brahms: Lullaby",
+  "composer": "Brahms",
+  "group": "Concert programme",
+  "seconds": 54,
+  "full": "concert/brahms-lullaby.mid",
+  "files": [
+   {
+    "file": "concert/brahms-lullaby.mid"
+   }
+  ],
+  "credit": "Typeset by 森 章吾 (Mutopia Project), Public Domain",
+  "source": "https://www.mutopiaproject.org/ftp/BrahmsJ/O49/Wiegenlied/"
+ },
+ {
+  "id": "concert-schubert-the-trout-song",
+  "title": "Schubert: The Trout (song)",
+  "composer": "Schubert",
+  "group": "Concert programme",
+  "seconds": 130,
+  "full": "concert/schubert-the-trout-song.mid",
+  "files": [
+   {
+    "file": "concert/schubert-the-trout-song.mid"
+   }
+  ],
+  "credit": "Typeset by Maurizio Tomasi (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/SchubertF/D550/forelle/"
+ },
+ {
+  "id": "concert-schubert-impromptu-in-b-flat-d-935-no-3",
+  "title": "Schubert: Impromptu in B flat, D. 935 No. 3 (piano)",
+  "composer": "Schubert",
+  "group": "Concert programme",
+  "seconds": 664,
+  "full": "concert/schubert-impromptu-in-b-flat-d-935-no-3.mid",
+  "files": [
+   {
+    "file": "concert/schubert-impromptu-in-b-flat-d-935-no-3.mid"
+   }
+  ],
+  "credit": "Typeset by Simon Otten (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/SchubertF/D935/SchubertF-D935-3-Impromptu/"
+ },
+ {
+  "id": "concert-schubert-moment-musical-no-3",
+  "title": "Schubert: Moment musical No. 3 (piano)",
+  "composer": "Schubert",
+  "group": "Concert programme",
+  "seconds": 117,
+  "full": "concert/schubert-moment-musical-no-3.mid",
+  "files": [
+   {
+    "file": "concert/schubert-moment-musical-no-3.mid"
+   }
+  ],
+  "credit": "Typeset by Claude Chaudron (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/SchubertF/D780/MomentsNo3/"
+ },
+ {
+  "id": "concert-schubert-gretchen-am-spinnrade",
+  "title": "Schubert: Gretchen am Spinnrade",
+  "composer": "Schubert",
+  "group": "Concert programme",
+  "seconds": 196,
+  "full": "concert/schubert-gretchen-am-spinnrade.mid",
+  "files": [
+   {
+    "file": "concert/schubert-gretchen-am-spinnrade.mid"
+   }
+  ],
+  "credit": "Typeset by Maurizio Tomasi (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/SchubertF/D118/gretchen/"
+ },
+ {
+  "id": "concert-gounod-ave-maria-after-bach",
+  "title": "Gounod: Ave Maria (after Bach)",
+  "composer": "Gounod",
+  "group": "Concert programme",
+  "seconds": 266,
+  "full": "concert/gounod-ave-maria-after-bach.mid",
+  "files": [
+   {
+    "file": "concert/gounod-ave-maria-after-bach.mid"
+   }
+  ],
+  "credit": "Typeset by Yann Leprince (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/GounodC/AveMaria-PianoViolin/"
+ },
+ {
+  "id": "concert-strauss-the-blue-danube",
+  "title": "Strauss: The Blue Danube (piano)",
+  "composer": "Strauss",
+  "group": "Concert programme",
+  "seconds": 49,
+  "full": "concert/strauss-the-blue-danube.mid",
+  "files": [
+   {
+    "file": "concert/strauss-the-blue-danube.mid"
+   }
+  ],
+  "credit": "Typeset by Nikos Kouremenos (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/StraussJJ/O314/blue_danube/"
+ },
+ {
+  "id": "concert-strauss-thunder-and-lightning-polka",
+  "title": "Strauss: Thunder and Lightning Polka (piano)",
+  "composer": "Strauss",
+  "group": "Concert programme",
+  "seconds": 193,
+  "full": "concert/strauss-thunder-and-lightning-polka.mid",
+  "files": [
+   {
+    "file": "concert/strauss-thunder-and-lightning-polka.mid"
+   }
+  ],
+  "credit": "Typeset by Stan Sanderson (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/StraussJJ/O324/blitz/"
+ },
+ {
+  "id": "concert-mussorgsky-pictures-at-an-exhibition",
+  "title": "Mussorgsky: Pictures at an Exhibition (piano)",
+  "composer": "Mussorgsky",
+  "group": "Concert programme",
+  "seconds": 2097,
+  "full": "concert/mussorgsky-pictures-at-an-exhibition.mid",
+  "files": [
+   {
+    "file": "concert/mussorgsky-pictures-at-an-exhibition.mid"
+   }
+  ],
+  "credit": "Typeset by Knute Snortum (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/MussorgskyM/pictures-at-an-exhibition/"
+ },
+ {
+  "id": "concert-mussorgsky-night-on-bald-mountain-piano",
+  "title": "Mussorgsky: Night on Bald Mountain (piano) (piano)",
+  "composer": "Mussorgsky",
+  "group": "Concert programme",
+  "seconds": 916,
+  "full": "concert/mussorgsky-night-on-bald-mountain-piano.mid",
+  "files": [
+   {
+    "file": "concert/mussorgsky-night-on-bald-mountain-piano.mid"
+   }
+  ],
+  "credit": "Typeset by Robert Clausecker (Mutopia Project), CC BY 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/MussorgskyM/nobm/"
+ },
+ {
+  "id": "concert-rachmaninoff-prelude-in-g-minor-op-23-no-5",
+  "title": "Rachmaninoff: Prelude in G minor, Op. 23 No. 5 (piano)",
+  "composer": "Rachmaninoff",
+  "group": "Concert programme",
+  "seconds": 227,
+  "full": "concert/rachmaninoff-prelude-in-g-minor-op-23-no-5.mid",
+  "files": [
+   {
+    "file": "concert/rachmaninoff-prelude-in-g-minor-op-23-no-5.mid"
+   }
+  ],
+  "credit": "Typeset by Joram Berger (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/RachmaninoffS/O23/rach-prelude23-05/"
+ },
+ {
+  "id": "concert-liszt-consolation-no-3",
+  "title": "Liszt: Consolation No. 3 (piano)",
+  "composer": "Liszt",
+  "group": "Concert programme",
+  "seconds": 243,
+  "full": "concert/liszt-consolation-no-3.mid",
+  "files": [
+   {
+    "file": "concert/liszt-consolation-no-3.mid"
+   }
+  ],
+  "credit": "Typeset by Ryan Prince (Mutopia Project), CC BY 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/LisztF/S.172/liszt-consolation-no3/"
+ },
+ {
+  "id": "concert-joplin-the-entertainer",
+  "title": "Joplin: The Entertainer (piano)",
+  "composer": "Joplin",
+  "group": "Concert programme",
+  "seconds": 253,
+  "full": "concert/joplin-the-entertainer.mid",
+  "files": [
+   {
+    "file": "concert/joplin-the-entertainer.mid"
+   }
+  ],
+  "credit": "Typeset by Chris Sawer (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/JoplinS/entertainer/"
+ },
+ {
+  "id": "concert-joplin-maple-leaf-rag",
+  "title": "Joplin: Maple Leaf Rag (piano)",
+  "composer": "Joplin",
+  "group": "Concert programme",
+  "seconds": 144,
+  "full": "concert/joplin-maple-leaf-rag.mid",
+  "files": [
+   {
+    "file": "concert/joplin-maple-leaf-rag.mid"
+   }
+  ],
+  "credit": "Typeset by Chris Sawer (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/JoplinS/maple/"
+ },
+ {
+  "id": "concert-sousa-the-stars-and-stripes-forever",
+  "title": "Sousa: The Stars and Stripes Forever (piano)",
+  "composer": "Sousa",
+  "group": "Concert programme",
+  "seconds": 424,
+  "full": "concert/sousa-the-stars-and-stripes-forever.mid",
+  "files": [
+   {
+    "file": "concert/sousa-the-stars-and-stripes-forever.mid"
+   }
+  ],
+  "credit": "Typeset by Benjamin Bloomfield (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/SousaJP/TheStarsAndStripesForever/"
+ },
+ {
+  "id": "concert-sousa-the-liberty-bell",
+  "title": "Sousa: The Liberty Bell (piano)",
+  "composer": "Sousa",
+  "group": "Concert programme",
+  "seconds": 318,
+  "full": "concert/sousa-the-liberty-bell.mid",
+  "files": [
+   {
+    "file": "concert/sousa-the-liberty-bell.mid"
+   }
+  ],
+  "credit": "Typeset by Benjamin Bloomfield (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/SousaJP/TheLibertyBell/"
+ },
+ {
+  "id": "concert-sousa-the-washington-post",
+  "title": "Sousa: The Washington Post (piano)",
+  "composer": "Sousa",
+  "group": "Concert programme",
+  "seconds": 228,
+  "full": "concert/sousa-the-washington-post.mid",
+  "files": [
+   {
+    "file": "concert/sousa-the-washington-post.mid"
+   }
+  ],
+  "credit": "Typeset by Renato Biolcati Rinaldi (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/SousaJP/sousa_washington_post/"
+ },
+ {
+  "id": "concert-tarrega-recuerdos-de-la-alhambra",
+  "title": "Tarrega: Recuerdos de la Alhambra (guitar)",
+  "composer": "Tarrega",
+  "group": "Concert programme",
+  "seconds": 141,
+  "full": "concert/tarrega-recuerdos-de-la-alhambra.mid",
+  "files": [
+   {
+    "file": "concert/tarrega-recuerdos-de-la-alhambra.mid"
+   }
+  ],
+  "credit": "Typeset by Stewart Holmes (Mutopia Project), CC BY-SA 3.0",
+  "source": "https://www.mutopiaproject.org/ftp/TarregaF/recuerdos/"
+ },
+ {
+  "id": "concert-faure-pavane",
+  "title": "Faure: Pavane",
+  "composer": "Faure",
+  "group": "Concert programme",
+  "seconds": 168,
+  "full": "concert/faure-pavane.mid",
+  "files": [
+   {
+    "file": "concert/faure-pavane.mid"
+   }
+  ],
+  "credit": "Typeset by Gabriel Hondet (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/FaureG/O50/GF_pavane50/"
+ },
+ {
+  "id": "concert-faure-apres-un-reve",
+  "title": "Faure: Apres un reve",
+  "composer": "Faure",
+  "group": "Concert programme",
+  "seconds": 143,
+  "full": "concert/faure-apres-un-reve.mid",
+  "files": [
+   {
+    "file": "concert/faure-apres-un-reve.mid"
+   }
+  ],
+  "credit": "Typeset by Tak-Shing Chan (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/FaureG/O7/apres/"
+ },
+ {
+  "id": "concert-faure-sicilienne",
+  "title": "Faure: Sicilienne (guitar)",
+  "composer": "Faure",
+  "group": "Concert programme",
+  "seconds": 60,
+  "full": "concert/faure-sicilienne.mid",
+  "files": [
+   {
+    "file": "concert/faure-sicilienne.mid"
+   }
+  ],
+  "credit": "Typeset by Federico Bruni (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/FaureG/O78/faure-sicilienne-guitare-doigtee/"
+ },
+ {
+  "id": "concert-verdi-la-traviata-prelude",
+  "title": "Verdi: La Traviata: Prelude (piano)",
+  "composer": "Verdi",
+  "group": "Concert programme",
+  "seconds": 194,
+  "full": "concert/verdi-la-traviata-prelude.mid",
+  "files": [
+   {
+    "file": "concert/verdi-la-traviata-prelude.mid"
+   }
+  ],
+  "credit": "Typeset by Alberto Corella (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/VerdiG/Traviata_Preludio/"
+ },
+ {
+  "id": "concert-scarlatti-sonata-in-g-k-455",
+  "title": "Scarlatti: Sonata in G, K. 455 (harpsichord)",
+  "composer": "Scarlatti",
+  "group": "Concert programme",
+  "seconds": 216,
+  "full": "concert/scarlatti-sonata-in-g-k-455.mid",
+  "files": [
+   {
+    "file": "concert/scarlatti-sonata-in-g-k-455.mid"
+   }
+  ],
+  "credit": "Typeset by Knute Snortum (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/ScarlattiD/K455/scarlatti-k455/"
+ },
+ {
+  "id": "concert-mendelssohn-octet",
+  "title": "Mendelssohn: Octet",
+  "composer": "Mendelssohn",
+  "group": "Concert programme",
+  "seconds": 2614,
+  "full": "concert/mendelssohn-octet.mid",
+  "files": [
+   {
+    "file": "concert/mendelssohn-octet.mid"
+   }
+  ],
+  "credit": "Typeset by Alexander Klein (Mutopia Project), CC BY-SA 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/Mendelssohn-BartholdyF/O20/MendelssohnOctet/"
+ },
+ {
+  "id": "concert-mendelssohn-venetian-gondola-song",
+  "title": "Mendelssohn: Venetian Gondola Song (piano)",
+  "composer": "Mendelssohn",
+  "group": "Concert programme",
+  "seconds": 138,
+  "full": "concert/mendelssohn-venetian-gondola-song.mid",
+  "files": [
+   {
+    "file": "concert/mendelssohn-venetian-gondola-song.mid"
+   }
+  ],
+  "credit": "Typeset by Ryan Prince (Mutopia Project), CC BY 4.0",
+  "source": "https://www.mutopiaproject.org/ftp/Mendelssohn-BartholdyF/O19/Lieder-ohne-Worte-Venetianisches-Gondellied-Op19-No6/"
+ },
+ {
+  "id": "concert-joplin-solace",
+  "title": "Joplin: Solace (piano)",
+  "composer": "Joplin",
+  "group": "Concert programme",
+  "seconds": 246,
+  "full": "concert/joplin-solace.mid",
+  "files": [
+   {
+    "file": "concert/joplin-solace.mid"
+   }
+  ],
+  "credit": "Typeset by Magnus Lewis-Smith (Mutopia Project), CC0 1.0",
+  "source": "https://www.mutopiaproject.org/ftp/JoplinS/solace/"
+ }
+]

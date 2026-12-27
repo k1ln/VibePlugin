@@ -53,6 +53,23 @@
       <input type="file" id="inputFile" accept="audio/*" hidden>
     </div>
 
+    <!-- synths: play MIDI files (your own, or an example) -->
+    <div id="midiBar" class="midibar" hidden>
+      <div class="inputbar">
+        <span class="muted">MIDI:</span>
+        <select id="midiDemo" class="seg-sel" title="Example MIDI files"></select>
+        <button id="midiOpen" class="seg-btn" title="Load one or several .mid files">Open .mid files…</button>
+        <input type="file" id="midiFile" accept=".mid,.midi,audio/midi" multiple hidden>
+        <button id="midiPlay" class="seg-btn">▶ Play</button>
+        <button id="midiStop" class="seg-btn" title="Stop">■</button>
+        <input type="range" id="midiPos" min="0" max="1000" value="0" aria-label="Position">
+        <span id="midiTime" class="muted small">0:00 / 0:00</span>
+        <a id="midiGet" class="seg-btn" download hidden title="All parts in one MIDI file">Download .mid</a>
+        <button id="midiClear" class="seg-btn">Clear</button>
+      </div>
+      <ul id="midiList" class="midilist"></ul>
+    </div>
+
     <div id="guiWrap" class="guiwrap" hidden>
       <iframe id="gui" title="plugin GUI" sandbox="allow-scripts"></iframe>
     </div>
