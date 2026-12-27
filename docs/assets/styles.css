@@ -496,3 +496,32 @@ footer a.f:hover { color: var(--ink); }
   .reveal { opacity: 1; transform: none; transition: none; }
   html { scroll-behavior: auto; }
 }
+
+/* ---- benchmark (index.html#benchmark) ------------------------------- */
+.bench { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 24px; }
+.bench-key { display: flex; gap: 20px; margin-bottom: 20px; font-size: 13px; color: var(--ink-2); }
+.bench-key i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px; background: var(--accent); }
+.bench-key i.cc { background: var(--muted); }
+.bench-row { display: grid; grid-template-columns: 150px 1fr; gap: 6px 18px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+.bench-name { font-size: 14.5px; font-weight: 600; }
+.bench-name span { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted); }
+.bench-bars { display: grid; gap: 2px; }
+.bench-bar { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); }
+.bench-bar i { display: block; height: 14px; width: calc(var(--v) * (100% - 120px)); border-radius: 0 4px 4px 0; background: var(--accent); }
+.bench-bar { white-space: nowrap; }
+.bench-bar.cc i { background: var(--muted); }
+.bench-bar.cc i.more { margin-left: -8px; background: #484f5e; }
+.bench-key { flex-wrap: wrap; }
+.bench-key i.cc.more { background: #484f5e; }
+.bench table { width: 100%; margin-top: 18px; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.bench th, .bench td { text-align: right; padding: 7px 8px; border-top: 1px solid var(--line); color: var(--ink-2); }
+.bench th:first-child, .bench td:first-child { text-align: left; }
+.bench th { color: var(--muted); font-weight: 600; }
+.bench-note { margin: 18px 0 0; font-size: 13.5px; color: var(--muted); }
+.bench-note a { color: var(--accent); }
+.safety { margin-top: 56px; }
+@media (max-width: 760px) {
+  .bench { padding: 16px; }
+  .bench-row { grid-template-columns: 1fr; }
+  .bench table { font-size: 12px; }
+}

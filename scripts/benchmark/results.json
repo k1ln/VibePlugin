@@ -1,0 +1,137 @@
+{
+  "date": "2026-12-27",
+  "machine": "Apple M4 Pro, 12 cores",
+  "claudeCode": "2.1.332",
+  "juce": "8.0.15",
+  "runs": [
+    {
+      "id": "saturator",
+      "side": "vibeplugin",
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "ok": true,
+      "seconds": 156.2,
+      "requests": 1,
+      "outputTokens": 21967,
+      "wasmBytes": 10044,
+      "sourceChars": 9553,
+      "guiChars": 17724,
+      "log": [
+        {
+          "at": 0,
+          "what": "request sent"
+        },
+        {
+          "at": 155.7,
+          "what": "reply received"
+        },
+        {
+          "at": 156.2,
+          "what": "compiled"
+        }
+      ]
+    },
+    {
+      "id": "saturator",
+      "side": "claude-code",
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "ok": true,
+      "seconds": 385.4,
+      "turns": 7,
+      "outputTokens": 32316,
+      "costUsd": 1.0267314,
+      "vst3": [
+        "build/Oxide_artefacts/Release/VST3/Oxide.vst3"
+      ],
+      "denied": 0,
+      "firstBuildSeconds": 295
+    },
+    {
+      "id": "delay",
+      "side": "vibeplugin",
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "ok": true,
+      "seconds": 142.6,
+      "requests": 1,
+      "outputTokens": 20817,
+      "wasmBytes": 7038,
+      "sourceChars": 7484,
+      "guiChars": 21849,
+      "log": [
+        {
+          "at": 0,
+          "what": "request sent"
+        },
+        {
+          "at": 142.2,
+          "what": "reply received"
+        },
+        {
+          "at": 142.6,
+          "what": "compiled"
+        }
+      ]
+    },
+    {
+      "id": "delay",
+      "side": "claude-code",
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "ok": true,
+      "seconds": 645.5,
+      "turns": 12,
+      "outputTokens": 30948,
+      "costUsd": 1.0864010000000002,
+      "vst3": [
+        "build/Ricochet_artefacts/Release/VST3/Ricochet.vst3"
+      ],
+      "denied": 0,
+      "firstBuildSeconds": 254
+    },
+    {
+      "id": "pad",
+      "side": "vibeplugin",
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "ok": true,
+      "seconds": 267.2,
+      "requests": 1,
+      "outputTokens": 38851,
+      "wasmBytes": 16770,
+      "sourceChars": 17147,
+      "guiChars": 36452,
+      "log": [
+        {
+          "at": 0,
+          "what": "request sent"
+        },
+        {
+          "at": 266.6,
+          "what": "reply received"
+        },
+        {
+          "at": 267.2,
+          "what": "compiled"
+        }
+      ]
+    },
+    {
+      "id": "pad",
+      "side": "claude-code",
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "ok": true,
+      "seconds": 590.6,
+      "turns": 10,
+      "outputTokens": 43307,
+      "costUsd": 1.4084560000000002,
+      "vst3": [
+        "build/Eiderdown_artefacts/Release/VST3/Eiderdown.vst3"
+      ],
+      "denied": 0,
+      "firstBuildSeconds": 358
+    }
+  ]
+}

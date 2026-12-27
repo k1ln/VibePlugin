@@ -92,6 +92,74 @@
     </div>
   </section>
 
+  <!-- ====================================================== benchmark
+       Measured with scripts/benchmark/ (results.json there). Re-run before changing a number. -->
+  <section id="benchmark">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Benchmark</span>
+        <h2>From prompt to plugin, <span class="grad">measured.</span></h2>
+        <p>The plugin around your sound is already built, so the model only writes the DSP and the interface. Claude Code starts in an empty folder and has to write and compile a whole VST3. Same three descriptions, same model, same Mac: VibePlugin was ready <strong>1.3–1.9× sooner</strong> than Claude Code’s first working build, and <strong>2.2–4.5× sooner</strong> than Claude Code finished.</p>
+      </div>
+      <div class="bench reveal">
+        <div class="bench-key">
+          <span><i></i>VibePlugin</span>
+          <span><i class="cc"></i>Claude Code: first working build</span>
+          <span><i class="cc more"></i>then testing and fixing</span>
+        </div>
+        <div class="bench-row">
+          <div class="bench-name">Tape saturator<span>effect</span></div>
+          <div class="bench-bars">
+            <div class="bench-bar" title="VibePlugin: 156 s"><i style="--v:0.241"></i>156 s</div>
+            <div class="bench-bar cc" title="Claude Code: first working build after 295 s, finished after 385 s"><i style="--v:0.457"></i><i class="more" style="--v:0.139"></i>295 s · 385 s</div>
+          </div>
+        </div>
+        <div class="bench-row">
+          <div class="bench-name">Ping-pong delay<span>tempo-synced effect</span></div>
+          <div class="bench-bars">
+            <div class="bench-bar" title="VibePlugin: 143 s"><i style="--v:0.221"></i>143 s</div>
+            <div class="bench-bar cc" title="Claude Code: first working build after 254 s, finished after 646 s"><i style="--v:0.393"></i><i class="more" style="--v:0.607"></i>254 s · 646 s</div>
+          </div>
+        </div>
+        <div class="bench-row">
+          <div class="bench-name">Analog pad<span>polyphonic synth</span></div>
+          <div class="bench-bars">
+            <div class="bench-bar" title="VibePlugin: 267 s"><i style="--v:0.413"></i>267 s</div>
+            <div class="bench-bar cc" title="Claude Code: first working build after 358 s, finished after 591 s"><i style="--v:0.554"></i><i class="more" style="--v:0.361"></i>358 s · 591 s</div>
+          </div>
+        </div>
+        <table>
+          <tr><th>Plugin</th><th>VibePlugin</th><th>Claude Code, first build</th><th>Claude Code, finished</th></tr>
+          <tr><td>Tape saturator</td><td>156 s</td><td>295 s (1.9×)</td><td>385 s (2.5×)</td></tr>
+          <tr><td>Ping-pong delay</td><td>143 s</td><td>254 s (1.8×)</td><td>646 s (4.5×)</td></tr>
+          <tr><td>Analog pad</td><td>267 s</td><td>358 s (1.3×)</td><td>591 s (2.2×)</td></tr>
+        </table>
+        <p class="bench-note">One run each on 27 December 2026, Apple M4 Pro, Claude Opus 5.6 at medium effort on both sides; times vary from run to run. Claude Code 2.1.332 had JUCE 8.0.15 already downloaded and no custom instructions, plugins or MCP servers. “First working build” is when its first build that produced the VST3 ended; it then went on to test and improve it. VibePlugin’s time is the plugin’s own request (with an Anthropic API key) plus the compile, which took under a second, run outside a DAW. The results differ: Claude Code makes a standalone VST3, VibePlugin a <code>.vstai</code> that runs inside VibePlugin. <a href="https://github.com/k1ln/VibePlugin/tree/main/scripts/benchmark" target="_blank" rel="noopener">Prompts, scripts and results</a>.</p>
+      </div>
+
+      <div class="section-head safety">
+        <span class="eyebrow">Safety</span>
+        <h2>Generated code stays <span class="grad">boxed in.</span></h2>
+        <p>The sound and the interface each run in their own sandbox.</p>
+      </div>
+      <div class="intel-grid">
+        <div class="intel-card reveal">
+          <h3>DSP: WebAssembly, no imports</h3>
+          <p>The audio code gets no functions from the host, so it has nothing to call to open a file, reach the network or start a program. A bad memory access stops the module instead of corrupting your DAW.</p>
+        </div>
+        <div class="intel-card reveal">
+          <h3>Interface: a sandboxed frame</h3>
+          <p>The HTML and JavaScript run in their own origin. They can’t read the plugin window, your API key or your disk. Knobs, notes, presets and sounds go through a few fixed messages, and saving a file goes through your system’s dialog.</p>
+        </div>
+        <div class="intel-card reveal">
+          <h3>No native code from the model</h3>
+          <p>Claude Code runs commands on your computer and leaves you a native binary with all your user rights. What VibePlugin’s model writes only runs inside these two sandboxes.</p>
+        </div>
+      </div>
+      <p class="bench-note">This describes VibePlugin FX and Synth. A sandbox doesn’t stop a plugin from sounding wrong, getting loud or using too much CPU. Since version 0.6.3 the interface is cut off from the network: it can’t load from or send to a server, leave for another address, or use WebRTC. One gap remains: it can still make your computer open a connection to a server it names (<code>preconnect</code>), which could carry a little data. A plugin exported as WebCLAP also relies on its web host for this protection. In the Dev editions on Windows, the compilers run without a file sandbox.</p>
+    </div>
+  </section>
+
   <!-- =================================================== intelligence -->
   <section id="intelligence" class="intel">
     <div class="wrap">
