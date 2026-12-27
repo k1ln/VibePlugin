@@ -13,6 +13,11 @@ on:
       only:
         description: "Space-separated plugin ids (empty = the whole catalogue)"
         required: false
+      os:
+        description: "Which systems"
+        type: choice
+        options: [both, linux, windows]
+        default: both
       klanghafen:
         description: "Klanghafen commit, tag or branch"
         default: main
@@ -26,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, windows-2022]
+        os: ${{ fromJSON(inputs.os == 'linux' && '["ubuntu-22.04"]' || inputs.os == 'windows' && '["windows-2022"]' || '["ubuntu-22.04","windows-2022"]') }}
         shard: [0, 1, 2, 3, 4, 5, 6, 7]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 240

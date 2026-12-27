@@ -70,9 +70,14 @@ def built(build, m):
                 "app": {"macos": f"{name}.app", "windows": f"{name}.exe", "linux": name}[OS]}
     found = {}
     for kind in FORMATS:
-        for hit in [out / "LV2" / patterns[kind]] if kind == "lv2" else [*out.glob(patterns[kind]), *out.glob("*/" + patterns[kind])]:
+        # Make and Ninja write into plugins/, Visual Studio into plugins/<format>/Release/. The
+        # shallowest match: a VST3 folder holds a binary of the same name deeper down.
+        hits = [out / "LV2" / patterns[kind]] if kind == "lv2" else [
+            h for depth in ("", "*/", "*/*/") for h in out.glob(depth + patterns[kind])]
+        for hit in hits:
             if hit.exists() and binary_size(hit) > 100_000:  # a bundle without its program is no plugin
                 found[kind] = hit
+                break
     return found
 
 

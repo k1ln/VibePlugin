@@ -12,11 +12,21 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 
 def run(*command, **more):
     return subprocess.run([str(c) for c in command], **more)
+
+
+def staple(bundle):
+    """The ticket comes from Apple's servers, which a busy line does not always reach."""
+    for attempt in range(6):
+        if not run("xcrun", "stapler", "staple", "-q", bundle, capture_output=True).returncode:
+            return True
+        time.sleep(10 * (attempt + 1))
+    return False
 
 
 def main():
@@ -56,7 +66,7 @@ def main():
                 if not bundles:  # an LV2 folder cannot carry a ticket: macOS asks Apple when it loads
                     done.add(z.name)
                     continue
-                if run("xcrun", "stapler", "staple", "-q", bundles[0], capture_output=True).returncode:
+                if not staple(bundles[0]):
                     bad.append(z.name)
                     continue
                 again = Path(tmp) / z.name
