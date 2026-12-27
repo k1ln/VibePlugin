@@ -56,7 +56,9 @@ def main():
     if not env.get("SCW_BUCKET"):
         sys.exit("SCW_BUCKET is missing (.env.scaleway)")
 
-    ids = {p.stem for p in (ROOT / "docs/gallery/data").glob("*.vstai")}
+    # The committed gallery: a plugin still being written is not part of "all".
+    tracked = subprocess.run(["git", "ls-files", "docs/gallery/data/*.vstai"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    ids = {Path(line).stem for line in tracked.split()}
     found = {}  # (id, os, format) -> zip
     for folder in args.folders:
         for f in sorted(folder.rglob("*.zip")):
