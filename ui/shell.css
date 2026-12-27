@@ -154,7 +154,12 @@ select:focus{outline:none;border-color:var(--accent)}
 .panes{flex:1;position:relative;min-height:0;background:var(--bg)}
 .pane{position:absolute;inset:0;display:none}
 .pane.active{display:block}
-#preview{width:100%;height:100%;border:0;background:var(--bg)}
+#preview{display:block;width:100%;height:100%;border:0;background:var(--bg)}
+/* The GUI is never squeezed into what the prompt and toolbar leave over: it gets a window's
+   height of its own, and the window scrolls to it. */
+body:has(.pane[data-pane=preview].active){overflow-y:auto}
+body:has(.pane[data-pane=preview].active) > :not(main){flex-shrink:0}
+body:has(.pane[data-pane=preview].active) .panes{flex-shrink:0;min-height:max(600px,calc(100vh - 52px))}
 
 /* ---- settings tab --------------------------------------------------- */
 .settings{height:100%;overflow:auto;padding:18px 20px;max-width:760px}

@@ -162,7 +162,7 @@ export function preamble({ isSynth, kit, designName, principles, libNotes, langu
             'palette, and treatment when you build the plugin\'s GUI.',
             'The kit lays every section out on ONE page for reference only. If the plugin\'s',
             'controls do not fit the window at a readable size, split them into tabs',
-            '(numbered tab bar, header and keyboard on every tab) - never cram or scroll.',
+            '(numbered tab bar, header and keyboard on every tab) - never cram.',
             principles, '=== END DESIGN LANGUAGE ===', '');
     }
     if (kit) {

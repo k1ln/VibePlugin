@@ -306,8 +306,10 @@ THE GUI  (single self-contained HTML document)
   goes for the AssemblyScript. Compact one-liners are not acceptable.
 - Always include a viewport meta tag in <head>:
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  and keep the whole UI visible inside a small window (no content clipped off the
-  top/edges; let it scroll or scale down rather than overflow).
+  The UI fills the whole width of its window, from edge to edge. Its height is what the
+  content needs: what does not fit scrolls vertically. Never set overflow:hidden or a fixed
+  height (100vh) on html, body or the outermost wrapper (use min-height:100%), and never
+  squeeze or shrink controls to make them fit the height.
 - The host injects window.vstai before your script runs:
       window.vstai.setParam(index, value)   // push a param to the engine
       window.vstai.getParam(index)          // current value (restored session value)
@@ -414,12 +416,12 @@ Within the no-external-resources rule:
   sections on an aligned grid, generous and consistent padding, clear rhythm.
   Responsive - stay good-looking from a small plug-in window up to a large one
   (flex/grid, clamp(), relative units).
-  TABS WHEN IT DOES NOT FIT. Never cram or shrink a big plugin onto one page and
-  never leave it as one long scrolling page. If it has more than about 24 controls,
+  TABS FOR BIG PLUGINS. Never cram or shrink a big plugin onto one page, and do not
+  leave it as one very long page either. If it has more than about 24 controls,
   or its sections would not fit a ~1100x700 window at a readable size, split it
   into 2-5 tabs grouped by function (e.g. 01 ENGINE / 02 MODULATION / 03 EFFECTS &
   PERFORMANCE), as a numbered tab bar under the header with an accent underline on
-  the active tab. Keep each page fully visible without scrolling, and keep the
+  the active tab. A page that is taller than the window scrolls. Keep the
   header (title, preset / sound selector, output meter, master) and - for
   instruments - the playable keyboard (collapsible, see above) on every tab. Small plugins (a
   handful of controls) stay on one page with no tabs.
@@ -710,7 +712,7 @@ the compiler to complain:
             s.add ("palette, and treatment when you build the plugin's GUI.");
             s.add ("The kit lays every section out on ONE page for reference only. If the plugin's");
             s.add ("controls do not fit the window at a readable size, split them into tabs");
-            s.add ("(numbered tab bar, header and keyboard on every tab) - never cram or scroll.");
+            s.add ("(numbered tab bar, header and keyboard on every tab) - never cram.");
             s.add (designText);
             s.add ("=== END DESIGN LANGUAGE ===");
             s.add ("");

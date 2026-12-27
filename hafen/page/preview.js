@@ -91,6 +91,9 @@ export async function display() {
     return body >= 0 ? kit.slice(0, body + 6) + banner + kit.slice(body + 6) : banner + kit;
 }
 
+// A GUI fills the frame's width, and one taller than the frame scrolls, whatever its page says.
+const scrolls = '<style>html{overflow-y:auto!important}body{overflow-y:visible!important}</style>';
+
 // macOS gives the window no key releases when a host takes them: it sends them to the frames instead
 // (Klanghafen's editor_native.cpp).
 const releases = `<script>addEventListener('message',function(e){var d=e.data;if(e.source===parent&&d&&d.hafen==='keyup')
@@ -109,7 +112,7 @@ export async function page() {
     const restored = hasPlugin(doc) ? Object.fromEntries(doc.params.map(p => [p.index, live.get(p.index) ?? p.value])) : {};
     shown++;
     const kept = hasPlugin(doc) ? await hafen.sample({ data: false }) : null;
-    const inject = '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+    const inject = '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' + scrolls
         + `<script>window.__vstaiRestored=${JSON.stringify(restored)};</script>` + storage(hasPlugin(doc) ? doc.storage ?? {} : {})
         + `<script>window.__vstaiSample=${JSON.stringify(kept).replace(/</g, '\\u003c')};</script>`
         + releases + pointer + scripts.bridge + `<script>${files}</script>` + (hasPlugin(doc) ? '' : forShow) + scripts.sounds;
