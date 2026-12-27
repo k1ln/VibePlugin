@@ -35,22 +35,22 @@ function fmtDate(iso) {
 
 const DL_ICON = '<svg class="ai" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>';
 
+// Two editions: VibePlugin Standard, and VibePlugin Dev with every language.
+const isDev = (a) => /-dev-/i.test(a.name);
+const isAu = (a) => /-au\.zip$/i.test(a.name);
+
 function assetRow(a) {
-  return `<a class="dl-asset" href="${a.browser_download_url}">
+  return `<a class="dl-asset${isDev(a) ? " dev" : ""}" href="${a.browser_download_url}">
     ${DL_ICON}
-    <span class="nm">${a.label || prettyName(a.name)}</span>
+    <span class="nm">${a.label || prettyName(a)}</span>
     <span class="spacer"></span>
     <span class="mi tabnum">${fmtSize(a.size)}</span>
   </a>`;
 }
 
-function prettyName(name) {
-  if (/-dev-/i.test(name))
-    return "VibePlugin Dev, every language · " + (/-au\.zip$/i.test(name) ? "Audio Unit" : "VST3");
-  if (/-au\.zip$/i.test(name)) return "Audio Unit (.zip) · Logic Pro, GarageBand";
-  if (/synth/i.test(name)) return "Synth + FX bundle";
-  if (/\.zip$/i.test(name)) return "VST3 bundle (.zip)";
-  return name;
+function prettyName(a) {
+  if (!/\.zip$/i.test(a.name)) return a.name;
+  return `${isDev(a) ? "VibePlugin Dev" : "VibePlugin Standard"} <span class="fmt">${isAu(a) ? "Audio Unit" : "VST3"}</span>`;
 }
 
 function renderCard(os, assets) {
@@ -60,7 +60,9 @@ function renderCard(os, assets) {
     card.outerHTML = `<div class="dl-soon">No build for this platform in the latest release yet — <a class="accent" href="https://github.com/${REPO}/releases" target="_blank" rel="noopener">check GitHub</a>.</div>`;
     return;
   }
-  card.innerHTML = assets.map(assetRow).join("");
+  // Standard above Dev, and VST3 above Audio Unit.
+  const ordered = [...assets].sort((a, b) => isDev(a) - isDev(b) || isAu(a) - isAu(b));
+  card.innerHTML = ordered.map(assetRow).join("");
 }
 
 function highlightCurrentOS() {
