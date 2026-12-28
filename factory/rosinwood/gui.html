@@ -1,0 +1,176 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root { --bg:#17110d; --panel:#221912; --line:#3d2e21; --ink:#f1e4d0; --dim:#a8957c; --amber:#d89a45; --red:#a8432a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:radial-gradient(120% 90% at 50% 0, #2a1d13, var(--bg) 70%); color:var(--ink); font:12px/1.4 ui-sans-serif,-apple-system,"Segoe UI",sans-serif; padding:14px; user-select:none; -webkit-user-select:none; }
+  .wrap { max-width:860px; margin:0 auto; display:grid; gap:10px; }
+  header { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  h1 { font:600 24px/1 Georgia,"Times New Roman",serif; letter-spacing:.02em; }
+  header span { color:var(--dim); }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; margin-left:auto; }
+  .seg + .seg { margin-left:0; }
+  button { font:inherit; color:var(--dim); background:var(--panel); border:0; padding:6px 11px; cursor:pointer; }
+  button.on { background:var(--amber); color:#1b120a; font-weight:600; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .panel h2 { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); margin-bottom:7px; font-weight:600; }
+  .styles { display:flex; flex-wrap:wrap; gap:5px; }
+  .styles button { border:1px solid var(--line); border-radius:999px; }
+  .stage { display:grid; grid-template-columns:1fr 92px; gap:10px; }
+  canvas { width:100%; height:150px; display:block; }
+  .dyn { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .dyn b { font:italic 600 17px Georgia,serif; }
+  .track { position:relative; width:30px; flex:1; border-radius:8px; background:#120d09; border:1px solid var(--line); cursor:ns-resize; touch-action:none; }
+  .fill { position:absolute; left:0; right:0; bottom:0; border-radius:7px; background:linear-gradient(var(--red), var(--amber)); }
+  .knobs { display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:8px 4px; }
+  .k { display:flex; flex-direction:column; align-items:center; gap:3px; cursor:ns-resize; touch-action:none; }
+  .k svg { width:46px; height:46px; }
+  .k label { color:var(--dim); text-align:center; }
+  .k output { font-variant-numeric:tabular-nums; }
+  .keys { position:relative; height:78px; }
+  .key { position:absolute; top:0; height:100%; border:1px solid #111; border-radius:0 0 4px 4px; background:#efe6d6; cursor:pointer; }
+  .key.black { height:60%; background:#1d1611; z-index:2; }
+  .key.down { background:var(--amber); }
+  .hint { color:var(--dim); font-size:11px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Rosinwood</h1><span>a violin computed from string, bow and wood</span>
+    <div class="seg" id="violin"><button data-v="0">Violin A</button><button data-v="1">Violin B</button></div>
+    <div class="seg" id="mode"><button data-v="0">4 strings</button><button data-v="1">Legato</button></div>
+  </header>
+
+  <div class="panel"><h2>Playing style</h2><div class="styles" id="styles"></div></div>
+
+  <div class="stage">
+    <div class="panel"><canvas id="view" width="1400" height="300"></canvas></div>
+    <div class="panel dyn"><h2>Dynamic</h2><b id="dynName">mf</b><div class="track" id="dyn"><div class="fill" id="fill"></div></div></div>
+  </div>
+
+  <div class="panel"><h2>Bow</h2><div class="knobs" id="bow"></div></div>
+  <div class="panel"><h2>Left hand and instrument</h2><div class="knobs" id="inst"></div></div>
+  <div class="panel"><div class="keys" id="keys"></div>
+    <div class="hint">Mod wheel or breath: piano to forte, also while a note is held. Expression (CC 11): volume. Aftertouch: vibrato. Keys C1 to E2 switch the style.</div></div>
+</div>
+<script>
+(function () {
+  var host = window.vstai || { setParam: function () {}, noteOn: function () {}, noteOff: function () {} };
+  var STYLES = ["Sustain", "Non vibrato", "Molto vibrato", "Tremolo", "Spiccato", "Staccato", "Martelé", "Pizzicato", "Snap pizz",
+    "Col legno battuto", "Col legno tratto", "Sul ponticello", "Sul tasto", "Con sordino", "Natural harmonic", "Artificial harmonic", "Trill"];
+  var BOW = [[2, "Pressure", 0, 1, .5], [4, "Speed", 0, 1, .5], [3, "Contact point", 0, 1, .5], [5, "Rosin noise", 0, 1, .5], [6, "Attack", 0, 1, .5], [7, "Release", 0, 1, .5]];
+  var INST = [[8, "Vibrato depth", 0, 2, 1], [9, "Vibrato speed", .5, 1.5, 1], [10, "Brightness", -1, 1, 0], [11, "Body size", .7, 1.4, 1], [12, "Room", 0, 1, .5], [14, "Level", 0, 1, .75]];
+  var controls = {}, $ = function (id) { return document.getElementById(id); };
+
+  function choose(box, i) {
+    var buttons = box.querySelectorAll("button");
+    function show(v) { buttons.forEach(function (b) { b.classList.toggle("on", +b.dataset.v === Math.round(v)); }); }
+    buttons.forEach(function (b) { b.addEventListener("click", function () { show(+b.dataset.v); host.setParam(i, +b.dataset.v); }); });
+    controls[i] = show; show(0);
+  }
+  STYLES.forEach(function (name, v) { var b = document.createElement("button"); b.textContent = name; b.dataset.v = v; $("styles").appendChild(b); });
+  choose($("styles"), 0); choose($("violin"), 1); choose($("mode"), 13);
+
+  function drag(el, get, set, scale) {
+    var y = 0, from = 0, on = false;
+    el.addEventListener("pointerdown", function (e) { on = true; y = e.clientY; from = get(); el.setPointerCapture(e.pointerId); e.preventDefault(); });
+    el.addEventListener("pointermove", function (e) { if (on) set(from + (y - e.clientY) / scale()); });
+    el.addEventListener("pointerup", function () { on = false; });
+    el.addEventListener("pointercancel", function () { on = false; });
+  }
+
+  function arc(a0, a1) {
+    function p(a) { return (23 + 18 * Math.sin(a)).toFixed(2) + " " + (23 - 18 * Math.cos(a)).toFixed(2); }
+    return "M" + p(a0) + " A18 18 0 " + (a1 - a0 > Math.PI ? 1 : 0) + " 1 " + p(a1);
+  }
+  function knob(box, spec) {
+    var i = spec[0], lo = spec[2], hi = spec[3], def = spec[4], n = (def - lo) / (hi - lo);
+    var el = document.createElement("div"); el.className = "k";
+    el.innerHTML = '<svg viewBox="0 0 46 46"><path fill="none" stroke="#3d2e21" stroke-width="4" d="' + arc(-2.4, 2.4) + '"/><path class="v" fill="none" stroke="#d89a45" stroke-width="4" stroke-linecap="round"/><line x1="23" y1="23" x2="23" y2="10" stroke="#f1e4d0" stroke-width="2"/></svg><label>' + spec[1] + "</label><output></output>";
+    box.appendChild(el);
+    var path = el.querySelector(".v"), line = el.querySelector("line"), out = el.querySelector("output");
+    function show(value) {
+      n = Math.min(1, Math.max(0, (value - lo) / (hi - lo)));
+      path.setAttribute("d", arc(-2.4, -2.4 + 4.8 * n + .001));
+      line.setAttribute("transform", "rotate(" + (-137.5 + 275 * n) + " 23 23)");
+      out.textContent = (lo + n * (hi - lo)).toFixed(2);
+    }
+    function set(m) { show(lo + Math.min(1, Math.max(0, m)) * (hi - lo)); host.setParam(i, lo + n * (hi - lo)); }
+    drag(el, function () { return n; }, set, function () { return 160; });
+    el.addEventListener("dblclick", function () { show(def); host.setParam(i, def); });
+    controls[i] = show; show(def);
+  }
+  BOW.forEach(function (s) { knob($("bow"), s); });
+  INST.forEach(function (s) { knob($("inst"), s); });
+
+  var dyn = .5, MARKS = ["pp", "p", "mp", "mf", "f", "ff"];
+  function showDyn(v) { dyn = Math.min(1, Math.max(0, v)); $("fill").style.height = (dyn * 100) + "%"; $("dynName").textContent = MARKS[Math.min(5, Math.floor(dyn * 6))]; }
+  drag($("dyn"), function () { return dyn; }, function (v) { showDyn(v); host.setParam(15, dyn); }, function () { return $("dyn").clientHeight || 120; });
+  controls[15] = showDyn; showDyn(.5);
+  if (host.onParam) host.onParam(function (i, value) { if (controls[i]) controls[i](+value); });
+
+  // keyboard G3..G6
+  var keys = $("keys"), whites = [], first = 55, last = 91, BLACK = { 1: 1, 3: 1, 6: 1, 8: 1, 10: 1 };
+  for (var m = first; m <= last; m++) if (!BLACK[m % 12]) whites.push(m);
+  var wi = 0, w = 100 / whites.length;
+  for (var n = first; n <= last; n++) {
+    var k = document.createElement("div"), black = BLACK[n % 12];
+    k.className = "key" + (black ? " black" : "");
+    k.style.width = (black ? w * .6 : w) + "%";
+    k.style.left = (black ? wi * w - w * .3 : wi * w) + "%";
+    if (!black) wi++;
+    (function (note, el) {
+      var on = false;
+      function up() { if (on) { on = false; el.classList.remove("down"); host.noteOff(note); } }
+      el.addEventListener("pointerdown", function (e) { e.preventDefault(); on = true; el.classList.add("down"); var r = el.getBoundingClientRect(); host.noteOn(note, Math.min(1, .25 + .75 * (e.clientY - r.top) / r.height)); });
+      el.addEventListener("pointerup", up); el.addEventListener("pointerleave", up); el.addEventListener("pointercancel", up);
+    })(n, k);
+    keys.appendChild(k);
+  }
+
+  // the four strings and the bow, as the engine reports them
+  var cv = $("view"), g = cv.getContext("2d"), d = null, phase = 0;
+  function draw() {
+    requestAnimationFrame(draw);
+    var W = cv.width, H = cv.height; phase += 1.7;
+    g.clearRect(0, 0, W, H);
+    var bridge = W - 90, nut = 60;
+    g.fillStyle = "#2b1c11"; g.fillRect(nut, 70, W * .55, H - 140);
+    g.fillStyle = "#7a5230"; g.fillRect(bridge, 30, 12, H - 60);
+    var names = ["G", "D", "A", "E"];
+    g.font = "26px Georgia"; g.textBaseline = "middle";
+    for (var s = 0; s < 4; s++) {
+      var y = 60 + s * (H - 120) / 3, state = d ? d[6 + s] : 0;
+      var lead = d && Math.round(d[1]) === s;
+      g.fillStyle = "#a8957c"; g.fillText(names[s], 16, y);
+      var open = [55, 62, 69, 76][s];
+      var from = nut;
+      if (lead && d[2] > open) from = bridge - (bridge - nut) * Math.pow(2, -(d[2] - open) / 12);
+      var amp = state * 9;
+      g.strokeStyle = state > 0 ? "#f0c98a" : "#8d7a62"; g.lineWidth = 5 - s;
+      g.beginPath(); g.moveTo(nut, y); g.lineTo(from, y);
+      for (var i = 1; i <= 60; i++) { var x = i / 60; g.lineTo(from + (bridge - from) * x, y + amp * Math.sin(Math.PI * x) * Math.sin(phase + s)); }
+      g.stroke();
+      if (from > nut) { g.fillStyle = "#d89a45"; g.beginPath(); g.arc(from, y, 9, 0, 7); g.fill(); }
+    }
+    if (d && d[4] > 0.001) {
+      var bx = bridge - (bridge - nut) * Math.min(.35, d[5]);
+      var off = Math.sin(phase * .06) * 30 * Math.min(1, Math.abs(d[3]) * 3);
+      g.strokeStyle = "#e9ddc6"; g.lineWidth = 6 + Math.min(10, d[4] * 6);
+      g.beginPath(); g.moveTo(bx - 12, 6 + off); g.lineTo(bx + 12, H - 36 + off); g.stroke();
+    }
+  }
+  draw();
+  if (host.onDisplay) host.onDisplay(function (values) {
+    d = values;
+    var style = Math.round(values[0]);
+    $("styles").querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", +b.dataset.v === style); });
+  });
+})();
+</script>
+</body>
+</html>

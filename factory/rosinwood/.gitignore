@@ -1,0 +1,5 @@
+assembly.ts
+rosinwood.wasm
+test.html
+*.vstai
+demo/

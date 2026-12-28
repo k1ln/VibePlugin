@@ -1,0 +1,28 @@
+{
+  "name": "Rosinwood Violin",
+  "isInstrument": true,
+  "explanation": "A violin computed in real time from physics: stiff lossy strings, a rosined bow that sticks and slips, and a wooden body whose resonances were fitted to recordings of two real violins. No samples are played. Seventeen playing styles, from legato and spiccato to pizzicato, col legno and harmonics. The mod wheel moves seamlessly from piano to forte while a note sounds.",
+  "assembly": "factory/rosinwood/assembly.ts",
+  "out": "factory/rosinwood/x.vstai",
+  "guiFile": "factory/rosinwood/gui.html",
+  "publishedAt": 1798416000000,
+  "theme": { "accent": "#d89a45", "accent2": "#a8432a" },
+  "params": [
+    { "name": "Style", "index": 0, "min": 0, "max": 16, "default": 0 },
+    { "name": "Violin", "index": 1, "min": 0, "max": 1, "default": 0 },
+    { "name": "Bow pressure", "index": 2, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Contact point", "index": 3, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Bow speed", "index": 4, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Rosin noise", "index": 5, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Attack", "index": 6, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Release", "index": 7, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Vibrato depth", "index": 8, "min": 0, "max": 2, "default": 1 },
+    { "name": "Vibrato speed", "index": 9, "min": 0.5, "max": 1.5, "default": 1 },
+    { "name": "Brightness", "index": 10, "min": -1, "max": 1, "default": 0 },
+    { "name": "Body size", "index": 11, "min": 0.7, "max": 1.4, "default": 1 },
+    { "name": "Room", "index": 12, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Legato solo", "index": 13, "min": 0, "max": 1, "default": 0 },
+    { "name": "Level", "index": 14, "min": 0, "max": 1, "default": 0.75 },
+    { "name": "Dynamic", "index": 15, "min": 0, "max": 1, "default": 0.5 }
+  ]
+}
