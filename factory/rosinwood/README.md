@@ -118,7 +118,7 @@ Quick strokes crest and ease off, the open G has no vibrato and rings on, and th
 Still short of the recordings: how much the colour moves within one note (about 1.5 dB against 3; for the quick notes of
 the Gigue part of the difference is its hall and inexact note cuts).
 
-`versus.py <recording> <score.mid> fast 120 140` writes the Gigue comparison. Only recordings of a violin alone are used.
+`versus.py <recording> <score.mid> fast 120 80,90,100` writes the Gigue comparison; a voice says which part is real and which is the plugin. Only recordings of a violin alone are used.
 The slow-start test averages three random seeds; its limit is unchanged.
 
 ## The four strings and the weight of the bow
@@ -151,3 +151,32 @@ the colour shifts within a note (2.5 to 5.8 dB), and violin A had too much at 83
 Now: the same note repeated differs by 5 dB and 6 cents (players 5 and 7.7), tone within the players' range in most bands.
 Still short: colour shifts within a note (about 2.4 dB against 3.8), level within long notes (1.7 against 3.1), sound between the overtones
 (6 to 8 dB; the two dry studio recordings are as clean as the model, so much of it is room).
+
+## Clean starts
+
+A trained player's bow does not scratch. `fit/starts.py` compares how quick notes begin with twelve solo recordings: the tone and its
+overtones grow together over some 40 ms, while the model started at full brightness and, on the low strings, with a string swinging unevenly.
+Bow noise and bite are now far lower at the same knob settings (`TAME`, `BITE`), and the treble comes in with the bow's speed.
+**Scratch** and **Bite** turned up bring the rough start back (preset Folk fiddle).
+
+The first recording used for quick notes (a Gigue on Wikimedia Commons) was a third of a semitone flat and did not follow the score it was
+aligned to; comparisons made with it, among them the Gigue figures above, are not reliable. It is replaced by Sergey Dolgunov's (see `versus.py`).
+
+## Rosinwood Strings
+
+A string orchestra on the same engine (`dsp/ensemble.ts` in place of `dsp/plugin.ts`): a solo violin, 8 first and 7 second violins, 5 violas,
+4 cellos, 2 basses, and four single chairs for chamber music. Every player is computed: own strings, bow, seat, tuning, vibrato and timing.
+
+- **Families.** Violas, cellos and basses are not the violin transposed: open strings, length, tension and body size are their own. What is
+  still missing in tone is a correction in half-octave steps fitted to recorded sections (`fit/section.py --fit`; violins, violas, cellos, and one bass).
+- **Orchestra check.** `fit/orchestra_check.py <recording> <render>` lines the Presto up with a real orchestra and compares tone, loudness, width and
+  how clearly notes stand apart. This is the only place where an orchestra recording is a reference.
+- **Pieces.** `orchestra.py <summer-score-2.mid>` makes the full Summer Presto from the Mutopia score. The gallery also has Tartini's Devil's Trill,
+  one player to a part. `record.py` records both.
+- **Parts.** In the web gallery a MIDI part finds its section by name (`strings-parts.json`). In a DAW choose the section on the panel, one track each.
+- **Tests.** `node factory/rosinwood/tests/ensemble.mjs`. Load: about 30 % of one core with everybody playing (Apple silicon); **Players** lowers it.
+- **Still off.** Against the orchestra recording: 2 to 6 dB less at 4 kHz in most tutti, solo notes stand apart less, and low basses are stronger.
+
+## Formats
+
+CLAP, VST3, LV2, app and (Mac) Audio Unit come from `scripts/export-native.py`, WebCLAP from `scripts/build-webclap-gallery.mjs`.

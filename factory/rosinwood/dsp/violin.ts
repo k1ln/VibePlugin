@@ -160,9 +160,9 @@ class Str {
 
 // the bow hair's hiss against the tone, steady and at the start (fit/noise.py, fit/phrases.py)
 const HAIR: StaticArray<f64> = [0.034, 0.02];
-const BITE: f64 = 0.15;
+const BITE: f64 = 0.04; // a trained player's start: hardly any (0.15 sounded like a beginner's)
 // the bow noise of a played note at Scratch 0 dB, per violin: brought down to a real violin playing alone (cremona.py, fit/noise.py)
-const TAME: StaticArray<f64> = [0.45, 0.4];
+const TAME: StaticArray<f64> = [0.2, 0.2];
 export function labTame(a: f64, b: f64): void { TAME[0] = a; TAME[1] = b; }
 // how much of the treble above 3 kHz each string gives (strings G D A E of violin A, then B; fit/strings.py)
 const TREBLE: StaticArray<f64> = [0.25, 0.5, 0.35, 1.15, 0.55, 0.7, 1.15, 1.3];
@@ -226,7 +226,12 @@ function sway(st: Str, fresh: bool): void {
   st.w[0] = st.w[0] / even / Math.sqrt(1.0 + q0 + 0.09375 * q0 * q0);
 }
 
-const strings: Str[] = [];
+// the four strings of the instrument being played, its lowest note, and how much smaller a violin of the same shape is
+// (semitones): the ensemble (strings.ts) puts another player's here before each turn
+let strings: Str[] = [];
+let lowest: f64 = 55.0, evenShift: f64 = 0.0;
+// one of many in a section: overtones up to here, a string too soft to be heard among them (against its level) sleeps, the ring is shorter
+let topHz: f64 = 17500.0, sleepAt: f64 = 2e-5, ringLoss: f64 = 1.0;
 // one set of gestures per violin (each recorded player) and style
 const gest: StaticArray<f64> = new StaticArray<f64>(2 * NSTYLE * NG);
 let player: i32 = 0;
@@ -284,10 +289,10 @@ function tune(st: Str, f0: f64): void {
       const free = rings(st);
       // nothing follows: finger and hand stay where they are and the string swings on by itself (fit/resonance.py)
       const extra = st.hurry ? (free ? CROSS[0] : CROSS[1]) : (free ? FREE[0] : FREE[1]);
-      d0 += st.damp ? 50.0 : Math.min(50.0, extra * Math.pow(4.0, 1.0 - 2.0 * uRing));
+      d0 += st.damp ? 50.0 : Math.min(50.0, ringLoss * extra * Math.pow(4.0, 1.0 - 2.0 * uRing));
     }
   }
-  const nyq = Math.min(17500.0, sr * 0.45);
+  const nyq = Math.min(topHz, sr * 0.45);
   let n = 0, gsum = 0.0;
   st.be = beta;
   for (let m = 1; m <= MAXM; m++) {
@@ -337,7 +342,7 @@ function tune(st: Str, f0: f64): void {
 
 // evens out the notes the body makes much louder or softer than the rest (dB, bowed notes)
 function evenDb(sounding: f64): f64 {
-  const x = clamp(sounding - 55.0, 0.0, 45.0);
+  const x = clamp(sounding + evenShift - 55.0, 0.0, 45.0);
   const i = min(44, <i32>x);
   return lerp(unchecked(EVEN[player * 46 + i]), unchecked(EVEN[player * 46 + i + 1]), x - <f64>i);
 }
@@ -373,7 +378,7 @@ function chance(): f64 { return (rnd() + rnd() + rnd()) * 0.6; }
 @inline function smooth(x: f64): f64 { const u = clamp(x, 0.0, 1.0); return u * u * (3.0 - 2.0 * u); }
 
 // the lowest note can only be the open G string: no finger on it, so no vibrato, and it rings on when the bow leaves
-function isOpen(st: Str, midi: f64): bool { return st.idx == 0 && st.harmonic == 1 && midi < 55.4; }
+function isOpen(st: Str, midi: f64): bool { return st.idx == 0 && st.harmonic == 1 && midi < lowest + 0.4; }
 
 // loss of a string the bow has left, per second: open, stopped; when the bow plays on elsewhere, and when nothing follows
 const CROSS: StaticArray<f64> = [5.0, 17.0];
@@ -472,7 +477,7 @@ function startNote(st: Str, id: i32, midi: f64, dyn: f64, style: i32, harmonic: 
   st.thLen = <i32>(0.005 * sr) + 1; st.thLeft = st.thLen;
   st.thAmp = G(style, G_THUMP) * (0.15 + 1.6 * dyn * dyn);
   st.two = isPlucked(style) || style == S_BATT;
-  if (!st.two && !labRecorded) st.thAmp *= 0.35 * st.bite; // a bow laid on softly hardly knocks
+  if (!st.two && !labRecorded) st.thAmp *= 0.12 * st.bite; // a bow laid on softly hardly knocks
   if (st.tail == 0) { st.a2.fill(0); st.v2.fill(0); }
   st.rise = 1.0;
   if (st.two) { st.rise = 0.0; st.riseK = 1.0 - Math.exp(-1.0 / (Math.max(0.0003, G(style, G_A0) * 0.1) * sr)); }
@@ -526,7 +531,7 @@ function startNote(st: Str, id: i32, midi: f64, dyn: f64, style: i32, harmonic: 
     const turn = ringing || others ? 1.0 : lerp(1.0, 1.7, (1.0 - lastRest) * (lastPace - 0.2) / 0.8);
     st.tauB = uStart * arm * turn * quick * lastPace * Math.exp(0.4 * human * chance());
     // the string turns in its bowed motion from the first cycle, but only as far as the slow bow carries it
-    st.env = ringing || others ? 0.6 : lerp(lerp(0.32, 0.05, lastPace), 0.1, lastRest);
+    st.env = ringing || others ? 0.6 : lerp(lerp(0.2, 0.08, lastPace), 0.12, lastRest);
     st.vb = st.vbT * st.env * st.dir;
     st.fn_ = st.fnT * st.env;
     // these two settle below the ideal motion (measured, alike at every pitch): start them where they will be
@@ -591,7 +596,7 @@ function control(st: Str): void {
       // a low string would lag many periods behind the bow and quick notes be over before they are heard
       st.grow = Math.pow(st.env / was, 1.0 / <f64>CTRL);
       // the hand presses a little too much for the slow bow at first: that is the scratch in the start
-      fT *= st.env * (1.0 + 0.35 * st.bite * Math.exp(-st.t / st.biteLp));
+      fT *= st.env * (1.0 + 0.1 * st.bite * Math.exp(-st.t / st.biteLp));
     }
     vT *= st.env;
     if (!labRecorded) {
@@ -695,10 +700,12 @@ function runString(st: Str, out: StaticArray<f64>, frames: i32): void {
   const shelfK = 1.0 - Math.exp(-2.0 * Math.PI * 3000.0 / sr), treble = unchecked(TREBLE[player * 4 + st.idx]);
   const pressK = 1.0 - Math.exp(-2.0 * Math.PI * 1500.0 / sr);
   const round = labRecorded || st.two ? 1.0 : clamp(Math.pow(st.force, unchecked(ROUND[player * 4 + st.idx])), 0.3, 1.7);
-  let peak = 0.0;
+  let peak = 0.0, bright = round;
   for (let i = 0; i < total; i++) {
     if ((i & (CTRL - 1)) == 0) {
       control(st);
+      // the overtones come with the bow's speed, they are not there before the tone (thirteen players, fit/starts.py)
+      if (!labRecorded && !st.two) bright = round * lerp(0.4, 1.0, smooth(st.t / 0.045));
       if (!st.two) sway(st, false);
     }
     const n = st.n, nt = st.nt, grow = labRecorded ? 1.0 : st.grow;
@@ -823,14 +830,14 @@ function runString(st: Str, out: StaticArray<f64>, frames: i32): void {
       st.shelf += (raw - st.shelf) * shelfK;
       const z = st.shelf + (raw - st.shelf) * treble;
       st.press += (z - st.press) * pressK;
-      const y = amp * st.rise * (st.press + (z - st.press) * round);
+      const y = amp * st.rise * (st.press + (z - st.press) * bright);
       unchecked(out[frame] += y);
       const ay = Math.abs(y);
       if (ay > peak) peak = ay;
       frame++;
     }
   }
-  if (!st.held && peak < 2e-5 * amp / st.z) {
+  if (!st.held && peak < sleepAt * amp / st.z) {
     st.quiet += frames;
     if (<f64>st.quiet > 0.1 * sr) { st.active = false; st.reset(); }
   } else st.quiet = 0;

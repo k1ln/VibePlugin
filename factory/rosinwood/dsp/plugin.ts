@@ -265,6 +265,9 @@ export function controlChange(num: i32, value: f32): void {
   controls();
 }
 
+// the web player's MIDI files: the loudness curve of the first part
+export function partControl(part: i32, num: i32, value: f32): void { if (part <= 1) controlChange(num, value); }
+
 @inline function soften(x: f64): f64 {
   const a = Math.abs(x);
   if (a <= 0.8) return x;

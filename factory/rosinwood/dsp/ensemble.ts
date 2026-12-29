@@ -1,0 +1,399 @@
+// ---- Rosinwood Strings: a string orchestra, every player computed ------------
+// Each player has four strings and a bow of their own (violin.ts), comes in a little before or after the others, is
+// tuned a little differently and has a vibrato of their own. Players of one kind share the filters of the wood.
+const NUM_PARAMS: i32 = 28;
+const P_WHO = 0, P_STYLE = 1, P_COUNT = 2, P_TIME = 3, P_TUNE = 4, P_VDEPTH = 5, P_VRATE = 6, P_START = 7, P_PRESS = 8, P_POS = 9, P_BRIGHT = 10;
+const P_NOISE = 11, P_BITE = 12, P_VARY = 13, P_RES = 14, P_RING = 15, P_HALL = 16, P_LENGTH = 17, P_DAMP = 18, P_WIDTH = 19, P_LEVEL = 20, P_DYN = 21;
+const P_MIX = 22; // solo, violins I, violins II, violas, cellos, basses
+const DEFAULTS: StaticArray<f32> = [0, 0, 1, 0.5, 0.5, 1, 1, 0.5, 0.5, 0.5, 0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.45, 0.45, 1, 0.75, 0.5, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75];
+
+// sections, in the order of "midiParts": solo violin, violins I, violins II, violas, cellos, basses, then one player each: violin 2, violin 3, viola, cello
+const NSEC: i32 = 10;
+const COUNT: StaticArray<i32> = [1, 8, 7, 5, 4, 2, 1, 1, 1, 1];
+const KIND: StaticArray<i32> = [0, 0, 0, 1, 2, 3, 0, 0, 1, 2];   // violin, viola, cello, bass
+const CHAIR: StaticArray<i32> = [0, 1, 2, 3, 4, 5, 2, 2, 3, 4];  // whose fader
+// where they sit, seen from the hall: -1 left, 1 right; and how wide the group is
+const SEAT: StaticArray<f64> = [-0.12, -0.62, -0.18, 0.28, 0.6, 0.78, -0.5, 0.2, 0.3, 0.55];
+const SPAN: StaticArray<f64> = [0, 0.32, 0.3, 0.24, 0.22, 0.1, 0, 0, 0, 0];
+const MIX: StaticArray<f64> = [6.0, -3.5, -4.5, -5.0, -9.5, -15.0, -5.0, -5.0, -6.0, -7.0]; // dB of the whole group against one player
+
+// the four families: open strings, vibrating length (m), tension (N), stiffness; how much larger than a violin the body acts
+const K_HZ: StaticArray<f64> = [195.998, 293.665, 440.0, 659.255, 130.813, 195.998, 293.665, 440.0, 65.406, 97.999, 146.832, 220.0, 41.203, 55.0, 73.416, 97.999];
+const K_LEN: StaticArray<f64> = [0.328, 0.375, 0.69, 1.05];
+const K_TEN: StaticArray<f64> = [44.0, 49.0, 55.0, 72.0, 52.0, 50.0, 50.0, 65.0, 125.0, 130.0, 135.0, 160.0, 270.0, 280.0, 290.0, 300.0];
+const K_STIFF: StaticArray<f64> = [3.0e-5, 2.2e-5, 1.5e-5, 2.0e-5, 3.2e-5, 2.5e-5, 1.8e-5, 2.0e-5, 4.0e-5, 3.0e-5, 2.2e-5, 2.2e-5, 6.0e-5, 5.0e-5, 4.0e-5, 3.5e-5];
+const K_SIZE: StaticArray<f64> = [1.0, 1.22, 2.45, 3.9];
+const K_TOP: StaticArray<f64> = [13000.0, 11000.0, 8000.0, 5000.0];
+const K_GAIN: StaticArray<f64> = [3.7, 18.6, 28.9, 20.9];  // dB, set by fit/section.py
+
+const inBuf: StaticArray<f32> = new StaticArray<f32>(MAX_FRAMES * 2);
+const outBuf: StaticArray<f32> = new StaticArray<f32>(MAX_FRAMES * 2);
+const params: StaticArray<f32> = new StaticArray<f32>(64);
+const display: StaticArray<f32> = new StaticArray<f32>(16);
+
+const CHUNK: i32 = 64;
+const ready: StaticArray<f32> = new StaticArray<f32>(CHUNK * 2);
+let left_: i32 = 0;        // samples of ready not yet handed out
+let clock: f64 = 0;        // samples computed so far
+
+const EVENTS: i32 = 64;
+class Player {
+  sec: i32 = 0; kind: i32 = 0; nth: i32 = 0;
+  strings: Str[] = [];
+  on: f64 = -10; off: f64 = -10; rest: f64 = 1; pace: f64 = 1; others: bool = false;
+  lag: f64 = 0; tuning: f64 = 0; vibRate: f64 = 1; vibDepth: f64 = 1; gl: f64 = 0.7; gr: f64 = 0.7;
+  // what the player has heard but not yet played, in order
+  at: StaticArray<f64> = new StaticArray<f64>(EVENTS); id: StaticArray<i32> = new StaticArray<i32>(EVENTS);
+  midi: StaticArray<f64> = new StaticArray<f64>(EVENTS); dyn: StaticArray<f64> = new StaticArray<f64>(EVENTS); // dyn < 0: let go
+  head: i32 = 0; size: i32 = 0; last: f64 = 0;
+
+  put(t: f64, id: i32, midi: f64, dyn: f64): void {
+    if (this.size == EVENTS) this.play(); // cannot fall that far behind
+    this.last = Math.max(t, this.last); // never out of order: a late release would end the note after it
+    const i = (this.head + this.size++) & (EVENTS - 1);
+    this.at[i] = this.last; this.id[i] = id; this.midi[i] = midi; this.dyn[i] = dyn;
+  }
+  play(): void {
+    const i = this.head; this.head = (i + 1) & (EVENTS - 1); this.size--;
+    const id = this.id[i], s = this.strings;
+    this.turn();
+    for (let k = 0; k < 4; k++) if (s[k].held && s[k].id == id) release(s[k]);
+    if (this.dyn[i] >= 0.0) sound(id, this.midi[i], this.dyn[i]);
+    this.done();
+  }
+  // from here on the engine is this player
+  turn(): void {
+    strings = this.strings; lastOn = this.on; lastOff = this.off; lastRest = this.rest; lastPace = this.pace; lastOthers = this.others;
+    uVibRate = <f64>params[P_VRATE] * this.vibRate; uVibDepth = <f64>params[P_VDEPTH] * this.vibDepth;
+    choose(this.kind);
+    const many = COUNT[this.sec] > 1;
+    topHz = many ? K_TOP[this.kind] : 17500.0; sleepAt = many ? 4e-3 : 1e-4; ringLoss = many ? 3.0 : 1.0;
+  }
+  done(): void { this.on = lastOn; this.off = lastOff; this.rest = lastRest; this.pace = lastPace; this.others = lastOthers; }
+}
+let kindNow = -1, labOver = false;
+export function labFine(): void { labOver = true; kindNow = -1; }
+function choose(kind: i32): void {
+  if (kind == kindNow) return;
+  kindNow = kind;
+  over = sr < 70000.0 && (kind < 2 || labOver) ? 2 : 1; dt = 1.0 / (sr * <f64>over); // the low strings need no finer steps
+  const len = K_LEN[kind];
+  for (let i = 0; i < 4; i++) {
+    const f = K_HZ[kind * 4 + i], c = 2.0 * len * f;
+    OPEN_HZ[i] = f; TENSION[i] = K_TEN[kind * 4 + i]; RHO[i] = kind == 0 ? VIOLIN_RHO[i] : TENSION[i] / (c * c); STIFF[i] = K_STIFF[kind * 4 + i];
+  }
+  lowest = 69.0 + 12.0 * Math.log2(OPEN_HZ[0] / 440.0);
+  evenShift = 12.0 * Math.log2(K_SIZE[kind]);
+}
+const VIOLIN_RHO: StaticArray<f64> = [2.6e-3, 1.35e-3, 0.72e-3, 0.39e-3];
+
+const players: Player[] = [];
+const first = new StaticArray<i32>(NSEC + 1);
+const part = new StaticArray<i32>(NSEC);         // whose expression a section follows
+const expr = new StaticArray<f64>(16), exprNow = new StaticArray<f64>(NSEC);
+const heldIn = new StaticArray<i32>(NSEC), KEYS: i32 = 32, keysIn = new StaticArray<i32>(NSEC * KEYS); // keys down, and which
+const busy = new StaticArray<f64>(NSEC);
+let dynCtl: f64 = -1.0, dynKnob: f64 = -1.0, wheelV: f64 = -1.0, volume: f64 = 1.0, volumeNow: f64 = 1.0;
+let keyStyle = -1, styleParam = -1, widthNow: f64 = -1.0;
+
+// the wood of one family, both sides
+class Wooden {
+  l: Biquad[] = []; r: Biquad[] = []; ring: Resonance = new Resonance(); gl: Wood = new Wood(); gr: Wood = new Wood();
+  bl: StaticArray<f64> = new StaticArray<f64>(CHUNK); br: StaticArray<f64> = new StaticArray<f64>(CHUNK);
+  idle: i32 = 1 << 30; gain: f64 = 1.0;
+  grained: bool = false; // the narrow resonances of one violin: in a group everybody has others, and they even out
+  build(kind: i32, solo: bool): void {
+    const size = K_SIZE[kind], shift = 1.0 / size, n = 4 + NPEAK * 3;
+    for (let side = 0; side < 2; side++) {
+      const eq = side ? this.r : this.l, p = side ? bodyNowR : bodyNow; eq.length = 0;
+      for (let i = 0; i < n; i++) p[i] = unchecked(BODIES[side * n + i]);
+      for (let i = 0; i < NPEAK + 2; i++) eq.push(new Biquad());
+      designSide(eq, p, shift);
+      const f: StaticArray<f64> = [188.0, 225.0, 370.0, 830.0], g: StaticArray<f64> = [-15.0, -6.0, 3.0, -4.0], q: StaticArray<f64> = [4.0, 1.5, 1.6, 1.2];
+      for (let i = 0; i < 4; i++) { const b = new Biquad(); b.peak(f[i] * shift, g[i], q[i]); eq.push(b); }
+      if (!solo) for (let i = 0; i < NTONE; i++) { const b = new Biquad(); b.peak(TONE_HZ[i], TONE[kind * NTONE + i], 1.4); eq.push(b); }
+    }
+    this.ring.design(shift); this.gl.design(0, shift, woodQ); this.gr.design(1, shift, woodQ);
+    this.grained = solo; this.gain = Math.pow(10.0, (solo ? 7.4 : K_GAIN[kind]) / 20.0); // 7.4: what the grain takes away
+  }
+  run(outL: StaticArray<f64>, outR: StaticArray<f64>): void {
+    if (this.idle > <i32>(3.0 * sr)) return;
+    const l = this.bl, r = this.br;
+    for (let i = 0; i < this.l.length; i++) { this.l[i].run(l, CHUNK); this.r[i].run(r, CHUNK); }
+    if (this.grained) {
+      const grain = 0.9, direct = Math.sqrt(1.0 - grain * grain);
+      this.gl.run(l, CHUNK, direct, grain); this.gr.run(r, CHUNK, direct, grain);
+    }
+    this.ring.run(l, r, CHUNK, RES[1] * uRes, true);
+    for (let i = 0; i < CHUNK; i++) { unchecked(outL[i] += l[i] * this.gain); unchecked(outR[i] += r[i] * this.gain); }
+  }
+}
+// half-octave steps by which a scaled violin body differs from the recorded sections (fit/section.py)
+const NTONE: i32 = 14;
+const TONE_HZ: StaticArray<f64> = [62.0, 88.0, 125.0, 177.0, 250.0, 354.0, 500.0, 707.0, 1000.0, 1414.0, 2000.0, 2828.0, 4000.0, 5657.0];
+const TONE: StaticArray<f64> = [
+  0.0, 0.0, 0.0, 0.0, -10.4, 12.0, 6.6, 12.0, -4.3, 12.0, 1.3, 6.6, 2.1, 8.3,
+  0.0, 0.0, -14.0, 2.5, 1.5, -2.3, 4.9, 0.1, -1.6, 4.8, -3.0, -0.3, -4.3, -1.9,
+  -9.1, 1.1, -14.0, -3.4, -13.4, 2.0, -11.1, 3.8, -14.0, -9.8, -10.1, -3.0, -6.1, -14.0,
+  -9.6, -2.4, -8.5, -1.1, -14.0, 2.0, -11.5, -7.7, -12.1, -3.1, -2.4, -12.2, -14.0, -14.0];
+const woods: Wooden[] = []; // solo violin, then violins, violas, cellos, basses
+const sympathy = new Sympathy();
+const one: StaticArray<f64> = new StaticArray<f64>(CHUNK), sumL: StaticArray<f64> = new StaticArray<f64>(CHUNK), sumR: StaticArray<f64> = new StaticArray<f64>(CHUNK);
+
+// hall: eight delay lines in a lossless mix, low tones living longer than high ones
+const FDN_LEN: i32 = 16384;
+const FDN_MS: StaticArray<f64> = [0.0231, 0.0287, 0.0349, 0.0413, 0.0503, 0.0581, 0.0671, 0.0767];
+const fdn: StaticArray<f64> = new StaticArray<f64>(FDN_LEN * 8);
+const fdnAt = new StaticArray<i32>(8), fdnLp = new StaticArray<f64>(8), fdnG = new StaticArray<f64>(8), fdnP = new StaticArray<f64>(8), fdnV = new StaticArray<f64>(8);
+let fdnPos = 0, airL: f64 = 0, airR: f64 = 0, hallLen: f64 = -1.0, hallDamp: f64 = -1.0;
+const smearL: AllPass[] = [new AllPass(), new AllPass()], smearR: AllPass[] = [new AllPass(), new AllPass()];
+const hallL: StaticArray<f64> = new StaticArray<f64>(CHUNK), hallR: StaticArray<f64> = new StaticArray<f64>(CHUNK);
+function designHall(len: f64, damp: f64): void {
+  hallLen = len; hallDamp = damp;
+  const high = 0.95 - 0.7 * damp;
+  for (let k = 0; k < 8; k++) {
+    const d = <f64>fdnAt[k] / sr, g0 = Math.pow(10.0, -3.0 * d / len), g1 = Math.pow(10.0, -3.0 * d / (len * high));
+    const r = g1 / g0, r2 = r * r, c = Math.cos(2.0 * Math.PI * 4000.0 / sr), q = (1.0 - r2 * c) / (1.0 - r2 + 1e-12);
+    fdnG[k] = g0; fdnP[k] = r > 0.9999 ? 0.0 : q - Math.sqrt(Math.max(0.0, q * q - 1.0));
+  }
+}
+
+export function getInputPtr(): usize { return changetype<usize>(inBuf); }
+export function getOutputPtr(): usize { return changetype<usize>(outBuf); }
+export function getParamsPtr(): usize { return changetype<usize>(params); }
+export function getNumParams(): i32 { return NUM_PARAMS; }
+export function getDisplayPtr(): usize { return changetype<usize>(display); }
+
+export function init(rate: f32, maxFrames: i32, channels: i32): void {
+  sr = <f64>rate;
+  for (let i = 0; i < 2 * NSTYLE * NG; i++) gest[i] = unchecked(GESTURES[i]);
+  for (let i = 0; i < NUM_PARAMS; i++) params[i] = DEFAULTS[i];
+  seed = 0x2545f491; player = 0; now = 0; clock = 0; left_ = 0; uBody = 1.0; kindNow = -1;
+  players.length = 0;
+  for (let s = 0; s < NSEC; s++) {
+    first[s] = players.length;
+    for (let k = 0; k < COUNT[s]; k++) {
+      const p = new Player(); p.sec = s; p.kind = KIND[s]; p.nth = k;
+      choose(p.kind);
+      for (let i = 0; i < 4; i++) { const st = new Str(); st.idx = i; st.midi = 12.0 * Math.log2(OPEN_HZ[i] / 440.0) + 69.0; p.strings.push(st); }
+      p.lag = 0.5 + 0.5 * chance(); p.tuning = chance(); p.vibRate = Math.exp(0.12 * chance()); p.vibDepth = Math.exp(0.35 * chance());
+      if (COUNT[s] == 1) { p.lag = 0; p.tuning = 0; p.vibRate = 1; p.vibDepth = 1; }
+      players.push(p);
+    }
+    part[s] = 0; exprNow[s] = 1.0; heldIn[s] = 0; busy[s] = 0;
+  }
+  first[NSEC] = players.length;
+  expr.fill(1.0);
+  woods.length = 0;
+  for (let i = 0; i < 5; i++) { const w = new Wooden(); w.build(max(0, i - 1), i == 0); woods.push(w); }
+  choose(0); strings = players[0].strings; sympathy.design();
+  for (let i = 0; i < 8; i++) fdnAt[i] = min(FDN_LEN - 1, <i32>(FDN_MS[i] * sr));
+  fdn.fill(0); fdnLp.fill(0); airL = 0; airR = 0; hallLen = -1.0;
+  smearL[0].set(0.0047); smearL[1].set(0.0113); smearR[0].set(0.0053); smearR[1].set(0.0127);
+  dynCtl = -1.0; dynKnob = -1.0; wheelV = -1.0; volume = 1.0; volumeNow = 1.0; keyStyle = -1; styleParam = -1; widthNow = -1.0;
+  controls(); styleParam = -1;
+}
+
+function controls(): void {
+  uPress = Math.pow(3.0, <f64>params[P_PRESS] - 0.5);
+  uPos = Math.pow(3.0, <f64>params[P_POS] - 0.5);
+  uNoise = <f64>params[P_NOISE] * 2.0; uScratch = uNoise * uNoise;
+  const start = <f64>params[P_START];
+  uStart = (0.005 + 0.6 * start * start * start) / 2.3;
+  uBite = 4.0 * <f64>params[P_BITE] * <f64>params[P_BITE];
+  uVary = 2.0 * <f64>params[P_VARY];
+  uBright = <f64>params[P_BRIGHT]; uRing = <f64>params[P_RING];
+  uRes = 4.0 * <f64>params[P_RES] * <f64>params[P_RES];
+  const knob = <f64>params[P_DYN];
+  if (dynKnob < 0.0) dynKnob = knob;
+  else if (Math.abs(knob - dynKnob) > 0.001) { dynKnob = knob; setDynamic(knob); }
+  const s = <i32>(params[P_STYLE] + 0.5);
+  if (s != styleParam) { styleParam = s; keyStyle = -1; }
+  const wide = <f64>params[P_WIDTH];
+  if (wide != widthNow) {
+    widthNow = wide;
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i], n = COUNT[p.sec];
+      const x = wide * (SEAT[p.sec] + (n > 1 ? SPAN[p.sec] * (2.0 * <f64>p.nth / <f64>(n - 1) - 1.0) : 0.0)), a = (clamp(x, -1.0, 1.0) * 0.7 + 1.0) * Math.PI * 0.25;
+      p.gl = Math.cos(a); p.gr = Math.sin(a);
+    }
+  }
+}
+function setDynamic(d: f64): void {
+  dynCtl = clamp(d, 0.0, 1.0);
+  for (let k = 0; k < players.length; k++) for (let i = 0; i < 4; i++) if (players[k].strings[i].held) players[k].strings[i].dyn = dynCtl;
+}
+function playStyle(): i32 { return keyStyle >= 0 ? keyStyle : min(NSTYLE - 1, max(0, styleParam)); }
+function natural(midi: f64): i32 {
+  for (let i = 3; i > 0; i--) if (midi >= 12.0 * Math.log2(OPEN_HZ[i] / 440.0) + 68.6) return i;
+  return 0;
+}
+function pick(midi: f64): Str {
+  let best: Str | null = null;
+  for (let i = 3; i >= 0; i--) {
+    if (midi < 12.0 * Math.log2(OPEN_HZ[i] / 440.0) + 68.6 && i > 0) continue;
+    if (!strings[i].held) return strings[i];
+    if (!best) best = strings[i];
+  }
+  let oldest = best ? best! : strings[0];
+  for (let i = 0; i < 4; i++) if (strings[i].age > oldest.age) oldest = strings[i];
+  return oldest;
+}
+function sound(id: i32, midi: f64, dyn: f64): void {
+  const style = playStyle();
+  let k = style == S_AHARM ? 4 : style == S_NHARM ? 2 : 1, low = midi - 12.0 * Math.log2(<f64>k);
+  if (low < lowest) { k = 1; low = midi; }
+  const st = pick(low); st.age = 0;
+  startNote(st, id, low, dyn, style, k, false);
+}
+
+function serving(sec: i32): i32 { return max(1, <i32>Math.round(<f64>COUNT[sec] * <f64>params[P_COUNT])); }
+function give(sec: i32, id: i32, midi: f64, dyn: f64): void {
+  takeBack(sec, id); // the same key again
+  if (heldIn[sec] == KEYS) takeBack(sec, keysIn[sec * KEYS]);
+  const n = serving(sec), nth = heldIn[sec]++;
+  keysIn[sec * KEYS + nth] = id;
+  const low = 69.0 + 12.0 * Math.log2(K_HZ[KIND[sec] * 4] / 440.0);
+  while (midi < low - 0.5) midi += 12.0;
+  const loose = 2.0 * <f64>params[P_TIME], apart = 2.0 * <f64>params[P_TUNE];
+  for (let k = 0; k < n; k++) {
+    if (nth >= 2 && n > 1 && k % 2 != nth % 2) continue; // more than two tones at once: the desks divide them
+    const p = players[first[sec] + k], alone = COUNT[sec] == 1;
+    // a section is together to about a hundredth of a second and tuned to some hundredths of a semitone
+    const late = alone ? 0.0 : clamp(loose * (0.007 * p.lag + 0.005 * (1.0 + chance())), 0.0, 0.08);
+    p.put(clock + late * sr, id, midi + (alone ? 0.0 : 0.045 * apart * p.tuning), clamp(dyn * (alone ? 1.0 : 1.0 + 0.12 * chance()), 0.0, 1.0));
+  }
+}
+function takeBack(sec: i32, id: i32): void {
+  let at = 0; const from = sec * KEYS, n = heldIn[sec];
+  while (at < n && keysIn[from + at] != id) at++;
+  if (at == n) return; // not one of this section's
+  for (; at < n - 1; at++) keysIn[from + at] = keysIn[from + at + 1];
+  heldIn[sec] = n - 1;
+  const loose = 2.0 * <f64>params[P_TIME];
+  for (let i = first[sec]; i < first[sec + 1]; i++) {
+    const p = players[i];
+    p.put(clock + (COUNT[sec] == 1 ? 0.0 : loose * (0.007 * p.lag + 0.005) * sr), id, 0.0, -1.0);
+  }
+}
+
+// from a keyboard with "All strings": who has this note in a comfortable place
+function inRange(sec: i32, m: f64): bool {
+  return sec == 1 ? m >= 64.0 : sec == 2 ? m >= 57.0 && m < 79.0 : sec == 3 ? m >= 50.0 && m < 65.0 : sec == 4 ? m >= 36.0 && m < 55.0 : sec == 5 && m < 41.0;
+}
+export function noteOn(id: i32, freq: f32, velocity: f32): void {
+  controls();
+  const m = 69.0 + 12.0 * Math.log2(<f64>freq / 440.0), v = dynCtl >= 0.0 ? dynCtl : clamp(<f64>velocity, 0.0, 1.0);
+  const inst = (id >> 11) & 63;
+  if (inst > 0) { const s = min(NSEC, inst) - 1; part[s] = (id >> 7) & 15; give(s, id, m, v); return; }
+  if (m < 24.0) { const k = <i32>Math.round(m) - 7; if (k >= 0 && k < NSTYLE) keyStyle = k; return; } // the lowest keys pick the style
+  const who = <i32>(params[P_WHO] + 0.5);
+  if (who > 0) { part[who - 1] = 0; give(min(NSEC, who) - 1, id, m, v); return; }
+  for (let s = 1; s < 6; s++) if (inRange(s, m)) { part[s] = 0; give(s, id, m, v); }
+}
+export function noteOff(id: i32): void {
+  const inst = (id >> 11) & 63;
+  if (inst > 0) { takeBack(min(NSEC, inst) - 1, id); return; }
+  for (let s = 0; s < NSEC; s++) takeBack(s, id);
+}
+// the controllers of one part of a MIDI file: expression is that part's loudness
+export function partControl(which: i32, num: i32, value: f32): void {
+  if (num == 11) expr[which & 15] = <f64>value;
+  else if (num == 121) expr.fill(1.0);
+}
+export function controlChange(num: i32, value: f32): void {
+  if (num == 1 || num == 2) setDynamic(<f64>value);
+  else if (num == 11) volume = <f64>value;
+  else if (num == 121) { dynCtl = -1.0; volume = 1.0; expr.fill(1.0); }
+  else if (num == 120 || num == 123) { heldIn.fill(0); for (let k = 0; k < players.length; k++) { const p = players[k]; p.size = 0; p.turn(); for (let i = 0; i < 4; i++) release(p.strings[i]); p.done(); } }
+  controls();
+}
+
+@inline function soften(x: f64): f64 {
+  const a = Math.abs(x);
+  if (a <= 0.8) return x;
+  const y = 0.8 + 0.2 * Math.tanh((a - 0.8) * 5.0);
+  return x < 0 ? -y : y;
+}
+function level(i: i32): f64 { const v = <f64>params[i]; return v < 0.005 ? 0.0 : Math.pow(10.0, (v - 0.75) * 2.0); }
+
+function render(): void {
+  now += <f64>CHUNK / sr;
+  sumL.fill(0); sumR.fill(0);
+  for (let i = 0; i < 5; i++) { woods[i].bl.fill(0); woods[i].br.fill(0); woods[i].idle += woods[i].idle < 1 << 29 ? CHUNK : 0; }
+  for (let s = 0; s < NSEC; s++) {
+    exprNow[s] += (expr[part[s]] - exprNow[s]) * clamp(<f64>CHUNK / (0.02 * sr), 0.0, 1.0);
+    const n = serving(s), kind = KIND[s];
+    const wood = woods[s == 0 ? 0 : kind + 1];
+    // a group's loudness does not hang on how many play
+    const g = exprNow[s] * level(P_MIX + CHAIR[s]) * Math.pow(10.0, (MIX[s]) / 20.0) / Math.sqrt(<f64>n);
+    let peak = 0.0;
+    for (let i = first[s]; i < first[s + 1]; i++) {
+      const p = players[i];
+      while (p.size > 0 && p.at[p.head] <= clock) p.play();
+      const st = p.strings;
+      if (!st[0].active && !st[1].active && !st[2].active && !st[3].active) continue;
+      p.turn(); one.fill(0);
+      for (let k = 0; k < 4; k++) if (st[k].active) runString(st[k], one, CHUNK);
+      if (s == 0) sympathy.run(one, CHUNK, RES[0] * uRes);
+      p.done();
+      const gl = g * p.gl, gr = g * p.gr, bl = wood.bl, br = wood.br;
+      for (let j = 0; j < CHUNK; j++) { const x = unchecked(one[j]); unchecked(bl[j] += gl * x); unchecked(br[j] += gr * x); const a = Math.abs(x) * g; if (a > peak) peak = a; }
+      wood.idle = 0;
+    }
+    busy[s] = Math.max(busy[s] * 0.985, peak * wood.gain);
+  }
+  for (let i = 0; i < 5; i++) woods[i].run(sumL, sumR);
+  clock += <f64>CHUNK;
+
+  const gain = 0.7 * Math.pow(10.0, (<f64>params[P_LEVEL] - 0.75) * 2.0), hall = <f64>params[P_HALL], damp = <f64>params[P_DAMP];
+  const len = 0.75 * Math.pow(2.0, (<f64>params[P_LENGTH] - 0.3) * 5.0), wet = 0.34 * 4.0 * hall * hall * Math.min(1.0, Math.sqrt(1.1 / len));
+  if (len != hallLen || damp != hallDamp) designHall(len, damp);
+  const airLp = 1.0 - Math.exp(-2.0 * Math.PI * (15000.0 - 11000.0 * hallDamp) / sr);
+  for (let i = 0; i < CHUNK; i++) {
+    volumeNow += (volume - volumeNow) * 0.002;
+    const g = gain * volumeNow, l = unchecked(sumL[i]) * g, r = unchecked(sumR[i]) * g;
+    unchecked(sumL[i] = l); unchecked(sumR[i] = r);
+    airL += (l - airL) * airLp; airR += (r - airR) * airLp;
+    unchecked(hallL[i] = airL + 0.3 * airR); unchecked(hallR[i] = airR + 0.3 * airL);
+  }
+  for (let i = 0; i < 2; i++) { smearL[i].run(hallL, CHUNK); smearR[i].run(hallR, CHUNK); }
+  let peak = 0.0;
+  for (let i = 0; i < CHUNK; i++) {
+    const xl = unchecked(hallL[i]), xr = unchecked(hallR[i]);
+    let sum = 0.0;
+    for (let k = 0; k < 8; k++) {
+      const r = unchecked(fdn[k * FDN_LEN + ((fdnPos - fdnAt[k]) & (FDN_LEN - 1))]), p = unchecked(fdnP[k]);
+      const y = (1.0 - p) * r * unchecked(fdnG[k]) + p * unchecked(fdnLp[k]);
+      unchecked(fdnLp[k] = y); unchecked(fdnV[k] = y); sum += y;
+    }
+    sum *= 0.25;
+    for (let k = 0; k < 8; k++) unchecked(fdn[k * FDN_LEN + fdnPos] = (k & 1 ? -xr : xl) + fdnV[k] - sum);
+    fdnPos = (fdnPos + 1) & (FDN_LEN - 1);
+    const l = soften(unchecked(sumL[i]) + wet * (fdnV[0] + fdnV[3] - fdnV[4] + fdnV[6]) * 0.7);
+    const r = soften(unchecked(sumR[i]) + wet * (fdnV[1] - fdnV[2] + fdnV[5] + fdnV[7]) * 0.7);
+    unchecked(ready[i] = <f32>l); unchecked(ready[CHUNK + i] = <f32>r);
+    peak = Math.max(peak, Math.max(Math.abs(l), Math.abs(r)));
+  }
+  for (let s = 0; s < NSEC; s++) display[s] = <f32>busy[s];
+  display[10] = <f32>Math.max(<f64>display[10] * 0.98, peak);
+  display[11] = <f32>playStyle();
+  display[12] = <f32>params[P_COUNT];
+}
+
+export function process(numFrames: i32): void {
+  controls();
+  const left = changetype<usize>(outBuf), right = left + (<usize>MAX_FRAMES << 2);
+  for (let i = 0; i < numFrames; ) {
+    if (left_ == 0) { render(); left_ = CHUNK; }
+    const n = min(left_, numFrames - i), from = CHUNK - left_;
+    for (let k = 0; k < n; k++) { store<f32>(left + (<usize>(i + k) << 2), unchecked(ready[from + k])); store<f32>(right + (<usize>(i + k) << 2), unchecked(ready[CHUNK + from + k])); }
+    left_ -= n; i += n;
+  }
+}
+
+// ---- hooks for fit/ and tests/ ----
+export function labTone(kind: i32, i: i32, db: f64): void { TONE[kind * NTONE + i] = db; }
+export function labGain(kind: i32, db: f64): void { K_GAIN[kind] = db; }
+export function labBuild(): void { for (let i = 0; i < 5; i++) woods[i].build(max(0, i - 1), i == 0); }
+export function labActive(): i32 { let n = 0; for (let k = 0; k < players.length; k++) for (let i = 0; i < 4; i++) if (players[k].strings[i].active) n++; return n; }

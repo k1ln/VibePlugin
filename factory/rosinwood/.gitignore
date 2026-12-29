@@ -1,5 +1,6 @@
 assembly.ts
-rosinwood.wasm
+strings.ts
+*.wasm
 test.html
 *.vstai
 demo/

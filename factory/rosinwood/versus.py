@@ -3,13 +3,15 @@
     python3 factory/rosinwood/versus.py <recording> <score.mid> [name] [beats] [bpm]
 Recording: "BachAllemanda_18042013", QMUL Listening Room, CC0, https://archive.org/details/BachAllemanda_18042013
 Score: Mutopia BWV1004/bwv-1004_1.mid, CC BY-SA 3.0. Neither is part of this repository.
+Quick notes: the Giga of the same partita, played by Sergey Dolgunov (jamendo album 129496, CC BY-NC-SA 3.0, on archive.org),
+score Mutopia bwv-1004_4_giga.mid: versus.py <recording> <score.mid> fast 120 80,90,100
 The model plays the score with the player's own timing and note loudness.
-Writes to demo/: real-violin-solo.wav, model-solo-<violin>.wav, solo-real-then-model-<violin>.wav (phrase by phrase, equal loudness).
+Writes to demo/: real-violin-solo.wav, model-solo-<violin>.wav, solo-real-then-model-<violin>.wav (phrase by phrase, equal loudness; a voice says which is which).
 """
 import sys, wave
 from pathlib import Path
 HERE = Path(__file__).resolve().parent; sys.path[:0] = [str(HERE), str(HERE / "fit")]
-import env, numpy as np, data, metric, midi, phrases
+import env, numpy as np, data, metric, midi, phrases, say
 SR, HOP, WIN = 44100, 1024, 4096
 BEATS = 64  # the first half, sixteen bars
 BPMS = (50, 60, 70, 80, 90)
@@ -74,7 +76,7 @@ def matched(recording, mid):
 
 if __name__ == "__main__":
     name = sys.argv[3] if len(sys.argv) > 3 else "solo"
-    if len(sys.argv) > 5: BEATS, BPMS = int(sys.argv[4]), (int(sys.argv[5]),)
+    if len(sys.argv) > 5: BEATS, BPMS = int(sys.argv[4]), tuple(int(v) for v in sys.argv[5].split(","))
     real, ns, at, _ = matched(sys.argv[1], sys.argv[2])
     t0 = ns[0][0] - .1; end = ns[-1][1] + .3
     save(f"real-violin-{name}.wav", even(real[int(max(t0, 0) * SR):int(end * SR)]))
@@ -84,5 +86,5 @@ if __name__ == "__main__":
         for q in range(0, BEATS, 8):
             a, b = at(q) - .03, at(min(q + 8, BEATS)) + (.2 if q + 8 >= BEATS else -.03)
             r, y = real[int(max(a, 0) * SR):int(b * SR)], x[int((a - t0) * SR):int((b - t0) * SR)]
-            out += [fade(even(r)), np.zeros((SR // 3, 2)), fade(even(y)), np.zeros((SR * 2 // 3, 2))]
+            out += [say.word("real"), fade(even(r)), np.zeros((SR // 3, 2)), say.word("plugin"), fade(even(y)), np.zeros((SR * 2 // 3, 2))]
         save(f"{name}-real-then-model-{'AB'[violin]}.wav", np.concatenate(out))

@@ -1,0 +1,43 @@
+{
+  "name": "Rosinwood Strings",
+  "isInstrument": true,
+  "explanation": "A string orchestra computed in real time from physics: a solo violin, eight first and seven second violins, five violas, four cellos and two basses. Every player has four strings and a bow of their own, comes in a hair early or late, and is tuned a little differently. No samples are played. The engine is that of Rosinwood Violin; each family's strings and body are its own, fitted to recordings of string sections. Multi-part MIDI files find their sections by name.",
+  "assembly": "factory/rosinwood/strings.ts",
+  "out": "factory/rosinwood/x.vstai",
+  "guiFile": "factory/rosinwood/gui-strings.html",
+  "publishedAt": 1798502400000,
+  "theme": {
+    "accent": "#d8b25a",
+    "accent2": "#8a6420"
+  },
+  "params": [
+    { "name": "Section", "index": 0, "min": 0, "max": 10, "default": 0 },
+    { "name": "Style", "index": 1, "min": 0, "max": 16, "default": 0 },
+    { "name": "Players", "index": 2, "min": 0, "max": 1, "default": 1 },
+    { "name": "Looseness", "index": 3, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Tuning spread", "index": 4, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Vibrato depth", "index": 5, "min": 0, "max": 2, "default": 1 },
+    { "name": "Vibrato speed", "index": 6, "min": 0.5, "max": 1.5, "default": 1 },
+    { "name": "Bow start", "index": 7, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Bow pressure", "index": 8, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Contact point", "index": 9, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Brightness", "index": 10, "min": -1, "max": 1, "default": 0 },
+    { "name": "Scratch", "index": 11, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Bite", "index": 12, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Human touch", "index": 13, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Resonance", "index": 14, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "String ring", "index": 15, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Hall", "index": 16, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Hall length", "index": 17, "min": 0, "max": 1, "default": 0.45 },
+    { "name": "Hall damping", "index": 18, "min": 0, "max": 1, "default": 0.45 },
+    { "name": "Width", "index": 19, "min": 0, "max": 1, "default": 1 },
+    { "name": "Level", "index": 20, "min": 0, "max": 1, "default": 0.75 },
+    { "name": "Dynamic", "index": 21, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Solo violin", "index": 22, "min": 0, "max": 1, "default": 0.75 },
+    { "name": "Violins I", "index": 23, "min": 0, "max": 1, "default": 0.75 },
+    { "name": "Violins II", "index": 24, "min": 0, "max": 1, "default": 0.75 },
+    { "name": "Violas", "index": 25, "min": 0, "max": 1, "default": 0.75 },
+    { "name": "Cellos", "index": 26, "min": 0, "max": 1, "default": 0.75 },
+    { "name": "Basses", "index": 27, "min": 0, "max": 1, "default": 0.75 }
+  ]
+}
