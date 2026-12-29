@@ -20,10 +20,15 @@ def midi_of(name):
 def hz(m):
     return 440.0 * 2 ** ((m - 69) / 12)
 
-def load(path, sr=SR):
-    out = subprocess.run(["ffmpeg", "-v", "quiet", "-i", str(path), "-f", "f32le", "-ac", "1", "-ar", str(sr), "-"],
+def load(path, sr=SR, stereo=False):
+    """Mono (n,), or with stereo the two channels (n, 2) if the file has two different ones."""
+    out = subprocess.run(["ffmpeg", "-v", "quiet", "-i", str(path), "-f", "f32le", "-ac", "2" if stereo else "1", "-ar", str(sr), "-"],
                          capture_output=True, check=True).stdout
-    return np.frombuffer(out, np.float32).astype(np.float64)
+    x = np.frombuffer(out, np.float32).astype(np.float64)
+    if not stereo:
+        return x
+    x = x.reshape(-1, 2)
+    return x[:, 0] if np.abs(x[:, 0] - x[:, 1]).max() < 1e-4 else x
 
 def index():
     """Every usable recording as a dict: set, style, midi (as named), dyn, take, path."""
@@ -60,9 +65,9 @@ def strokes(x):
     edges = [max(0, i * 256 - 1024) for i in on] + [len(x)]
     return [(a, b) for a, b in zip(edges[:-1], edges[1:]) if b - a > 0.1 * SR]
 
-def audio(rec):
+def audio(rec, stereo=False):
     """The recording (or the stroke cut from it), silence trimmed."""
-    x = load(rec["path"])
+    x = load(rec["path"], stereo=stereo)
     if "seg" in rec:
         x = x[rec["seg"][0]: rec["seg"][1]]
     return trim(x)
@@ -71,8 +76,8 @@ def audio(rec):
 
 def envelope(x, hop=256, win=1024):
     n = max(1, (len(x) - win) // hop + 1)
-    pad = np.pad(x, (0, max(0, win - len(x))))
-    c = np.concatenate([[0.0], np.cumsum(pad * pad)])
+    power = x * x if x.ndim == 1 else (x * x).mean(1)
+    c = np.concatenate([[0.0], np.cumsum(np.pad(power, (0, max(0, win - len(x)))))])
     i = np.arange(n) * hop
     return np.sqrt((c[i + win] - c[i]) / win)
 

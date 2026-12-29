@@ -16,16 +16,18 @@ export function render(job) {
   const par = ex.getParamsPtr() >>> 2;
   let mem = new Float32Array(ex.memory.buffer);
   mem[par] = job.style;
-  mem[par + 1] = job.violin ?? 0;
+  ex.labViolin(job.violin ?? 0);
   for (const [i, v] of Object.entries(job.params ?? {})) mem[par + Number(i)] = v;
   if (job.gesture) for (const [i, v] of Object.entries(job.gesture)) ex.labGesture(job.violin ?? 0, job.style, Number(i), v);
   ex.process(1);
   if (job.body) { job.body.forEach((v, i) => ex.labBody(i, v)); ex.labDesign(); }
   if (job.vib) ex.labVibrato(...job.vib);
   if (job.room) ex.labRoom(...job.room);
+  if (job.nowood) ex.labWood(60, 0);
   if (job.dry) ex.labDry(1);
+  if (job.recorded) ex.labAsRecorded(1); // swell into the note as the recorded player did
   const total = Math.ceil(job.dur * sr), off = Math.floor(job.off * sr);
-  const out = new Float32Array(total);
+  const out = new Float32Array(total), right = new Float32Array(total);
   ex.noteOn(job.midi, 440 * 2 ** ((job.midi - 69) / 12), job.vel);
   const at = ex.getOutputPtr() >>> 2;
   let released = false, next = 0;
@@ -37,10 +39,16 @@ export function render(job) {
     if (n <= 0) { ex.noteOff(job.midi); released = true; continue; }
     ex.process(n);
     mem = new Float32Array(ex.memory.buffer);
-    for (let i = 0; i < n; i++) out[done + i] = 0.5 * (mem[at + i] + mem[at + 8192 + i]);
+    for (let i = 0; i < n; i++) {
+      out[done + i] = job.stereo ? mem[at + i] : 0.5 * (mem[at + i] + mem[at + 8192 + i]);
+      if (job.stereo) right[done + i] = mem[at + 8192 + i];
+    }
     done += n;
   }
-  return out;
+  if (!job.stereo) return out;
+  const both = new Float32Array(total * 2); // left, then right
+  both.set(out); both.set(right, total);
+  return both;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

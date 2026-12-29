@@ -10,7 +10,13 @@ are only used to fit the model's numbers.
 | String | Modal: stiff, lossy, up to 110 transverse and 8 torsional modes per string, each an exactly solved oscillator. A second plane of motion for plucked and struck notes. |
 | Bow | Point contact with rosin friction that falls as the contact warms. Solved in closed form each step. Force is set relative to the playable (Schelleng) range. |
 | Player | Bow speed, force and contact point per style and dynamic; vibrato; corrects its own pitch by timing the stick-slip cycles. |
-| Body | 56 resonances plus high- and low-pass, fitted per violin. Small four-line room. |
+| Start of a note | The string begins in its bowed motion, but faintly, and swells as the bow gains speed (**Bow start**, 5 ms to 0.6 s). A separate stroke dips before it grows, a slurred note hardly does, and quick notes get quick strokes. **Bite** is the bow's own sound at the start: full after a rest, less when notes follow on (**On later notes**). |
+| Scratch | Friction grain plus pink hair noise, louder while the string slips. It wanders within a note and differs from note to note (**Human touch** also varies stroke, contact point and pitch a little). |
+| Body | 56 resonances plus high- and low-pass, fitted per violin. Violin A has one set per stereo side, as its recordings are very wide; **Width** narrows it, and adding both sides to mono cancels no more than the recordings do. |
+| Wood grain | 120 narrow resonances per side (`fit/wood.py`), and with vibrato a separate slow swell of each overtone, energy-neutral. In the recordings vibrato moves every overtone 3 to 6 dB by itself, and notes without vibrato stand nearly still; a model without this sounds digital (`fit/alive.py`). **Grain** sets the resonances. |
+| Tone corrections | Treble above 3 kHz per string and a cut near 190 / 225 Hz, both set against the solo samples (`fit/strings.py`, `fit/harmonics.py`). |
+| Hall | Eight delay lines; low tones last longer than high ones. **Hall**, **Length** and **Damping**; the default level is set so that an old note dies under the next as fast as on a real solo violin (`fit/clear.py`), and the bow leaves the old string at once when another note follows. |
+| Evenness | A level correction per violin and semitone, so that the body's quiet notes do not drop out. |
 
 Two violins, fitted separately: **A** (`audio/Strings/Solo Violin`) and **B** (`audio/Strings_2/violin`).
 
@@ -22,16 +28,28 @@ on a held note. Expression (CC 11) is volume, aftertouch is vibrato depth.
     node factory/rosinwood/pack.mjs               # rosinwood-violin.vstai (+ test.html) and the gallery copy
     python3 factory/rosinwood/tests/behaviour.py  # pitch, every style, every control, silence after release
     python3 factory/rosinwood/tests/dynamics.py   # piano -> forte -> piano on a held note
+    node factory/rosinwood/tests/playing.mjs      # notes start softly, fast notes are heard, none dies, no two alike
+    node factory/rosinwood/tests/params.mjs       # spec.json, engine and panel have the same controls
     python3 factory/rosinwood/tests/body_match.py # the fitter's filter equals the engine's
     node factory/rosinwood/tests/speed.mjs        # CPU load
     node factory/rosinwood/tests/demo.mjs         # demo/*.wav
+    python3 factory/rosinwood/fit/phrases.py      # note starts and joins against the recorded phrases
+    python3 factory/rosinwood/fit/noise.py        # bow noise and ring-out against the recordings
+    python3 factory/rosinwood/summer.py --play    # the listening benchmark: Vivaldi, Summer, Presto (MIDI and wav)
+    python3 factory/rosinwood/versus.py REC MID   # one real violin alone, then the model with the same timing (sources in the file)
+    python3 factory/rosinwood/fit/solo.py REC MID # the same comparison in numbers
+    python3 factory/rosinwood/cremona.py DIR REC MID # beside Cremona in Faust and a real violin, to hear and in numbers
+    python3 factory/rosinwood/fit/clear.py REC MID [DIR] # how clearly notes stand apart
+    python3 factory/rosinwood/fit/sharp.py REC MID # pitch and brightness against real violins
+    python3 factory/rosinwood/fonts/build.py DIR  # the panel's embedded fonts (SIL OFL, see fonts/)
     python3 factory/rosinwood/fit/compare.py      # demo/real-then-model/*.wav
 
 ## Fitting
 
     python3 factory/rosinwood/fit/survey.py       # analyse the recordings (once)
     factory/rosinwood/fit/round.sh 45             # body, playing styles, body again (over an hour)
-    python3 factory/rosinwood/fit/levels.py       # loudness, always last
+    python3 factory/rosinwood/fit/levels.py       # loudness per style, after fitting
+    python3 factory/rosinwood/fit/evenness.py     # level per pitch, then: node factory/rosinwood/build.mjs
     python3 factory/rosinwood/fit/evaluate.py     # scores
     python3 factory/rosinwood/fit/ceiling.py      # what real takes and a sawtooth score
 
@@ -47,24 +65,35 @@ the average spectrum.
 
 The formula was fixed before fitting. Changed afterwards: onset trimming (-30 dB, -20 dB for plucked and
 struck notes, applied to both signals), and a bug where very quiet renders were normalised wrongly.
+Scoring uses the slow note starts of the recorded players (`labAsRecorded`), and none of the plugin's
+random differences between notes. Violin A is compared in stereo, by the power of both channels: adding them to mono
+first, as was done until 29 December, cancels up to 9 dB of single harmonics and taught the model a thin sound.
 `with hiss` adds each recording's own background noise to the model's render; headline figures do not use it.
 The playing styles fitted last (pizzicato, snap pizz, col legno battuto) were fitted with it.
 
-## Results (27 December 2026)
+## Results (29 December 2026)
 
-Held-out pitches (never fitted, violin B only): **match 73.9, tone 83.7**. All fitted pitches: 75.7 / 85.2.
+Held-out pitches (never fitted, violin B only): **match 72.6, tone 83.3**. All fitted pitches: 75.0 / 84.8.
+The table is from the build before the new hall, scratch and wood grain; single styles have moved by up to 3 points since
+(col legno battuto and pizzicato down, spiccato A up).
 
 | Style | Model match / tone | Two real takes | Sawtooth |
 | --- | --- | --- | --- |
+| Sustain A | 84.3 / 89.9 | - | - |
 | Sustain B (held out) | 74.0 / 84.5 | 77.1 / 92.7 | 65.6 / 74.1 |
 | Molto vibrato B (held out) | 81.9 / 89.0 | 81.0 / 90.1 | 75.1 / 79.6 |
 | Spiccato B (held out) | 73.7 / 81.4 | 73.1 / 83.8 | 60.6 / 75.9 |
 | Martele B (held out) | 72.0 / 86.5 | 85.2 / 93.5 | 74.9 / 81.6 |
-| Spiccato A | 77.2 / 86.1 | 85.0 / 89.7 | 61.5 / 78.3 |
-| Pizzicato A | 71.0 / 83.0 | 91.6 / 93.4 | 43.2 / 61.3 |
+| Spiccato A | 78.6 / 86.9 | 87.0 / 90.5 | 61.8 / 78.4 |
+| Pizzicato A | 71.1 / 82.7 | 92.0 / 93.6 | 44.8 / 62.6 |
 | Col legno battuto B (held out) | 56.6 / 77.4 | 79.2 / 81.3 | 44.8 / 75.7 |
 
 Full tables: `fit/evaluate.py`, `fit/ceiling.py`. A 95 % match was the goal and is **not** reached.
+
+Bow noise at Scratch 0 dB sits below the recorded held notes (`TAME` in `dsp/violin.ts`; the user found it too loud).
+
+Against a real solo violin (Bach) the energy per band is off by 4.0 dB for Cremona in Faust, 4.1 for violin A and
+4.2 for violin B (`cremona.py`; other instrument and room, so a rough guide only).
 
 ## Limits
 
@@ -73,4 +102,52 @@ Full tables: `fit/evaluate.py`, `fit/ceiling.py`. A 95 % match was the goal and 
 - No sympathetic resonance of the unused strings.
 - Plucked notes are the weakest: the decay of a real pluck differs note by note with the body, which the
   model does not do yet. Coupling each partial's damping to the body response is the next thing to try.
+- Separate slow strokes dip about 5 dB at the bow change, the recorded ones about 10.
+- Sul ponticello and natural harmonics often do not settle into a clean one-slip bow motion.
+- Against a real solo violin (Bach, another instrument and room) overtones still move less in quick notes, and violin B is duller above 2 kHz.
+- No free recording of the Vivaldi solo part without orchestra was found; never tune against the orchestra.
 - Checked by measurement only: not listened to, and not loaded in a DAW.
+
+## No two strokes alike
+
+`fit/lifelike.py` compares repeated notes of a violinist playing alone (Bach, Allemanda and Gigue) with the model's.
+The same note played again differed by about 4 dB per overtone and 7 cents there, 2 to 3 dB between takes of the
+samples, but only 0.7 dB and 1.5 cents in the model: the machine-like part of quick passages. Every stroke now has its
+own colour, drift and pitch (`LIFE` in `dsp/violin.ts`, scaled by Human touch; off while fitting): about 3 dB and 6 cents.
+Quick strokes crest and ease off, the open G has no vibrato and rings on, and the bow is lifted at the end of a long note.
+Still short of the recordings: how much the colour moves within one note (about 1.5 dB against 3; for the quick notes of
+the Gigue part of the difference is its hall and inexact note cuts).
+
+`versus.py <recording> <score.mid> fast 120 140` writes the Gigue comparison. Only recordings of a violin alone are used.
+The slow-start test averages three random seeds; its limit is unchanged.
+
+## The four strings and the weight of the bow
+
+Every note goes to the highest string it can be played on. When the bow crosses to another string, the one it leaves rings
+on, an open string longest; a new note on that string stops it. **String ring** scales this. In legato mode the finger stays
+on its string for up to seven semitones above the open one and the bow crosses beyond that. `fit/ringing.py` measures it on
+the solo Bach (150 ms after the change a crossed string is 4 to 7 dB louder than a refingered one), `tests/strings.mjs` tests the rule.
+
+The bow presses with 0.65 of the recorded players' weight, less in quick notes (`LIGHT`), and a light bow now also softens the
+tone (`ROUND`). Against the solo Bach the low notes of violin A went from 4.6 to about 2.8 dB off, the middle ones from 4.8 to 3.3;
+the high ones are about 0.7 dB further off (3.3) and about 2.5 dB short of treble. The match score plays the recorded pressure and does not see this.
+
+## What rings when the bow is off
+
+In the recorded plucks and short strokes the violin still sounds after half a second; the model used to be silent by then
+(`fit/resonance.py`: overtones at 450 ms -26 dB recorded, -70 before, -31 now). Three parts: the bow is lifted off the moving
+string instead of braking it, so the string swings on; `Resonance`, 48 modes of the wood (T60 about 0.55 s at 400 Hz);
+`Sympathy`, the open strings that nobody plays, driven through the bridge and silent while played. **Resonance** sets the last two,
+**String ring** the first. The wood is still 5 to 10 dB short of the recordings from 0.45 s on (part of that is their room).
+
+## One violin among many (and only one in the plugin)
+
+The plugin is violin A only; its panel, controls and presets no longer know a second one. The engine keeps violin B behind
+`labViolin` because all recordings that were kept out of the fitting are of it: the held-out score is measured there.
+
+`fit/many.py` finds the notes in thirteen recordings of violinists playing alone (Bach, Paganini, Pisendel, Khandoshkin;
+public domain or Creative Commons, not part of this repository) and in the model, and puts them side by side. With every player
+the colour shifts within a note (2.5 to 5.8 dB), and violin A had too much at 830 Hz and too little at 370 Hz and, high up, at 2 to 4 kHz.
+Now: the same note repeated differs by 5 dB and 6 cents (players 5 and 7.7), tone within the players' range in most bands.
+Still short: colour shifts within a note (about 2.4 dB against 3.8), level within long notes (1.7 against 3.1), sound between the overtones
+(6 to 8 dB; the two dry studio recordings are as clean as the model, so much of it is room).

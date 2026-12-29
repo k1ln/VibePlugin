@@ -33,7 +33,7 @@ def _k_coeffs(sr):
 
 def lufs(x, sr=SR):
     b1, a1, b2, a2 = _k_coeffs(sr)
-    y = lfilter(b2, a2, lfilter(b1, a1, x))
+    y = lfilter(b2, a2, lfilter(b1, a1, x, axis=0), axis=0)
     win, hop = int(0.4 * sr), int(0.1 * sr)
     if len(y) < win:
         z = np.array([np.mean(y ** 2)])
@@ -73,6 +73,10 @@ MEL_HZ = MEL_HZ[1:-1]
 WIN = np.hanning(NFFT)
 
 def mel_power(x):
+    """Mel band power per frame. Stereo (n, 2): the average of the two channels' power. (Adding the channels
+    first would cancel parts of a wide recording, several dB on some harmonics.)"""
+    if x.ndim == 2:
+        return (mel_power(x[:, 0]) + mel_power(x[:, 1])) / 2
     pad = np.pad(x, (NFFT // 2, NFFT))
     n = 1 + len(x) // HOP
     idx = np.arange(NFFT)[None, :] + HOP * np.arange(n)[:, None]

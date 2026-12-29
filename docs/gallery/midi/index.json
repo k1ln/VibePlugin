@@ -29,6 +29,24 @@
   "source": "https://archive.org/details/tartini-violin-sonata-the-devils-trill-alfredo-campoli-dvg"
  },
  {
+  "id": "vivaldi-summer-presto",
+  "title": "Vivaldi: Summer, Presto (solo violin, opening)",
+  "composer": "Vivaldi",
+  "seconds": 40,
+  "full": "vivaldi-summer-presto.mid",
+  "files": [
+   {
+    "file": "vivaldi-summer-presto.mid",
+    "name": "Solo violin"
+   }
+  ],
+  "loadFor": [
+   "rosinwood-violin"
+  ],
+  "credit": "Solo line taken from the score typeset by Anonymous (Mutopia Project), CC BY-SA 4.0; tempo and loudness added",
+  "source": "https://www.mutopiaproject.org/ftp/VivaldiA/O8/summer/"
+ },
+ {
   "id": "concert-beethoven-symphony-no-5-movements-1-2",
   "title": "Beethoven: Symphony No. 5 (movements 1-2)",
   "composer": "Beethoven",

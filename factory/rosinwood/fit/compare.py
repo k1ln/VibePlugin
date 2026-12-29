@@ -27,9 +27,10 @@ for (v, sid), recs in sorted(groups.items()):
             y = metric.normalise(x, -23.0)
             y *= min(1.0, 0.98 / (np.abs(y).max() + 1e-9))
             fade = min(441, len(y))
-            y[-fade:] *= np.linspace(1, 0, fade)
-            parts += [y, np.zeros(SR // 3)]
-        parts.append(np.zeros(SR // 2))
+            y = y if y.ndim == 2 else np.stack([y, y], 1)
+            y[-fade:] *= np.linspace(1, 0, fade)[:, None]
+            parts += [y, np.zeros((SR // 3, 2))]
+        parts.append(np.zeros((SR // 2, 2)))
     name = space.STYLES[sid].lower().replace(" ", "-")
     wavfile.write(out / f"violin-{'AB'[v]}-{sid:02d}-{name}.wav", SR, (np.concatenate(parts) * 32767).astype(np.int16))
 print("written to", out)

@@ -88,7 +88,7 @@ def fit_style(violin, sid, model, pool, gens, sigma=0.18):
     if len(long) >= 3 and style not in ("Trill", "Tremolo"):
         base[I("vdepth")] = min(45.0, float(np.median([r["vdepth"] for r in long])))
         base[I("vrate")] = float(np.clip(np.median([r["vrate"] for r in long]), 4.0, 7.5))
-    body = model["bodies"][violin]
+    body = tables.body_of(model, violin)
     room = [model["room_mix"][violin], model["room_rt"][violin]]
 
     def losses(us):
@@ -122,7 +122,7 @@ def fit_room(violin, model, pool, gens=12):
         if r["violin"] == violin and not r["held"]:
             groups.setdefault(r["sid"], []).append(r)
     recs = sum((targets.spread(v, 4) for v in groups.values()), [])
-    body = model["bodies"][violin]
+    body = tables.body_of(model, violin)
     lo, hi = np.array([0.0, 0.15]), np.array([0.6, 2.5])
 
     def losses(us):
@@ -160,11 +160,12 @@ if __name__ == "__main__":
     only = [space.STYLES.index(s) for s in sys.argv[2:]] or range(len(space.STYLES))
     model = tables.read()
     with Pool(12) as pool:
-        if len(sys.argv) <= 2:
-            for violin in (0, 1):
+        violins = [int(v) for v in os.environ.get("VIOLINS", "0 1").split()]
+        if len(sys.argv) <= 2 or os.environ.get("ROOM"):
+            for violin in violins:
                 fit_room(violin, model, pool)
         for sid in only:
-            for violin in (0, 1):
+            for violin in violins:
                 t = time.time()
                 if fit_style(violin, sid, model, pool, gens, sigma) is None:
                     continue

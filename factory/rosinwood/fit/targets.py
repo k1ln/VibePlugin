@@ -40,7 +40,7 @@ def _decoded(path, seg, n):
     r = dict(path=path)
     if seg:
         r["seg"] = seg
-    return data.audio(r)[:n]
+    return data.audio(r, stereo=True)[:n]
 
 # plucked and struck notes are aligned on the blow itself, not on a finger or bow hair touching before it
 STRUCK = tuple(space.STYLES.index(s) for s in ("Pizzicato", "Snap pizz", "Col legno battuto"))
@@ -56,7 +56,7 @@ def real_audio(r):
 def _hiss(path):
     """The recording's background noise per mel band: its quietest tenth of a second, if it has a
     really quiet one (35 dB under the loudest); otherwise none is assumed."""
-    x = data.load(path)
+    x = data.load(path, stereo=True)
     S = metric.mel_power(x)
     total = np.convolve(S.sum(1), np.ones(9) / 9, mode="valid")
     i = int(np.argmin(total))
@@ -78,7 +78,7 @@ def job(r):
     j = dict(style=r["sid"], violin=r["violin"], midi=r["midi"] + r["cents"] / 100, vel=r["vel"],
              off=r["off"] if r["off"] + 0.25 <= MAXLEN else MAXLEN + 1, dur=n,
              # output level far down, so no fit can use the output soft-clipper as part of the instrument
-             params={14: 0.0})
+             params={14: 0.0}, recorded=True, stereo=r["violin"] == 0)
     # play it with the vibrato that was played, where the note is long enough to tell
     if r["off"] > 1.2 and r["sid"] not in (S["Trill"], S["Tremolo"]):
         j["vib"] = [min(r["vdepth"], 45.0), r["vrate"], -1]

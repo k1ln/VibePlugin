@@ -42,7 +42,8 @@ for violin in (0, 1):
             check(tail < 0.02 * max(peak, 1e-9), f"{name} v{violin} midi {midi}: still sounding 3 s after release ({tail / max(peak, 1e-9):.3f})")
 
 # every control at its ends
-for i, lo, hi in ((2, 0, 1), (3, 0, 1), (4, 0, 1), (5, 0, 1), (6, 0, 1), (7, 0, 1), (8, 0, 2), (9, .5, 1.5), (10, -1, 1), (11, .7, 1.4), (12, 0, 1), (14, 0, 1)):
+for i, lo, hi in ((2, 0, 1), (3, 0, 1), (4, 0, 1), (5, 0, 1), (6, 0, 1), (7, 0, 1), (8, 0, 2), (9, .5, 1.5), (10, -1, 1), (11, .7, 1.4), (12, 0, 1), (14, 0, 1),
+                  (16, 0, 1), (17, 0, 1), (18, 0, 1), (19, 0, 1), (20, 0, 1.5), (21, 0, 1), (22, 0, 1), (23, 0, 1)):
     for v in (lo, hi):
         for midi in (55, 93):
             x = R.render(style=0, midi=midi, vel=0.9, off=1.0, dur=1.5, params={i: v})

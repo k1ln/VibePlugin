@@ -41,9 +41,9 @@ function play(name, events, seconds) {
 
 const line = (start, step, notes, len = 0.95, vel = 0.65) => notes.flatMap((m, i) => m ? [[start + i * step, "on", m, vel], [start + (i + len) * step, "off", m]] : []);
 
-for (const violin of [0, 1]) {
+for (const violin of [0]) {
   const v = "violin-" + "AB"[violin];
-  const set = [0, "par", 1, violin];
+  const set = [0, "par", 1, .5];
   // one held note, piano to forte and back with the mod wheel
   play(`${v}-piano-forte-sweep`, [set, [0, "cc", 1, 0], [0.1, "on", 69, 0.1],
     ...Array.from({ length: 500 }, (_, i) => [0.1 + i * 0.016, "cc", 1, 1 - Math.abs(i - 250) / 250]), [8.2, "off", 69]], 9.5);

@@ -12,4 +12,5 @@ class Renderer:
         self.p.stdin.write((json.dumps(job) + "\n").encode())
         self.p.stdin.flush()
         n = struct.unpack("<I", self.p.stdout.read(4))[0]
-        return np.frombuffer(self.p.stdout.read(4 * n), np.float32).astype(np.float64)
+        x = np.frombuffer(self.p.stdout.read(4 * n), np.float32).astype(np.float64)
+        return x.reshape(2, -1).T if job.get("stereo") else x

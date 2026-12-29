@@ -35,7 +35,7 @@ def loudness(args):
     # the whole range, since the wood makes some notes much louder than their neighbours; harmonics where they lie
     notes = (76, 79, 81, 83, 86, 88, 91) if "harmonic" in space.STYLES[sid] else range(55, 92, 3)
     for midi in notes:
-        x = R.render(style=sid, violin=violin, midi=midi, vel=vel, off=1.6 if held else 0.5, dur=1.8 if held else 0.9, gesture=gest)
+        x = R.render(style=sid, violin=violin, midi=midi, vel=vel, off=1.6 if held else 0.5, dur=1.8 if held else 0.9, gesture=gest, stereo=True)
         out.append((metric.lufs(x), float(np.abs(x).max())))
     return float(np.median([l for l, _ in out])), max(p for _, p in out)
 
