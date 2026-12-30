@@ -21,6 +21,6 @@ def cut(path, chars, family, weight=None):
     f.flavor = "woff2"; b = io.BytesIO(); f.save(b)
     print(family, weight or "", len(chars), "characters", len(b.getvalue()), "bytes")
     return f"@font-face{{font-family:'{family}';{'font-weight:%d;' % weight if weight else ''}src:url(data:font/woff2;base64,{base64.b64encode(b.getvalue()).decode()}) format('woff2')}}"
-css = [cut(src / "Bravura.otf", MUSIC, "RW Music"), cut(src / "PinyonScript.ttf", "Rosewood Strings ABfpm", "RW Script"),
+css = [cut(src / "Bravura.otf", MUSIC, "RW Music"), cut(src / "PinyonScript.ttf", "".join(map(chr, range(65, 91))) + "".join(map(chr, range(97, 123))) + " ,.", "RW Script"),
        cut(src / "CormorantGaramond.ttf", TEXT, "RW Text", 600)]
 gui.write_text(re.sub(r"/\*fonts\*/.*?/\*end fonts\*/", lambda m: "/*fonts*/" + "\n".join(css) + "/*end fonts*/", html, flags=re.S))

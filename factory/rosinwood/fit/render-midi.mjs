@@ -8,11 +8,21 @@ const [file, out, wasm, params, from = 0, to = 1e9, names, human = 0, who = ""] 
 export const PARTS = JSON.parse(readFileSync(new URL("../strings-parts.json", import.meta.url)));
 const ex = new WebAssembly.Instance(new WebAssembly.Module(readFileSync(wasm || new URL("../strings.wasm", import.meta.url))), { env: { abort() {} } }).exports;
 const SR = 44100; ex.init(SR, 128, 2);
+for (const q of (process.env.LAB || "").split(";").filter(Boolean)) { const [f, ...v] = q.split(":"); ex[f](...v.map(Number)); } // LAB='labLife:3:0.6;labSpread:0:0.1'
 const par = ex.getParamsPtr() >>> 2, at = ex.getOutputPtr() >>> 2;
 for (const [i, v] of Object.entries(JSON.parse(params || "{}"))) new Float32Array(ex.memory.buffer)[par + +i] = v;
 const b = readFileSync(file), midi = parseMidi(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), list = [], rank = [0, 2, 1];
 const w = readFileSync(new URL("../../../docs/gallery/soloist.bin", import.meta.url)), soloist = who === "rules" ? null : new Soloist(w.buffer.slice(w.byteOffset, w.byteOffset + w.length));
 const parts = humanize(midi.parts, midi.bars, +human, undefined, soloist, soloist && who ? soloist.players.findIndex((p) => p.name === who) + 1 : 0);
+// WARP=<json [[our second, the player's second, louder by dB], ...]>: played with the tempo and loudness of a real performance (fit/real_summer.py)
+if (process.env.WARP) {
+  const W = JSON.parse(readFileSync(process.env.WARP, "utf8"));
+  const look = (t, c) => { let i = W.findIndex((r) => r[0] > t); if (i < 0) i = W.length - 1; i = Math.max(1, i); const [p, q] = [W[i - 1], W[i]]; return p[c] + (q[c] - p[c]) * (t - p[0]) / (q[0] - p[0]); };
+  for (const p of parts) {
+    for (const n of p.notes) { n.vel = Math.min(1, Math.max(.08, n.vel + look(n.on, 2) / 40)); [n.on, n.off] = [look(n.on, 1), look(n.off, 1)]; }
+    for (const e of p.expression) e[0] = look(e[0], 1);
+  }
+}
 parts.forEach((p, k) => {
   if (names) p.name = names.split(",")[k];
   const inst = instrumentFor(p, file, PARTS);

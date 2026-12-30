@@ -11,6 +11,9 @@ for (const job of JSON.parse(readFileSync(0, "utf8"))) {
   if (process.env.LIGHT) ex.labLight(...process.env.LIGHT.split(",").map(Number));
   if (process.env.RES) ex.labRes(...process.env.RES.split(",").map(Number));
   if (process.env.FREE) ex.labFree(...process.env.FREE.split(",").map(Number));
+  if (process.env.JOIN) process.env.JOIN.split(",").forEach((v, i) => ex.labJoin(i, +v));
+  if (process.env.WEAVE) process.env.WEAVE.split(",").forEach((v, i) => ex.labWeave(i, +v));
+  if (process.env.CATCH) process.env.CATCH.split(",").forEach((v, i) => ex.labCatch(i, +v));
   if (process.env.LIFE) process.env.LIFE.split(",").forEach((v, i) => ex.labLife(i, +v));
   if (job.seed) ex.labSeed(job.seed);
   const par = ex.getParamsPtr() >>> 2, at = ex.getOutputPtr() >>> 2, n = Math.ceil(job.dur * SR), x = new Float32Array(2 * n);

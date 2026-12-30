@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent; sys.path[:0] = [str(HERE / "fit")]
 import env, numpy as np, metric
 SR = 44100; MIDI = HERE.parents[1] / "docs/gallery/midi"
 HUMAN = {"tartini1798": "0.5", "tartini": "0.3", "whole": "0.3", "air": "0.5"}  # the human touch (docs/gallery/human.js), 0-1
-KNOBS = {"summer": '{"16":0.56,"17":0.52}', "air": '{"5":0.25,"10":-0.4,"16":0.82,"17":0.7,"18":0.6}'}  # {piece: '{"parameter index": value}'} where a piece wants other settings than the defaults
+KNOBS = {"summer": '{"16":0.8,"17":0.6}', "air": '{"5":0.25,"10":-0.4,"16":0.94,"17":0.72,"18":0.6}'}  # {piece: '{"parameter index": value}'} where a piece wants other settings than the defaults
 LOUD = {"air": -23}  # LUFS, where a piece should be quieter than the others (-18)
 PIECES = {"vivaldi": ("vivaldi-summer-presto-orchestra", "vivaldi-summer-presto-orchestra.mid", ""),
           "tartini": ("tartini-devils-trill", "tartini-devils-trill-rosewood.mid", ""),

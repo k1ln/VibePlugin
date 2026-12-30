@@ -1,8 +1,9 @@
 // ---- the plugin: controls, keys, strings, room --------------------------------
-const NUM_PARAMS: i32 = 26;
+const NUM_PARAMS: i32 = 36;
 const P_STYLE = 0, P_RES = 1, P_PRESS = 2, P_POS = 3, P_SPEED = 4, P_NOISE = 5, P_START = 6, P_RELEASE = 7;
 const P_VDEPTH = 8, P_VRATE = 9, P_BRIGHT = 10, P_SIZE = 11, P_HALL = 12, P_MODE = 13, P_LEVEL = 14, P_DYN = 15, P_BITE = 16, P_WIDTH = 17;
-const P_LATER = 18, P_VARY = 19, P_BODY = 20, P_LENGTH = 21, P_DAMP = 22, P_GRAIN = 23, P_RING = 24, P_SWING = 25;
+const P_LATER = 18, P_VARY = 19, P_BODY = 20, P_LENGTH = 21, P_DAMP = 22, P_GRAIN = 23, P_RING = 24, P_SWING = 25, P_WARM = 26, P_FROM = 27, P_OFTEN = 28, P_ANSWER = 29, P_WIDE = 30, P_ARM = 31, P_SLIDE = 32, P_STAGE = 33, P_BOND = 34, P_PLANE = 35;
+const echo = new Echoes();
 
 const inBuf: StaticArray<f32> = new StaticArray<f32>(MAX_FRAMES * 2);
 const outBuf: StaticArray<f32> = new StaticArray<f32>(MAX_FRAMES * 2);
@@ -87,10 +88,12 @@ function loadBody(b: i32): void {
     bodyNow[i] = unchecked(BODIES[b * 2 * n + i]);
     bodyNowR[i] = unchecked(BODIES[b * 2 * n + n + i]);
   }
-  designBody(curSize); resonance.design(1.0 / curSize);
+  designBody(curSize); resonance.design(1.0 / curSize); warm();
   woodL.design(b * 2, 1.0 / curSize, woodQ); woodR.design(b * 2 + 1, 1.0 / curSize, woodQ);
 }
 
+// single notes the wood makes much louder or softer than their neighbours, taken back to within 1.5 dB of them (fit/chairs.py)
+const VIOLIN_EVEN: StaticArray<f64> = [7.5, 0.3, -6.2, -3.6, 0.7, 1.2, -2.3, 4.8, 1.0, 1.3, -0.7, 0.0, -0.2, -2.8, -7.6, -5.6, 0.4, 3.8, 2.2, 3.2, -2.2, 7.4, 0.8, -4.8, 2.2, -4.0, -1.2, -5.4, -2.4, 0.8, -9.4, -0.4, -3.0, 2.2, 0.1, 0.5, -0.7, -1.7, 2.9, -3.8, -1.2, -0.7, -7.7, -0.4, 4.0, 1.7, 0.0, 0.0, 0.0, 0.0];
 export function init(rate: f32, maxFrames: i32, channels: i32): void {
   sr = <f64>rate;
   over = sr < 70000.0 ? 2 : 1;
@@ -103,11 +106,18 @@ export function init(rate: f32, maxFrames: i32, channels: i32): void {
   for (let i = 0; i < NUM_PARAMS; i++) params[i] = PDEF[i];
   curSize = 1.0; uBody = 1.0; now = 0.0; lastOn = -10.0; lastOff = -10.0; lastRest = 1.0; lastPace = 1.0; lastOthers = false;
   for (let b = 0; b < 2; b++) { roomMix[b] = unchecked(ROOM_MIX[b]); roomRt[b] = unchecked(ROOM_RT[b]); }
-  muteOn = -1.0; mute.clear(); muteR.clear();
+  evenMore = true; for (let i = 0; i < 50; i++) EVEN_MORE[i] = VIOLIN_EVEN[i];
+  limiter.clear(); muteOn = -1.0; mute.clear(); muteR.clear();
   bass[0].peak(188.0, -15.0, 4.0); bassR[0].peak(188.0, -15.0, 4.0); bass[1].peak(225.0, -6.0, 1.5); bassR[1].peak(225.0, -6.0, 1.5);
   for (let i = 0; i < 2; i++) { bass[i].clear(); bassR[i].clear(); }
   voice[0].peak(370.0, 3.0, 1.6); voiceR[0].peak(370.0, 3.0, 1.6); voice[1].peak(830.0, -4.0, 1.2); voiceR[1].peak(830.0, -4.0, 1.2);
   for (let i = 0; i < 2; i++) { voice[i].clear(); voiceR[i].clear(); }
+  lone.length = 0; loneR.length = 0;
+  for (let i = 0; i < NLONE; i++) { const a = new Biquad(), b = new Biquad(); a.peak(LONE_HZ[i], LONE[i], LONE_Q[i]); b.peak(LONE_HZ[i], LONE[i], LONE_Q[i]); lone.push(a); loneR.push(b); }
+  // the plates of the violin, where its wood is warmest (as in ensemble.ts, fit/wood.py)
+  for (let i = 0; i < 2; i++) { const f = i ? 520.0 : 432.0, g = i ? 3.25 : 5.0, a = new Biquad(), b = new Biquad(); a.peak(f * 0.988, g, 5.0); b.peak(f * 1.012, g, 5.0); lone.push(a); loneR.push(b); }
+  uWarm = <f64>params[P_WARM]; airOf.clear(); airOfR.clear(); lone.push(airOf); loneR.push(airOfR); warm();
+  swayAll = 1.3;
   sympathy.design();
   wide[0].set(0.0029); wide[1].set(0.0071);
   loadBody(0);
@@ -116,12 +126,15 @@ export function init(rate: f32, maxFrames: i32, channels: i32): void {
   smear[0].set(0.0047); smear[1].set(0.0113);
   keys = 0; waitTill = -1.0; slideTime = 0.014; keyStyle = -1; styleParam = -1; dry = false; expression = 1.0; volume = 1.0; dynCtl = -1.0; dynKnob = -1.0; wheel = -1.0; bend = 0.0; outGain = 1.0;
   labDepth = -1.0; labDelay = -1.0; labRecorded = false;
-  seed = 0x2545f491;
+  seed = 0x2545f491; fraySeed = 0x1b873593; armSeed = 0x7f4a7c15; arm.reset(); echo.clear(); echo.place(-0.7, 0.0, 1.0);
   controls();
   dynKnob = -1.0; // a restored session writes its knobs after this: that is not a hand on the knob
   styleParam = -1;
 }
 
+const lone: Biquad[] = [], loneR: Biquad[] = [];
+const airOf = new Biquad(), airOfR = new Biquad(); // the air in the body rings lowest of all: the Warmth knob
+function warm(): void { airOf.peak(285.0 * 0.985 / curSize, WARM[1] * uWarm, 1.8); airOfR.peak(285.0 * 1.015 / curSize, WARM[1] * uWarm, 1.8); }
 function controls(): void {
   uPress = Math.pow(3.0, <f64>params[P_PRESS] - 0.5);
   uPos = Math.pow(3.0, <f64>params[P_POS] - 0.5);
@@ -132,7 +145,9 @@ function controls(): void {
   uStart = (0.005 + 0.6 * start * start * start) / 2.3; // bow start: 5 ms to 0.6 s until nine tenths of the speed
   uBite = 4.0 * <f64>params[P_BITE] * <f64>params[P_BITE];
   uLater = <f64>params[P_LATER];
-  uVary = 2.0 * <f64>params[P_VARY];
+  uVary = 2.0 * <f64>params[P_VARY]; uFrom = <f64>params[P_FROM]; uOften = <f64>params[P_OFTEN];
+  uAnswer = <f64>params[P_ANSWER]; uWide = <f64>params[P_WIDE];
+  uArm = <f64>params[P_ARM]; uSlide = <f64>params[P_SLIDE]; uStage = <f64>params[P_STAGE]; uBond = <f64>params[P_BOND]; uPlane = <f64>params[P_PLANE]; bridge(0, 1.0, 55.0, 0.328);
   uRelease = Math.pow(6.0, <f64>params[P_RELEASE] - 0.5);
   uVibDepth = wheel >= 0.0 ? wheel * 2.0 : <f64>params[P_VDEPTH];
   const knob = <f64>params[P_DYN];
@@ -286,17 +301,12 @@ export function controlChange(num: i32, value: f32): void {
 // the web player's MIDI files: the loudness curve of the first part
 export function partControl(part: i32, num: i32, value: f32): void { if (part <= 1) controlChange(num, value); }
 
-@inline function soften(x: f64): f64 {
-  const a = Math.abs(x);
-  if (a <= 0.8) return x;
-  const y = 0.8 + 0.2 * Math.tanh((a - 0.8) * 5.0);
-  return x < 0 ? -y : y;
-}
 
 let sendNow: f64 = 1.0;
 export function process(numFrames: i32): void {
   controls();
   now += <f64>numFrames / sr;
+  if (Math.abs(<f64>params[P_WARM] - uWarm) > 1e-4) { uWarm += (<f64>params[P_WARM] - uWarm) * clamp(<f64>numFrames / (0.04 * sr), 0.0, 1.0); warm(); }
   if (waitTill >= 0.0 && now > waitTill) goOn();
   mono.fill(0, 0, numFrames);
   let lead: Str | null = null;
@@ -304,9 +314,9 @@ export function process(numFrames: i32): void {
     const s = strings[i];
     if (!s.active) continue;
     s.midi += bend - s.bent; s.cur += bend - s.bent; s.bent = bend;
-    runString(s, mono, numFrames);
     if (!lead || s.age < lead!.age) lead = s;
   }
+  runStrings(strings, mono, numFrames);
   if (!dry) sympathy.run(mono, numFrames, RES[0] * uRes);
   memory.copy(changetype<usize>(side), changetype<usize>(mono), <usize>numFrames << 3);
   if (!dry) {
@@ -321,6 +331,7 @@ export function process(numFrames: i32): void {
     }
     bass[curBody].run(mono, numFrames); bassR[curBody].run(side, numFrames);
     if (curBody == 0) for (let i = 0; i < 2; i++) { voice[i].run(mono, numFrames); voiceR[i].run(side, numFrames); }
+    if (curBody == 0) for (let i = 0; i < lone.length; i++) { lone[i].run(mono, numFrames); loneR[i].run(side, numFrames); }
     const grain = 1.0 - Math.pow(1.0 - woodMix, 2.0 * <f64>params[P_GRAIN]);
     if (grain > 0.001) {
       const direct = Math.sqrt(1.0 - grain * grain);
@@ -344,7 +355,7 @@ export function process(numFrames: i32): void {
   // more or less body is a change of colour, not of loudness (measured per violin)
   const bodyDb = uBody < 1.0 ? (1.0 - uBody) * (curBody == 0 ? -6.5 : 3.4) : (uBody - 1.0) * (curBody == 0 ? 2.0 : -8.4);
   // the fitted grain takes some level away (measured, fit/loudness of the build without it)
-  const grainDb = (curBody == 0 ? 7.4 : 4.2) * Math.min(1.0, 2.0 * <f64>params[P_GRAIN]);
+  const grainDb = (curBody == 0 ? 5.6 : 4.2) * Math.min(1.0, 2.0 * <f64>params[P_GRAIN]);
   const gain = dry ? 1.0 : outGain * Math.pow(10.0, (bodyDb + grainDb) / 20.0) * Math.pow(10.0, (<f64>params[P_LEVEL] - 0.75) * 40.0 / 20.0);
   const hall = <f64>params[P_HALL];
   // length: a quarter of the recorded room's to twelve times it
@@ -364,6 +375,12 @@ export function process(numFrames: i32): void {
     sendNow += (sendTo - sendNow) * sendK;
     unchecked(hallBuf[i] = hallIn * sendNow);
   }
+  if (uStage > 0.0 && !dry && (lead || echo.left > 0)) { // the same echoes for the player alone
+    const less = echo.share();
+    for (let i = 0; i < numFrames; i++) unchecked(apart[i] = 0.5 * (mono[i] + side[i]));
+    for (let i = 0; i < numFrames; i++) { unchecked(mono[i] *= less); unchecked(side[i] *= less); }
+    echo.run(apart, mono, side, numFrames, 1.414 * less, lead != null);
+  }
   if (wet > 0.0) { smear[0].run(hallBuf, numFrames); smear[1].run(hallBuf, numFrames); }
   for (let i = 0; i < numFrames; i++) {
     const x = unchecked(hallBuf[i]);
@@ -381,7 +398,7 @@ export function process(numFrames: i32): void {
     fdnPos = (fdnPos + 1) & (FDN_LEN - 1);
     let l = unchecked(mono[i]) + wet * (fdnV[0] + fdnV[3] - fdnV[4] + fdnV[6]) * 0.7;
     let r = unchecked(side[i]) + wet * (fdnV[1] - fdnV[2] + fdnV[5] + fdnV[7]) * 0.7;
-    if (!dry) { l = soften(l); r = soften(r); }
+    if (!dry) { limiter.run(l, r); l = limiter.outL; r = limiter.outR; }
     store<f32>(left + (<usize>i << 2), <f32>l);
     store<f32>(right + (<usize>i << 2), <f32>r);
     if (Math.abs(l) > peak) peak = Math.abs(l);

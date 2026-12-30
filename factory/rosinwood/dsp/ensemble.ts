@@ -1,13 +1,13 @@
 // ---- Rosewood Strings: a string orchestra, every player computed ------------
 // Each player has four strings and a bow of their own (violin.ts), comes in a little before or after the others, is
 // tuned a little differently and has a vibrato of their own. Players of one kind share the filters of the wood.
-const NUM_PARAMS: i32 = 48;
+const NUM_PARAMS: i32 = 58;
 const P_WHO = 0, P_STYLE = 1, P_COUNT = 2, P_TIME = 3, P_TUNE = 4, P_VDEPTH = 5, P_VRATE = 6, P_START = 7, P_PRESS = 8, P_POS = 9, P_BRIGHT = 10;
 const P_NOISE = 11, P_BITE = 12, P_VARY = 13, P_RES = 14, P_RING = 15, P_HALL = 16, P_LENGTH = 17, P_DAMP = 18, P_WIDTH = 19, P_LEVEL = 20, P_DYN = 21;
 const P_MIX = 22; // solo, violins I, violins II, violas, cellos, basses
-const P_HANDS = 28, P_HANDRATES = 38; // vibrato and its speed, for each of the ten sections and single players by itself
-const DEFAULTS: StaticArray<f32> = [0, 0, 1, 0.5, 0.5, 1, 1, 0.5, 0.5, 0.5, 0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.45, 0.45, 1, 0.75, 0.5, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75,
-  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+const P_HANDS = 28, P_HANDRATES = 38, P_WARM = 48, P_FROM = 49, P_OFTEN = 50, P_ANSWER = 51, P_WIDE = 52, P_ARM = 53, P_SLIDE = 54, P_STAGE = 55, P_BOND = 56, P_PLANE = 57; // vibrato and its speed, for each of the ten sections and single players by itself
+const DEFAULTS: StaticArray<f32> = [0, 0, 1, 0.5, 0.5, 1, 1, 0.5, 0.5, 0.5, 0, 0, 0, 0.5, 0.75, 0.5, 0.72, 0.45, 0.45, 1, 0.75, 0.5, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75,
+  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.5, 0.4, 0.5, 1, 8, 0.5, 0.5, 0.5, 0.5, 0.5];
 
 // sections, in the order of "midiParts": solo violin, violins I, violins II, violas, cellos, basses, then one player each: violin 2, violin 3, viola, cello
 const NSEC: i32 = 10;
@@ -19,7 +19,8 @@ const CHAIR: StaticArray<i32> = [0, 1, 2, 3, 4, 5, 2, 2, 3, 4];  // whose fader
 // where they sit, seen from the hall: -1 left, 1 right; and how wide the group is
 const SEAT: StaticArray<f64> = [-0.12, -0.62, -0.18, 0.28, 0.6, 0.78, -0.5, 0.2, 0.3, 0.55];
 const SPAN: StaticArray<f64> = [0, 0.32, 0.3, 0.24, 0.22, 0.1, 0, 0, 0, 0];
-const MIX: StaticArray<f64> = [6.0, -3.5, -4.5, -5.0, -9.5, -15.0, 12.7, 12.7, -6.0, -7.0]; // dB of the whole group against one player
+const BACK: StaticArray<f64> = [0.0, -0.8, -1.2, -2.2, -1.4, -3.4, 0.0, -0.5, -0.5, -0.3]; // how far behind the soloist (m)
+const MIX: StaticArray<f64> = [7.6, -3.5, -4.5, -5.0, -9.5, -15.0, 5.7, 5.7, -6.0, -7.0]; // dB of the whole group against one player
 
 // the four families: open strings, vibrating length (m), tension (N), stiffness; how much larger than a violin the body acts
 const K_HZ: StaticArray<f64> = [195.998, 293.665, 440.0, 659.255, 130.813, 195.998, 293.665, 440.0, 65.406, 97.999, 146.832, 220.0, 41.203, 55.0, 73.416, 97.999, 65.406, 97.999, 146.832, 220.0];
@@ -27,8 +28,8 @@ const K_LEN: StaticArray<f64> = [0.328, 0.375, 0.69, 1.05, 0.69];
 const K_TEN: StaticArray<f64> = [44.0, 49.0, 55.0, 72.0, 52.0, 50.0, 50.0, 65.0, 125.0, 130.0, 135.0, 160.0, 270.0, 280.0, 290.0, 300.0, 125.0, 130.0, 135.0, 160.0];
 const K_STIFF: StaticArray<f64> = [3.0e-5, 2.2e-5, 1.5e-5, 2.0e-5, 3.2e-5, 2.5e-5, 1.8e-5, 2.0e-5, 4.0e-5, 3.0e-5, 2.2e-5, 2.2e-5, 6.0e-5, 5.0e-5, 4.0e-5, 3.5e-5, 4.0e-5, 3.0e-5, 2.2e-5, 2.2e-5];
 const K_SIZE: StaticArray<f64> = [1.0, 1.22, 2.45, 3.9, 2.45];
-const K_TOP: StaticArray<f64> = [13000.0, 11000.0, 8000.0, 5000.0, 17500.0];
-const K_GAIN: StaticArray<f64> = [3.7, 18.6, 28.9, 20.9];  // dB, set by fit/section.py
+const K_TOP: StaticArray<f64> = [16000.0, 15000.0, 13000.0, 7000.0, 17500.0];
+const K_GAIN: StaticArray<f64> = [15.2, 14.1, 2.7, 1.5];  // dB
 
 const inBuf: StaticArray<f32> = new StaticArray<f32>(MAX_FRAMES * 2);
 const outBuf: StaticArray<f32> = new StaticArray<f32>(MAX_FRAMES * 2);
@@ -43,7 +44,7 @@ let clock: f64 = 0;        // samples computed so far
 const EVENTS: i32 = 64;
 class Player {
   sec: i32 = 0; kind: i32 = 0; nth: i32 = 0;
-  strings: Str[] = [];
+  strings: Str[] = []; arm: Arm = new Arm(); echo: Echoes = new Echoes();
   on: f64 = -10; off: f64 = -10; rest: f64 = 1; pace: f64 = 1; gap: f64 = 0.3; others: bool = false;
   lag: f64 = 0; tuning: f64 = 0; vibRate: f64 = 1; vibDepth: f64 = 1; gl: f64 = 0.7; gr: f64 = 0.7;
   // what the player has heard but not yet played, in order
@@ -87,11 +88,14 @@ class Player {
   }
   // from here on the engine is this player
   turn(): void {
-    strings = this.strings; lastOn = this.on; lastOff = this.off; lastRest = this.rest; lastPace = this.pace; lastGap = this.gap; lastOthers = this.others;
+    arm = this.arm; strings = this.strings; lastOn = this.on; lastOff = this.off; lastRest = this.rest; lastPace = this.pace; lastGap = this.gap; lastOthers = this.others;
     uVibRate = <f64>params[P_VRATE] * this.vibRate * <f64>params[P_HANDRATES + this.sec]; uVibDepth = <f64>params[P_VDEPTH] * this.vibDepth * <f64>params[P_HANDS + this.sec];
-    choose(this.kind); handDepth = K_HAND[this.kind] * (COUNT[this.sec] > 1 ? 0.8 : 1.0); handRate = K_HANDRATE[this.kind];
+    choose(this.kind, COUNT[this.sec] > 1); handDepth = K_HAND[this.kind] * (COUNT[this.sec] > 1 ? 0.8 : 1.0); handRate = K_HANDRATE[this.kind];
     const many = COUNT[this.sec] > 1;
+    if (uAnswer > 0.0) bridge(this.kind, K_SIZE[this.kind], K_TEN[this.kind * 4 + 2], K_LEN[this.kind]);
+    evenMore = !many; if (!many && evenRow != this.sec) { evenRow = this.sec; const q = this.sec == 0 ? 0 : this.sec - 5; for (let i = 0; i < 50; i++) unchecked(EVEN_MORE[i] = CHAIR_EVEN[q * 50 + i]); }
     slideTime = 0.014; hillCut = this.kind == 4; uVary = 2.0 * <f64>params[P_VARY] * (hillCut ? 0.55 : 1.0);
+    uStray = many ? SPREAD[1] : 1.0; uBitten = many ? SPREAD[2] : SPREAD[3]; uOwn = many ? 0.55 : 0.9; crowd = many ? 1.0 : 0.0;
     uSwing = many ? 0.5 : 1.0; // in a section every player leans in at another moment
     cry = this.kind == 0 && !many ? 1.0 + uBright : 0.0; hueDepth = this.kind == 4 ? 0.6 : 1.0; // (a low string turns rough sooner)
     topHz = many ? K_TOP[this.kind] : 17500.0; sleepAt = many ? 4e-3 : 1e-4; ringLoss = many ? 3.0 : 1.0;
@@ -99,23 +103,39 @@ class Player {
   done(): void { this.on = lastOn; this.off = lastOff; this.rest = lastRest; this.pace = lastPace; this.gap = lastGap; this.others = lastOthers; }
 }
 const K_HAND: StaticArray<f64> = [1.0, 0.9, 0.76, 0.55, 0.76], K_HANDRATE: StaticArray<f64> = [1.0, 0.96, 0.92, 0.85, 0.92]; // cello: three cellists playing alone; viola and bass in between and below
+// how far the overtones swell with the vibrato, and how uneven the bow's grip is (fit/weave.py; a cello so uneven would buzz): violin, viola, cello, bass, the cello alone
+const K_SWAY: StaticArray<f64> = [1.3, 1.0, 0.6, 0.5, 0.3], K_WEAVE: StaticArray<f64> = [1.0, 0.8, 0.5, 0.4, 0.4];
+// what the wood does to single notes of the solo violin, violins II and III, the viola and the cello who sit alone, taken back to within 1.5 dB (fit/chairs.py; dB, a semitone each from the lowest string)
+const CHAIR_EVEN: StaticArray<f64> = [5.1, -1.3, -4.4, -2.6, 0.0, 3.0, 0.0, 4.5, 0.3, 2.2, 1.2, 0.0, 0.0, -5.2, -6.3, -4.8, -1.0, 0.8, 2.4, 5.1, -2.9, 7.9, 0.0, -0.5, 2.7, -3.6, -2.8, -5.0, -3.8, -0.8, -5.8, 0.0, 0.0, 1.7, 0.6, 0.0, -1.3, -2.7, -0.4, -1.8, -0.9, -2.8, -7.9, -0.3, 0.3, 0.0, 0.0, 0.0, 0.0, 0.0,
+  5.1, -1.3, -4.4, -2.6, 0.0, 3.0, 0.0, 4.5, 0.3, 2.2, 1.2, 0.0, 0.0, -5.2, -6.3, -4.8, -1.0, 0.8, 2.4, 5.1, -2.9, 7.9, 0.0, -0.5, 2.7, -3.6, -2.8, -5.0, -3.8, -0.8, -5.8, 0.0, 0.0, 1.7, 0.6, 0.0, -1.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+  5.1, -1.3, -4.4, -2.6, 0.0, 3.0, 0.0, 4.5, 0.3, 2.2, 1.2, 0.0, 0.0, -5.2, -6.3, -4.8, -1.0, 0.8, 2.4, 5.1, -2.9, 7.9, 0.0, -0.5, 2.7, -3.6, -2.8, -5.0, -3.8, -0.8, -5.8, 0.0, 0.0, 1.7, 0.6, 0.0, -1.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+  -0.1, 0.0, -0.7, 1.5, 1.5, 1.6, -2.3, -1.3, -1.3, -5.4, 0.4, -0.8, -1.4, -3.8, -0.3, 0.9, 0.1, 5.0, -0.3, 2.8, -1.3, 0.6, 0.3, -1.4, -1.2, 3.7, -4.3, -0.3, -3.4, -0.1, -0.3, -1.3, -2.8, -0.3, -4.1, -0.0, -1.4, -1.1, 2.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+  0.6, 0.4, -3.7, 0.3, -5.3, 0.2, -2.2, 1.1, 0.7, -1.8, 1.6, -2.1, -0.4, 2.9, -0.8, 1.1, -8.1, 0.7, -4.4, -0.9, -0.0, -3.9, 0.1, 1.4, -2.2, 3.3, -1.9, 0.6, 2.6, 0.3, -7.1, -1.8, -3.4, -0.5, -2.8, 0.0, -1.3, 4.9, 0.6, 4.1, 0.5, 0.0, -0.3, 2.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+let evenRow: i32 = -1;
 let kindNow = -1, labOver = false;
 export function labFine(): void { labOver = true; kindNow = -1; }
-function choose(kind: i32): void {
-  if (kind == kindNow) return;
-  kindNow = kind;
+function choose(kind: i32, group: bool): void {
+  const which = kind + (group ? 8 : 0);
+  if (which == kindNow) return;
+  kindNow = which;
   over = sr < 70000.0 && (kind < 2 || kind == 4 || labOver) ? 2 : 1; dt = 1.0 / (sr * <f64>over); // the low strings need no finer steps
+  swayAll = unchecked(K_SWAY[kind]); weaveAll = unchecked(K_WEAVE[kind]);
+  climb = group ? kind : -1;
   roundHz = kind == 4 ? 700.0 : 1500.0; evenOwn = kind == 4;
   const len = K_LEN[kind];
   for (let i = 0; i < 4; i++) {
     const f = K_HZ[kind * 4 + i], c = 2.0 * len * f;
     OPEN_HZ[i] = f; TENSION[i] = K_TEN[kind * 4 + i]; RHO[i] = kind == 0 ? VIOLIN_RHO[i] : TENSION[i] / (c * c); STIFF[i] = K_STIFF[kind * 4 + i];
-    TREBLE[i] = kind == 4 ? SOLO_TREBLE[i] : VIOLIN_TREBLE[i]; ROUND[i] = kind == 4 ? SOLO_ROUND[i] : VIOLIN_ROUND[i];
+    TREBLE[i] = kind == 4 ? SOLO_TREBLE[i] : group ? GROUP_TREBLE[i] : VIOLIN_TREBLE[i]; ROUND[i] = kind == 4 ? SOLO_ROUND[i] : group ? GROUP_ROUND[i] : VIOLIN_ROUND[i];
   }
   lowest = 69.0 + 12.0 * Math.log2(OPEN_HZ[0] / 440.0);
   evenShift = 12.0 * Math.log2(K_SIZE[kind]);
 }
 const VIOLIN_TREBLE: StaticArray<f64> = [0.25, 0.5, 0.35, 1.15], VIOLIN_ROUND: StaticArray<f64> = [1.1, 1.1, 0.35, -0.9]; // as in violin.ts
+// a section digs into its low strings: with the soloist's light bow the opening of the Summer was 6 to 10 dB too dull (fit/real_summer.py)
+const GROUP_TREBLE: StaticArray<f64> = [1.1, 0.9, 0.6, 1.15], GROUP_ROUND: StaticArray<f64> = [0.2, 0.3, 0.2, -0.9];
+const SPREAD: StaticArray<f64> = [0.12, 3.0, 0.22, 0.17]; // how far apart a section is tuned (semitones), how far its single strokes stray against a soloist's, how far off a quick stroke begins (section, one player)
+export function labSpread(i: i32, v: f64): void { SPREAD[i] = v; }
 const VIOLIN_RHO: StaticArray<f64> = [2.6e-3, 1.35e-3, 0.72e-3, 0.39e-3];
 
 const players: Player[] = [];
@@ -133,8 +153,15 @@ class Wooden {
   l: Biquad[] = []; r: Biquad[] = []; ring: Resonance = new Resonance(); gl: Wood = new Wood(); gr: Wood = new Wood();
   bl: StaticArray<f64> = new StaticArray<f64>(CHUNK); br: StaticArray<f64> = new StaticArray<f64>(CHUNK);
   idle: i32 = 1 << 30; gain: f64 = 1.0;
+  // a cello's large body answers a high tone with hundreds of short echoes: they blur the string's one spike per cycle, which else is heard as a buzz
+  blur: AllPass[] = []; hiL: f64 = 0; hiR: f64 = 0; hl: StaticArray<f64> = new StaticArray<f64>(CHUNK); hr: StaticArray<f64> = new StaticArray<f64>(CHUNK);
   grain: f64 = 0.9;
   grained: bool = false; // the narrow resonances of one violin: in a group everybody has others, and they even out
+  airL: Biquad | null = null; airR: Biquad | null = null; airHz: f64 = 285.0; airDb: f64 = 0;
+  warm(): void {
+    if (this.airL) this.airL!.peak(this.airHz * 0.985, this.airDb * uWarm, 1.8);
+    if (this.airR) this.airR!.peak(this.airHz * 1.015, this.airDb * uWarm, 1.8);
+  }
   build(kind: i32, solo: bool): void {
     const cello = kind == 4;
     const size = K_SIZE[kind], shift = 1.0 / size, n = 4 + NPEAK * 3;
@@ -149,10 +176,22 @@ class Wooden {
       else if (solo) for (let i = 0; i < NLONE; i++) { const b = new Biquad(); b.peak(LONE_HZ[i], LONE[i], LONE_Q[i]); eq.push(b); }
       else if (!solo) for (let i = 0; i < NTONE; i++) { const b = new Biquad(); b.peak(TONE_HZ[i], TONE[kind * NTONE + i], 1.4); eq.push(b); }
     }
+    // the plates of a violin ring most between 400 and 550 Hz (its B1 modes): the warmth of the wood. Our violins had 4 to 11 dB too little there
+    // against dry recordings of a section, and 6 against a whole orchestra (fit/wood.py, fit/real_summer.py)
+    if (!cello && (kind == 0 || solo)) for (let side = 0; side < 2; side++) for (let i = 0; i < 2; i++) {
+      const b = new Biquad(); b.peak(PLATE[i * 2] * (side ? 1.012 : 0.988), PLATE[solo ? 5 : 4] * PLATE[i * 2 + 1], 5.0); (side ? this.r : this.l).push(b);
+    }
+    // the air in the body rings lowest of all, near 280 Hz in a violin and 230 in a viola: without it the tone is thin (two real orchestras)
+    if (!cello && (kind < 2 || solo)) for (let side = 0; side < 2; side++) {
+      const b = new Biquad(); (side ? this.r : this.l).push(b); if (side) this.airR = b; else this.airL = b;
+    }
+    this.airHz = kind == 1 ? 230.0 : 285.0; this.airDb = solo ? WARM[1] : WARM[0]; this.warm();
+    this.blur.length = 0;
+    if (!solo) for (let i = 0; i < NBLUR * 2; i++) { const a = new AllPass(); a.g = cello ? BLUR_G[0] : BLUR_G[2]; a.set(BLUR[i]); this.blur.push(a); }
     this.ring.design(shift); const fine = cello ? SOLO_WOOD[0] : shift, q = cello ? SOLO_WOOD[1] : woodQ;
     this.gl.design(0, fine, q, cello ? 30.0 : 0.0); this.gr.design(1, fine, q, cello ? 30.0 : 0.0);
-    this.grained = solo || cello; this.grain = cello ? SOLO_WOOD[2] : 0.9;
-    if (cello) for (let i = 0; i < 49; i++) EVEN_OWN[i] = SOLO_EVEN[i]; this.gain = Math.pow(10.0, (solo ? 7.4 : cello ? SOLO_GAIN[0] : K_GAIN[kind]) / 20.0); // 7.4: what the grain takes away
+    this.grained = solo || cello; this.grain = cello ? SOLO_WOOD[2] : 0.3;
+    if (cello) for (let i = 0; i < 49; i++) EVEN_OWN[i] = SOLO_EVEN[i]; this.gain = Math.pow(10.0, (solo ? 5.6 : cello ? SOLO_GAIN[0] : K_GAIN[kind]) / 20.0); // 5.6: what the grain takes away
   }
   run(outL: StaticArray<f64>, outR: StaticArray<f64>): void {
     if (this.idle > <i32>(3.0 * sr)) return;
@@ -162,49 +201,62 @@ class Wooden {
       const grain = this.grain, direct = Math.sqrt(1.0 - grain * grain);
       this.gl.run(l, CHUNK, direct, grain); this.gr.run(r, CHUNK, direct, grain);
     }
+    if (this.blur.length) {
+      const k = 1.0 - Math.exp(-2.0 * Math.PI * BLUR_G[1] / sr), a = this.hl, b = this.hr;
+      for (let i = 0; i < CHUNK; i++) {
+        this.hiL += (unchecked(l[i]) - this.hiL) * k; this.hiR += (unchecked(r[i]) - this.hiR) * k;
+        unchecked(a[i] = l[i] - this.hiL); unchecked(b[i] = r[i] - this.hiR); unchecked(l[i] = this.hiL); unchecked(r[i] = this.hiR);
+      }
+      for (let i = 0; i < NBLUR; i++) { this.blur[i].run(a, CHUNK); this.blur[NBLUR + i].run(b, CHUNK); }
+      for (let i = 0; i < CHUNK; i++) { unchecked(l[i] += a[i]); unchecked(r[i] += b[i]); }
+    }
     this.ring.run(l, r, CHUNK, RES[1] * uRes, true);
     for (let i = 0; i < CHUNK; i++) { unchecked(outL[i] += l[i] * this.gain); unchecked(outR[i] += r[i] * this.gain); }
   }
 }
-// the violin alone against twelve recordings of solo violins, overtone by overtone (fit/overtones.py): a hard ridge at 2.4 to 3.4 kHz made
-// the E string squeak (the fourth overtone of E5 8 dB too loud, louder than in any of them), and it was thin at 2 kHz
-const NLONE: i32 = 4;
-const LONE_HZ: StaticArray<f64> = [1100.0, 2050.0, 2800.0, 4700.0], LONE: StaticArray<f64> = [-5.0, 3.0, -7.0, -4.0], LONE_Q: StaticArray<f64> = [3.0, 3.0, 1.8, 1.6];
+const PLATE: StaticArray<f64> = [432.0, 1.0, 520.0, 0.65, 9.5, 5.0]; // Hz and share of each, dB in a section and alone
+export function labPlate(i: i32, v: f64): void { PLATE[i] = v; }
 export function labLone(i: i32, hz: f64, db: f64, q: f64): void { LONE_HZ[i] = hz; LONE[i] = db; LONE_Q[i] = q; }
-// half-octave steps by which a scaled violin body differs from the recorded sections (fit/section.py)
-const NTONE: i32 = 14;
-const TONE_HZ: StaticArray<f64> = [62.0, 88.0, 125.0, 177.0, 250.0, 354.0, 500.0, 707.0, 1000.0, 1414.0, 2000.0, 2828.0, 4000.0, 5657.0];
+// half-octave steps by which a scaled violin body differs from the recorded sections, overtone by overtone, long and short notes. Kept gentle: the
+// jagged fit before (12 dB up beside 10 dB down) left low notes with one single overtone, an electronic tone (fit/tone.py)
+const NTONE: i32 = 16;
+const TONE_HZ: StaticArray<f64> = [62.0, 88.0, 125.0, 177.0, 250.0, 354.0, 500.0, 707.0, 1000.0, 1414.0, 2000.0, 2828.0, 4000.0, 5657.0, 8000.0, 11314.0];
 const TONE: StaticArray<f64> = [
-  0.0, 0.0, 0.0, 0.0, -10.4, 12.0, 6.6, 12.0, -4.3, 12.0, 1.3, 6.6, 2.1, 8.3,
-  0.0, 0.0, -14.0, 2.5, 1.5, -2.3, 4.9, 0.1, -1.6, 4.8, -3.0, -0.3, -4.3, -1.9,
-  -9.1, 1.1, -14.0, -3.4, -13.4, 2.0, -11.1, 3.8, -14.0, -9.8, -10.1, -3.0, -6.1, -14.0,
-  -9.6, -2.4, -8.5, -1.1, -14.0, 2.0, -11.5, -7.7, -12.1, -3.1, -2.4, -12.2, -14.0, -14.0];
+  -0.6, -0.8, -1.0, -1.1, -0.5, 1.6, 0.4, -1.1, 2.0, 3.0, -0.7, 0.9, -0.1, -0.7, 0.0, 2.0,
+  0.8, 1.0, 1.5, 2.4, 3.6, 2.8, 0.9, 1.1, 3.7, 3.4, -0.6, 0.0, 0.2, 0.2, 1.5, 2.0,
+  2.3, 4.3, 4.8, 3.3, 2.0, 3.0, 3.5, 3.6, 1.2, -0.2, 3.2, 8.9, 6.9, 2.5, 4.0, 7.0,
+  2.3, 3.5, 2.8, -0.7, -0.7, 2.5, 1.5, -1.7, -0.9, 1.5, 0.4, 0.4, -0.5, -0.4, 2.0, 2.0];
 // the cello alone: every note of a real one, C2 to C6 (fit/cello.py)
 const NSOLO: i32 = 16;
 const SOLO_HZ: StaticArray<f64> = [62.0, 88.0, 125.0, 177.0, 250.0, 354.0, 500.0, 707.0, 1000.0, 1414.0, 2000.0, 2828.0, 4000.0, 5657.0, 8000.0, 11314.0];
-const SOLO_TONE: StaticArray<f64> = [-24.0, -4.7, -24.0, -4.5, -17.0, -8.6, -11.9, -2.2, -24.0, -22.6, -6.5, -9.6, -12.8, -24.0, -20.2, -11.6];
+const SOLO_TONE: StaticArray<f64> = [-24.0, -4.7, -24.0, -4.5, -17.0, -8.6, -11.9, -2.2, -24.0, -22.6, -6.5, -9.6, -14.8, -28.0, -23.0, -15.0];
 const SOLO_TREBLE: StaticArray<f64> = [1.4, 1.2, 0.8, 0.2], SOLO_ROUND: StaticArray<f64> = [4.5, 2.6, 2.2, -1.3]; // strings C G D A
 const SOLO_GAIN: StaticArray<f64> = [54.9];
 const SOLO_WOOD: StaticArray<f64> = [0.7, 45.0, 0.85]; // where its narrow resonances lie against a violin's, how narrow, how much of the sound
 // makes every semitone from C2 to C6 equally loud, dB
 const SOLO_EVEN: StaticArray<f64> = [-5.8, -5.4, -4.3, -2.9, 1.9, -0.9, -5.4, -6.7, -6.1, -6.7, -4.7, -0.7, -0.8, -2.6, -2.8, -2.6, 3.5, 0.6, -4.1, -4.9, -3.7, -6.0, -2.5, 1.3, 0.4, -2.6, -2.5, -3.0, 1.1, 1.7, -0.4, -3.0, 0.7, 0.7, 3.3, 5.6, 3.0, 0.2, 3.4, -0.5, 4.1, 9.0, 9.9, 2.2, 10.0, 4.8, 2.4, 7.9, 13.9];
+const NBLUR: i32 = 4;
+const BLUR: StaticArray<f64> = [0.00113, 0.00191, 0.00307, 0.00473, 0.00127, 0.00179, 0.00331, 0.00449]; // left, then right, seconds
+const BLUR_G: StaticArray<f64> = [0.25, 1500.0, 0.0]; // how much, and from which frequency up
+export function labBlur(g: f64, hz: f64): void { BLUR_G[0] = g; BLUR_G[1] = hz; labBuild(); }
 const NWOODS: i32 = 6;
 const woods: Wooden[] = []; // solo violin, then violins, violas, cellos, basses, the cello alone
 const sympathy = new Sympathy();
 const one: StaticArray<f64> = new StaticArray<f64>(CHUNK), sumL: StaticArray<f64> = new StaticArray<f64>(CHUNK), sumR: StaticArray<f64> = new StaticArray<f64>(CHUNK);
 
-// hall: eight delay lines in a lossless mix, low tones living longer than high ones
-const FDN_LEN: i32 = 16384;
-const FDN_MS: StaticArray<f64> = [0.0231, 0.0287, 0.0349, 0.0413, 0.0503, 0.0581, 0.0671, 0.0767];
-const fdn: StaticArray<f64> = new StaticArray<f64>(FDN_LEN * 8);
-const fdnAt = new StaticArray<i32>(8), fdnLp = new StaticArray<f64>(8), fdnG = new StaticArray<f64>(8), fdnP = new StaticArray<f64>(8), fdnV = new StaticArray<f64>(8);
+// hall: sixteen delay lines, over a second of them together (eight short ones left gaps between the room's own tones, which rings like metal), in a lossless mix, low tones living longer than high ones
+const FDN_LEN: i32 = 32768, FDN_N: i32 = 16;
+const FDN_MS: StaticArray<f64> = [0.0293, 0.0337, 0.0389, 0.0431, 0.0479, 0.0541, 0.0587, 0.0643, 0.0701, 0.0757, 0.0823, 0.0887, 0.0953, 0.1021, 0.1093, 0.1171];
+const fdn: StaticArray<f64> = new StaticArray<f64>(FDN_LEN * FDN_N);
+const fdnAt = new StaticArray<i32>(FDN_N), fdnLp = new StaticArray<f64>(FDN_N), fdnG = new StaticArray<f64>(FDN_N), fdnP = new StaticArray<f64>(FDN_N), fdnV = new StaticArray<f64>(FDN_N);
 let fdnPos = 0, airL: f64 = 0, airR: f64 = 0, hallLen: f64 = -1.0, hallDamp: f64 = -1.0;
-const smearL: AllPass[] = [new AllPass(), new AllPass()], smearR: AllPass[] = [new AllPass(), new AllPass()];
+const smearL: AllPass[] = [new AllPass(), new AllPass(), new AllPass(), new AllPass()], smearR: AllPass[] = [new AllPass(), new AllPass(), new AllPass(), new AllPass()];
 const hallL: StaticArray<f64> = new StaticArray<f64>(CHUNK), hallR: StaticArray<f64> = new StaticArray<f64>(CHUNK);
+const HALLK: f64 = 0.44; // as loud as the eight lines were
 function designHall(len: f64, damp: f64): void {
   hallLen = len; hallDamp = damp;
   const high = 0.95 - 0.7 * damp;
-  for (let k = 0; k < 8; k++) {
+  for (let k = 0; k < FDN_N; k++) {
     const d = <f64>fdnAt[k] / sr, g0 = Math.pow(10.0, -3.0 * d / len), g1 = Math.pow(10.0, -3.0 * d / (len * high));
     const r = g1 / g0, r2 = r * r, c = Math.cos(2.0 * Math.PI * 4000.0 / sr), q = (1.0 - r2 * c) / (1.0 - r2 + 1e-12);
     fdnG[k] = g0; fdnP[k] = r > 0.9999 ? 0.0 : q - Math.sqrt(Math.max(0.0, q * q - 1.0));
@@ -221,13 +273,13 @@ export function init(rate: f32, maxFrames: i32, channels: i32): void {
   sr = <f64>rate;
   for (let i = 0; i < 2 * NSTYLE * NG; i++) gest[i] = unchecked(GESTURES[i]);
   for (let i = 0; i < NUM_PARAMS; i++) params[i] = DEFAULTS[i];
-  seed = 0x2545f491; player = 0; now = 0; clock = 0; left_ = 0; uBody = 1.0; kindNow = -1;
+  seed = 0x2545f491; fraySeed = 0x1b873593; armSeed = 0x7f4a7c15; player = 0; now = 0; clock = 0; left_ = 0; uBody = 1.0; kindNow = -1; evenRow = -1;
   players.length = 0;
   for (let s = 0; s < NSEC; s++) {
     first[s] = players.length;
     for (let k = 0; k < COUNT[s]; k++) {
-      const p = new Player(); p.sec = s; p.kind = KIND[s]; p.nth = k;
-      choose(p.kind);
+      const p = new Player(); p.sec = s; p.kind = KIND[s]; p.nth = k; p.arm.key = s; if (COUNT[s] > 1) p.echo.count = 1.2;
+      choose(p.kind, COUNT[p.sec] > 1);
       for (let i = 0; i < 4; i++) { const st = new Str(); st.idx = i; st.midi = 12.0 * Math.log2(OPEN_HZ[i] / 440.0) + 69.0; p.strings.push(st); }
       p.lag = 0.5 + 0.5 * chance(); p.tuning = chance(); p.vibRate = Math.exp(0.12 * chance()); p.vibDepth = Math.exp(0.35 * chance());
       if (COUNT[s] == 1) { p.lag = 0; p.tuning = 0; p.vibRate = ONE_RATE[s]; p.vibDepth = ONE_DEPTH[s]; }
@@ -236,13 +288,13 @@ export function init(rate: f32, maxFrames: i32, channels: i32): void {
     part[s] = 0; exprNow[s] = 1.0; heldIn[s] = 0; busy[s] = 0;
   }
   first[NSEC] = players.length;
-  expr.fill(1.0);
-  woods.length = 0;
+  expr.fill(1.0); limiter.clear();
+  woods.length = 0; uWarm = <f64>params[P_WARM];
   for (let i = 0; i < NWOODS; i++) { const w = new Wooden(); w.build(max(0, i - 1), i == 0); woods.push(w); }
-  choose(0); strings = players[0].strings; sympathy.design();
-  for (let i = 0; i < 8; i++) fdnAt[i] = min(FDN_LEN - 1, <i32>(FDN_MS[i] * sr));
+  choose(0, false); strings = players[0].strings; sympathy.design();
+  for (let i = 0; i < FDN_N; i++) fdnAt[i] = min(FDN_LEN - 1, <i32>(FDN_MS[i] * sr));
   fdn.fill(0); fdnLp.fill(0); airL = 0; airR = 0; hallLen = -1.0;
-  smearL[0].set(0.0047); smearL[1].set(0.0113); smearR[0].set(0.0053); smearR[1].set(0.0127);
+  smearL[0].set(0.0047); smearL[1].set(0.0113); smearR[0].set(0.0053); smearR[1].set(0.0127); smearL[2].set(0.0019); smearR[2].set(0.0023); smearL[3].set(0.0173); smearR[3].set(0.0191);
   dynCtl = -1.0; dynKnob = -1.0; wheelV = -1.0; volume = 1.0; volumeNow = 1.0; keyStyle = -1; styleParam = -1; widthNow = -1.0;
   controls(); styleParam = -1;
 }
@@ -254,7 +306,8 @@ function controls(): void {
   const start = <f64>params[P_START];
   uStart = (0.005 + 0.6 * start * start * start) / 2.3;
   uBite = 4.0 * <f64>params[P_BITE] * <f64>params[P_BITE];
-  uVary = 2.0 * <f64>params[P_VARY];
+  uVary = 2.0 * <f64>params[P_VARY]; uFrom = <f64>params[P_FROM]; uOften = <f64>params[P_OFTEN]; uAnswer = <f64>params[P_ANSWER]; uWide = <f64>params[P_WIDE];
+  uArm = <f64>params[P_ARM]; uSlide = <f64>params[P_SLIDE]; uStage = <f64>params[P_STAGE]; uBond = <f64>params[P_BOND]; uPlane = <f64>params[P_PLANE];
   uBright = <f64>params[P_BRIGHT]; uRing = <f64>params[P_RING];
   uRes = 4.0 * <f64>params[P_RES] * <f64>params[P_RES];
   const knob = <f64>params[P_DYN];
@@ -269,6 +322,7 @@ function controls(): void {
       const p = players[i], n = COUNT[p.sec];
       const x = wide * (SEAT[p.sec] + (n > 1 ? SPAN[p.sec] * (2.0 * <f64>p.nth / <f64>(n - 1) - 1.0) : 0.0)), a = (clamp(x, -1.0, 1.0) * 0.7 + 1.0) * Math.PI * 0.25;
       p.gl = Math.cos(a); p.gr = Math.sin(a);
+      p.echo.place(6.0 * (x / Math.max(0.01, wide)) * (wide > 0.0 ? 1.0 : 0.0), BACK[p.sec] - (n > 1 ? 1.3 * <f64>(p.nth & 1) : 0.0), wide);
     }
   }
 }
@@ -320,7 +374,7 @@ function give(sec: i32, id: i32, midi: f64, dyn: f64): void {
     const p = players[first[sec] + k], alone = COUNT[sec] == 1;
     // a section is together to about a hundredth of a second and tuned to some hundredths of a semitone
     const late = alone ? 0.0 : clamp(loose * (0.007 * p.lag + 0.005 * (1.0 + chance())), 0.0, 0.08);
-    p.put(clock + late * sr, id, midi + (alone ? 0.0 : 0.045 * apart * p.tuning), clamp(dyn * (alone ? 1.0 : 1.0 + 0.12 * chance()), 0.0, 1.0));
+    p.put(clock + late * sr, id, midi + (alone ? 0.0 : SPREAD[0] * apart * p.tuning), clamp(dyn * (alone ? 1.0 : 1.0 + 0.12 * chance()), 0.0, 1.0));
   }
 }
 function takeBack(sec: i32, id: i32): void {
@@ -370,17 +424,12 @@ export function controlChange(num: i32, value: f32): void {
   controls();
 }
 
-@inline function soften(x: f64): f64 {
-  const a = Math.abs(x);
-  if (a <= 0.8) return x;
-  const y = 0.8 + 0.2 * Math.tanh((a - 0.8) * 5.0);
-  return x < 0 ? -y : y;
-}
 function level(i: i32): f64 { const v = <f64>params[i]; return v < 0.005 ? 0.0 : Math.pow(10.0, (v - 0.75) * 2.0); }
 
 const oneL = new StaticArray<f64>(CHUNK), oneR = new StaticArray<f64>(CHUNK), feedL = new StaticArray<f64>(CHUNK), feedR = new StaticArray<f64>(CHUNK); // one wood; all of them, as much as goes into the hall
 function render(): void {
   now += <f64>CHUNK / sr;
+  if (Math.abs(<f64>params[P_WARM] - uWarm) > 1e-4) { uWarm += (<f64>params[P_WARM] - uWarm) * clamp(<f64>CHUNK / (0.04 * sr), 0.0, 1.0); for (let i = 0; i < NWOODS; i++) woods[i].warm(); }
   sumL.fill(0); sumR.fill(0);
   for (let i = 0; i < NWOODS; i++) { woods[i].bl.fill(0); woods[i].br.fill(0); woods[i].idle += woods[i].idle < 1 << 29 ? CHUNK : 0; }
   for (let s = 0; s < NSEC; s++) {
@@ -396,14 +445,15 @@ function render(): void {
       if (p.wAt >= 0.0 && p.wAt <= clock) p.goOn();
       while (p.size > 0 && p.at[p.head] <= clock) p.play();
       const st = p.strings;
-      if (!st[0].active && !st[1].active && !st[2].active && !st[3].active) continue;
+      if (!st[0].active && !st[1].active && !st[2].active && !st[3].active) { if (uStage > 0.0 && p.echo.left > 0) { p.echo.run(one, wood.bl, wood.br, CHUNK, g * p.echo.share(), false); wood.idle = 0; } continue; }
       p.turn(); one.fill(0);
-      for (let k = 0; k < 4; k++) if (st[k].active) runString(st[k], one, CHUNK);
+      runStrings(st, one, CHUNK);
       if (s == 0) sympathy.run(one, CHUNK, RES[0] * uRes);
       p.done();
       let own = 0.0;
-      const gl = g * p.gl, gr = g * p.gr, bl = wood.bl, br = wood.br;
+      const less = uStage > 0.0 ? p.echo.share() : 1.0, gl = g * less * p.gl, gr = g * less * p.gr, bl = wood.bl, br = wood.br;
       for (let j = 0; j < CHUNK; j++) { const x = unchecked(one[j]); unchecked(bl[j] += gl * x); unchecked(br[j] += gr * x); const a = Math.abs(x) * g; if (a > peak) peak = a; own += x * x; }
+      if (uStage > 0.0) p.echo.run(one, bl, br, CHUNK, g * less, true); else p.echo.left = 0;
       own = Math.sqrt(own) * all; wood.heard += own; wood.sent += own * intoHall(p.gap, now - p.on);
       wood.idle = 0;
     }
@@ -422,7 +472,7 @@ function render(): void {
   }
   clock += <f64>CHUNK;
 
-  const gain = 0.7 * Math.pow(10.0, (<f64>params[P_LEVEL] - 0.75) * 2.0), hall = <f64>params[P_HALL], damp = <f64>params[P_DAMP];
+  const gain = 0.6 * Math.pow(10.0, (<f64>params[P_LEVEL] - 0.75) * 2.0), hall = <f64>params[P_HALL], damp = <f64>params[P_DAMP];
   const len = 0.75 * Math.pow(2.0, (<f64>params[P_LENGTH] - 0.3) * 5.0), wet = 0.34 * 4.0 * hall * hall * Math.min(1.0, Math.sqrt(1.1 / len));
   if (len != hallLen || damp != hallDamp) designHall(len, damp);
   const airLp = 1.0 - Math.exp(-2.0 * Math.PI * (15000.0 - 11000.0 * hallDamp) / sr);
@@ -433,21 +483,22 @@ function render(): void {
     airL += (unchecked(feedL[i]) * g - airL) * airLp; airR += (unchecked(feedR[i]) * g - airR) * airLp;
     unchecked(hallL[i] = airL + 0.3 * airR); unchecked(hallR[i] = airR + 0.3 * airL);
   }
-  for (let i = 0; i < 2; i++) { smearL[i].run(hallL, CHUNK); smearR[i].run(hallR, CHUNK); }
+  for (let i = 0; i < 4; i++) { smearL[i].run(hallL, CHUNK); smearR[i].run(hallR, CHUNK); }
   let peak = 0.0;
   for (let i = 0; i < CHUNK; i++) {
     const xl = unchecked(hallL[i]), xr = unchecked(hallR[i]);
     let sum = 0.0;
-    for (let k = 0; k < 8; k++) {
+    for (let k = 0; k < FDN_N; k++) {
       const r = unchecked(fdn[k * FDN_LEN + ((fdnPos - fdnAt[k]) & (FDN_LEN - 1))]), p = unchecked(fdnP[k]);
       const y = (1.0 - p) * r * unchecked(fdnG[k]) + p * unchecked(fdnLp[k]);
       unchecked(fdnLp[k] = y); unchecked(fdnV[k] = y); sum += y;
     }
-    sum *= 0.25;
-    for (let k = 0; k < 8; k++) unchecked(fdn[k * FDN_LEN + fdnPos] = (k & 1 ? -xr : xl) + fdnV[k] - sum);
+    sum *= 0.125;
+    for (let k = 0; k < FDN_N; k++) unchecked(fdn[k * FDN_LEN + fdnPos] = (k & 1 ? -xr : xl) + fdnV[k] - sum);
     fdnPos = (fdnPos + 1) & (FDN_LEN - 1);
-    const l = soften(unchecked(sumL[i]) + wet * (fdnV[0] + fdnV[3] - fdnV[4] + fdnV[6]) * 0.7);
-    const r = soften(unchecked(sumR[i]) + wet * (fdnV[1] - fdnV[2] + fdnV[5] + fdnV[7]) * 0.7);
+    limiter.run(unchecked(sumL[i]) + wet * (fdnV[0] + fdnV[3] - fdnV[4] + fdnV[6] - fdnV[9] + fdnV[10] - fdnV[12] + fdnV[15]) * HALLK,
+      unchecked(sumR[i]) + wet * (fdnV[1] - fdnV[2] + fdnV[5] + fdnV[7] + fdnV[8] - fdnV[11] - fdnV[13] + fdnV[14]) * HALLK);
+    const l = limiter.outL, r = limiter.outR;
     unchecked(ready[i] = <f32>l); unchecked(ready[CHUNK + i] = <f32>r);
     peak = Math.max(peak, Math.max(Math.abs(l), Math.abs(r)));
   }

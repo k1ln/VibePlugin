@@ -136,6 +136,10 @@ class Str {
   temp: f64 = 0;
   noise: f64 = 0;
   noiseAmp: f64 = 0;
+  rough: f64 = 0;      // unevenness of the friction itself (moves the string, adds no sound of its own)
+  bitten: f64 = 0;     // the bow's weight bends the string: how far from the note this stroke begins (semitones)
+  own: f64 = 0; land: f64 = 1; catchUp: f64 = 0.03; waver: f64 = 0; hold: f64 = 1; fray: f64 = 0; frayAt: f64 = 0.3; frayW: f64 = 0.2; frayT: f64 = 0; tip: f64 = 0; // the hand's hold on the bow, never quite the same
+  heavy: f64 = 0;      // how much too hard the hand presses at the start
   jit: f64 = 0;
   slipNoise: f64 = 0;
   beta: f64 = 0.1;
@@ -150,15 +154,23 @@ class Str {
 
   hillA: f64 = 0; hillB: f64 = 0; hillK: f64 = 0; hillT: f64 = 0; airy: f64 = 0; // the overtones that open up (hill)
   soft: f64 = 0;  // 1: a note of moderate pace joined to the one before (0: quick, or after a rest): it takes over, it does not strike
-  vibA: f64 = 0; vibOn: f64 = 0; vibR: f64 = 1; vibT: f64 = 0; bare: bool = false; // the left hand (hand()): full swing in cents, how much of it is there from the start, speed; an open string
+  vibA: f64 = 0; vibOn: f64 = 0; vibR: f64 = 1; vibT: f64 = 0; vibG: f64 = 0; bare: bool = false; // the left hand (hand()): full swing in cents, how much of it is there from the start, speed, how far it has got into the swing; an open string
+  // the bridge under this string (uAnswer) and the outer hairs of the bow (uWide)
+  bx: StaticArray<f64> = new StaticArray<f64>(NBR); bu: StaticArray<f64> = new StaticArray<f64>(NBR); vB: f64 = 0; pull: f64 = 0; tunedKnob: f64 = 0; tamed: f64 = 1; coupled: bool = false; zk: f64 = 0;
+  phA: StaticArray<f64> = new StaticArray<f64>(MAXM); phB: StaticArray<f64> = new StaticArray<f64>(MAXM); tempA: f64 = 0; tempB: f64 = 0; wide: bool = false; pullE: f64 = 0; gA: f64 = 0; gB: f64 = 0; gAM: f64 = 0; gBM: f64 = 0; gAB: f64 = 0; fA: f64 = 0; fB: f64 = 0; fM: f64 = 0;
+  // the other strings on the same bridge (uBond), and the string's swing towards and away from the bow (uPlane)
+  pre: StaticArray<f64> = new StaticArray<f64>(16); vR: f64 = 0; other: f64 = 0; plane: bool = false; a3: StaticArray<f64> = new StaticArray<f64>(MAXM); v3: StaticArray<f64> = new StaticArray<f64>(MAXM); d3: StaticArray<f64> = new StaticArray<f64>(MAXM);
+  sOff: f64 = 0; sLen: f64 = 0; sT: f64 = 0; // a slide of the finger: from how far off (semitones), how long, time in it
+  chord: Str | null = null; // the first string of the chord this note belongs to: one hand and one bow move them all
   // pluck / strike
   pLeft: i32 = 0; pLen: i32 = 1; pAmp: f64 = 0; click: f64 = 0;
   thLeft: i32 = 0; thLen: i32 = 1; thAmp: f64 = 0;
   bounce: i32 = 0; bounceAt: f64 = -1; gap: f64 = 0.08;
 
   reset(): void {
+    this.a3.fill(0); this.v3.fill(0); this.vR = 0; this.other = 0; this.sLen = 0;
     this.a.fill(0); this.v.fill(0); this.ta.fill(0); this.tv.fill(0); this.a2.fill(0); this.v2.fill(0);
-    this.hillA = 0; this.hillB = 0; this.airy = 0; this.tail = 0; this.shelf = 0; this.press = 0; this.hair = 0; this.grow = 1.0; this.temp = 0; this.noise = 0; this.jit = 0; this.vb = 0; this.fn_ = 0;
+    this.bx.fill(0); this.bu.fill(0); this.vB = 0; this.pull = 0; this.tempA = 0; this.tempB = 0; this.hillA = 0; this.hillB = 0; this.airy = 0; this.tail = 0; this.shelf = 0; this.press = 0; this.hair = 0; this.grow = 1.0; this.temp = 0; this.noise = 0; this.jit = 0; this.vb = 0; this.fn_ = 0;
   }
 }
 
@@ -172,10 +184,10 @@ export function labTame(a: f64, b: f64): void { TAME[0] = a; TAME[1] = b; }
 const TREBLE: StaticArray<f64> = [0.25, 0.5, 0.35, 1.15, 0.55, 0.7, 1.15, 1.3];
 // The recorded players press hard. By default the bow is lighter than theirs, lighter still in quick notes, and
 // a light bow rounds the corner that runs round the string: a softer tone, most on the thick strings (G D A E).
-const LIGHT: StaticArray<f64> = [0.65, 0.35]; // weight against the recorded one; share of it that quick notes give up
+const LIGHT: StaticArray<f64> = [0.9, 0.15]; // weight against the recorded one; share of it that quick notes give up
 export function labLight(a: f64, b: f64): void { LIGHT[0] = a; LIGHT[1] = b; }
 const ROUND: StaticArray<f64> = [1.1, 1.1, 0.35, -0.9, 0.5, 0.4, 0.15, -0.1]; // violin A, then B
-const DRIFT: f64 = 1.8, DRIFTQ: f64 = 0.9; // unevenness of the stroke (fit/alive.py)
+let DRIFT: f64 = 1.8, DRIFTQ: f64 = 0.9; export function labDrift(v: f64): void { DRIFT = 1.8 * v; DRIFTQ = 0.9 * v; } // unevenness of the stroke (fit/alive.py)
 
 // Vibrato sweeps every overtone over the wood's hundreds of narrow resonances, so each swells and fades by
 // itself; without vibrato they stand nearly still (both measured, fit/alive.py). The modelled resonances
@@ -186,7 +198,7 @@ const DRIFT: f64 = 1.8, DRIFTQ: f64 = 0.9; // unevenness of the stroke (fit/aliv
 // Within a note the colour shifts by 2.5 to 5.8 dB from its first half to its second with every player (fit/many.py).
 // Here: colour (dB), its drift within a note (dB), pitch (semitones), how far quick strokes ease off after the crest, pitch drift,
 // how much a stroke swells or dies away as it is drawn (neper).
-const LIFE: StaticArray<f64> = [3.0, 7.0, 0.055, 0.25, 0.05, 0.24];
+const LIFE: StaticArray<f64> = [2.2, 3.5, 0.055, 0.25, 0.05, 0.24];
 export function labLife(i: i32, v: f64): void { LIFE[i] = v; }
 const HUEMAX: f64 = 0.75; // no overtone louder than 6.5 dB above its place: about one note in a hundred used to jump out
 let hueDepth: f64 = 1.0;
@@ -194,13 +206,24 @@ let hueDepth: f64 = 1.0;
 // pianissimo to fortissimo at 1.2 to 3.5 kHz, 12 dB above), through a long note they open up, and they shimmer with the vibrato: that is
 // what sings, or cries (fit/bright.py, fit/many.py). Gain at the top of the hill: middle, by loudness, by vibrato; air above 7 kHz.
 const HILL: StaticArray<f64> = [0.62, 1.0, 0.35, 1.2];
-const HILL_BY: StaticArray<f64> = [0.75, 0.85, 1.0, 1.05];
+const HILL_BY: StaticArray<f64> = [0.6, 0.65, 0.65, 0.35];
 const HILL_HZ: StaticArray<f64> = [2300.0, 2300.0, 2300.0, 2000.0];
 let cry: f64 = 1.0; // 0: none (a section, another instrument); set by the Brilliance knob
 export function labHill(i: i32, v: f64): void { HILL[i] = v; }
 // an instrument whose low strings are too bright there: taken away instead (strings C G D A of the cello alone)
 let hillCut: bool = false;
 const CUT: StaticArray<f64> = [-0.5, -0.4, -0.35, -0.5];
+// how a soloist rises above the orchestra (the real one of the Summer, bars 40 to 55, note by note): dB every four semitones from 15 above
+// the lowest string; and what is taken from the brilliance at the very top, where theirs lies in the first three overtones
+const SOAR: StaticArray<f64> = [0.0, 1.5, 2.5, 4.5, 4.5, 2.5, 2.5, 2.5];
+const TOP: StaticArray<f64> = [-3.0];
+export function labTop(i: i32, v: f64): void { if (i == 0) TOP[0] = v; else SOAR[i] = v; }
+@inline function topmost(st: Str): f64 { return smooth((st.cur - lowest - 28.0) / 6.0); }
+@inline function soar(st: Str): f64 {
+  if (labRecorded || crowd > 0.0 || evenOwn || st.two) return 0.0;
+  const x = clamp((st.cur - lowest - 15.0) / 4.0, 0.0, 6.999), i = <i32>x;
+  return lerp(unchecked(SOAR[i]), unchecked(SOAR[i + 1]), x - <f64>i);
+}
 function hill(st: Str): void {
   // quick notes have it at once, and it grows towards the end of the stroke: a tone that only darkens sounds struck (fit/shape.py)
   const open = lerp(1.5, 1.0, st.pace) + lerp(0.4, 0.12, st.pace) * smooth((st.t - 0.05) / lerp(0.2, 0.6, st.pace));
@@ -210,7 +233,8 @@ function hill(st: Str): void {
 }
 function newHue(st: Str): void {
   const on = labRecorded || st.two ? 0.0 : 0.1151 * Math.min(1.6, uVary) * hueDepth;
-  const low = lerp(-0.25, -1.4, st.pace); // nor far below it in a quick note, which would be lost
+  // nor far below it: in a quick note it would be lost, and in a long one the tone turns hollow, like a clarinet's
+  const low = lerp(-0.25, -0.5, st.pace);
   const c = on * LIFE[0], d = on * LIFE[1], e0 = c * c, e1 = c * c + d * d;
   for (let m = 0; m < MAXM; m++) {
     const g = m == 0 ? 0.5 : m < 6 && hueDepth < 1.0 ? 0.5 : 1.0, x = 1.67 * g * chance() * c, y = x + 1.67 * g * chance() * d;
@@ -220,10 +244,15 @@ function newHue(st: Str): void {
 // in a long note the colour goes on wandering, around the note's own
 function turnHue(st: Str): void {
   const c = 0.1151 * Math.min(1.6, uVary) * 0.35 * LIFE[1] * hueDepth;
-  for (let m = 0; m < MAXM; m++) { const g = m == 0 ? 0.5 : m < 6 && hueDepth < 1.0 ? 0.5 : 1.0; st.hueT[m] = Math.min(Math.exp(HUEMAX * hueDepth), st.hue0[m] * Math.exp(1.67 * g * chance() * c - g * g * c * c)); }
+  for (let m = 0; m < MAXM; m++) { const g = m == 0 ? 0.5 : m < 6 && hueDepth < 1.0 ? 0.5 : 1.0; st.hueT[m] = Math.max(0.6, Math.min(Math.exp(HUEMAX * hueDepth), st.hue0[m] * Math.exp(1.67 * g * chance() * c - g * g * c * c))); }
 }
 const SWAY: StaticArray<f64> = [6.5, 3.6];
 let swayQ: f64 = 50.0;
+// the higher a note, the more its overtones shimmer (held notes: 4 dB of swing in the middle, 6 to 9 at the top, spark: fit/lifelike.py) and
+// the more brilliant it is: how much more swing; dB above some 3 kHz, one player and a section; and dB for every note
+const SPARK: StaticArray<f64> = [1.7, 5.0, 10.0, 2.5];
+export function labSpark(i: i32, v: f64): void { SPARK[i] = v; }
+let swayAll: f64 = 1.0; // by kind of instrument
 export function labSway(a: f64, b: f64, q: f64): void { SWAY[0] = a; SWAY[1] = b; swayQ = q; }
 function sway(st: Str, fresh: bool): void {
   if (fresh) {
@@ -236,7 +265,7 @@ function sway(st: Str, fresh: bool): void {
     for (let m = 0; m < MAXM; m++) st.w[m] = st.hue[m] * st.sw;
     return;
   }
-  const x = 2.0 * Math.PI * swayQ * 0.05776 * st.bend, depth = labRecorded ? 0.0 : 0.1151 * SWAY[player];
+  const x = 2.0 * Math.PI * swayQ * 0.05776 * st.bend, depth = labRecorded ? 0.0 : 0.1151 * SWAY[player] * swayAll * (1.0 + SPARK[0] * smooth((st.cur - lowest - 14.0) / 26.0));
   const hueK = clamp(<f64>CTRL * dt / (0.05 + 0.15 * st.pace), 0.0, 1.0);
   if (!labRecorded && st.t > st.turn) { st.turn = st.t + 0.35 + 0.15 * chance(); turnHue(st); }
   const co = depth * (Math.cos(x) - 1.0), si = depth * Math.sin(x);
@@ -270,6 +299,11 @@ let dt: f64 = 1.0 / 88200.0;
 // user controls, already turned into factors by the plugin part
 let uPress: f64 = 1.0, uPos: f64 = 1.0, uSpeed: f64 = 1.0, uNoise: f64 = 1.0, uRelease: f64 = 1.0;
 let uVibDepth: f64 = 1.0, uVibRate: f64 = 1.0, uBright: f64 = 0.0;
+// the Warmth knob, as it is applied (it glides): 0 lean and brilliant, 1 dark. The body's air rings louder (AIR in ensemble.ts and plugin.ts) and
+// everything above 3 kHz steps back, except that very high notes keep most of their shine
+let uWarm: f64 = 0.5;
+const WARM: StaticArray<f64> = [10.0, 6.0, 5.0]; // dB at full warmth: air in a section, air of one player, treble taken away
+export function labWarm(i: i32, v: f64): void { WARM[i] = v; }
 // how a bow stroke starts: time constant of the arm getting up to speed; bow sound at the start, and how
 // much of it notes get that follow straight on; how unlike each other the notes are; the bow's scratch
 let uStart: f64 = 0.035, uBite: f64 = 1.0, uLater: f64 = 0.35, uVary: f64 = 1.0, uScratch: f64 = 1.0;
@@ -282,9 +316,14 @@ let labRecorded: bool = false;
 // performance data for the fitter: replaces the style's own vibrato when >= 0
 let labDepth: f64 = -1.0, labRate: f64 = 0.0, labDelay: f64 = -1.0;
 
+// Bowed strings swing in two directions (uPlane): along the bow, and towards and away from it. The second is a hair (3 cents) apart in pitch, driven by the bridge,
+// which stands askew, and by the tilt of the bow (letting it press on the hair as well made loud low notes rough).
+const SPLIT: f64 = 0.0018;
+const TWIST: StaticArray<f64> = [0.4, 0.18]; // how askew the bridge is, the tilt of the bow
+export function labTwist(a: f64, b: f64): void { TWIST[0] = a; TWIST[1] = b; }
 // Recompute the modes of a string for its current pitch and damping.
 function tune(st: Str, f0: f64): void {
-  st.tunedHz = f0; st.tunedRel = st.tRel > 0.0; st.tunedBeta = st.beta;
+  st.tunedHz = f0; st.tunedRel = st.tRel > 0.0; st.tunedBeta = st.beta; st.tunedKnob = uAnswer * 1000.0 + uWide + uPlane * 1e5;
   const i = st.idx;
   const open = unchecked(OPEN_HZ[i]);
   const rho = unchecked(RHO[i]);
@@ -306,6 +345,8 @@ function tune(st: Str, f0: f64): void {
   let d0 = G(style, G_D0) * (1.0 + 0.6 * fingered) * byPitch;
   const d1 = G(style, G_D1) * byPitch;
   let d2 = G(style, G_D2) * (1.0 + 0.3 * fingered) * Math.pow(2.0, -uBright);
+  // what the bridge takes by itself is no longer the string's own loss: the average of the two stays what it was, but each overtone gets its own share
+  st.coupled = uAnswer > 0.0 && !labRecorded; st.tamed = st.coupled && !st.two ? tame(st, f0) * (st.tRel > 0.0 ? WOLF[3] : 1.0) : 1.0; /* how long a left string rings is fitted to a violin alone (fit/ringing.py) */ const own0 = d0, took = st.coupled ? st.tamed * st.tamed * uAnswer * brY * st.z * st.z / (2.0 * mass) : 0.0; st.zk = st.z * st.k * st.tamed;
   // after release the finger lifts: the ring dies quickly, unless it is an open plucked string
   if (st.tRel > 0.0) {
     if (labRecorded) d0 += 9.0 / Math.max(0.05, leaving(st) * 6.0);
@@ -326,13 +367,14 @@ function tune(st: Str, f0: f64): void {
     const fm = h * f0 * Math.sqrt((1.0 + Bc * h * h) / (1.0 + Bc));
     if (fm > nyq) break;
     const khz = fm * 0.001;
-    const sigma = d0 + d1 * khz + d2 * khz * khz;
+    let sigma = d0 + d1 * khz + d2 * khz * khz;
+    if (took > 0.0) { const own = own0 + d1 * khz + d2 * khz * khz; sigma += Math.max(st.two ? PLUCK * own : 0.6 + 0.8 * khz, own - took * gives(fm * brSize)) - own; }
     const r = Math.exp(-sigma * dt);
     const w = 2.0 * Math.PI * fm * dt;
     unchecked(st.c[n] = r * Math.cos(w));
-    unchecked(st.s[n] = r * Math.sin(w));
+    unchecked(st.s[n] = r * Math.sin(w)); unchecked(st.d3[n] = w * SPLIT);
     if (st.two) {
-      const r2 = Math.exp(-sigma * G(style, G_FAST) * dt);
+      const r2 = Math.exp(-sigma * (st.coupled ? 1.0 : G(style, G_FAST)) * dt);
       const w2 = w * (1.0 + G(style, G_SPLIT) * 0.0005776);
       unchecked(st.c2[n] = r2 * Math.cos(w2));
       unchecked(st.s2[n] = r2 * Math.sin(w2));
@@ -343,6 +385,15 @@ function tune(st: Str, f0: f64): void {
     n++;
   }
   for (let m = n; m < st.n; m++) { unchecked(st.a[m] = 0); unchecked(st.v[m] = 0); }
+  const flat = uPlane > 0.0 && !labRecorded && crowd == 0.0 && !st.two; if (st.plane && !flat) { st.a3.fill(0); st.v3.fill(0); } st.plane = flat;
+  if (flat) for (let m = n; m < st.n; m++) { unchecked(st.a3[m] = 0); unchecked(st.v3[m] = 0); }
+  st.wide = uWide > 0.0 && !labRecorded && crowd == 0.0 && !st.two && k == 1.0;
+  if (st.wide) {
+    const half = Math.min(0.45 * beta, 0.0005 * uWide / L); let ga = 0.0, gb = 0.0, gam = 0.0, gbm = 0.0, gab = 0.0;
+    for (let m = 0; m < n; m++) { const p = Math.sin(Math.PI * <f64>(m + 1) * (beta - half)), q = Math.sin(Math.PI * <f64>(m + 1) * (beta + half)); unchecked(st.phA[m] = p); unchecked(st.phB[m] = q); ga += p * p; gb += q * q; gab += p * q; const c = unchecked(st.ph[m]); gam += p * c; gbm += q * c; }
+    st.gAM = gam * st.k; st.gBM = gbm * st.k; st.gAB = gab * st.k;
+    st.gA = ga * st.k; st.gB = gb * st.k;
+  }
   if (st.tail == 0) for (let m = n; m < st.n; m++) { unchecked(st.a2[m] = 0); unchecked(st.v2[m] = 0); }
   st.n = n;
   st.gsum = gsum * st.k;
@@ -366,10 +417,36 @@ function tune(st: Str, f0: f64): void {
   st.tau = G(style, G_TAU) / f0;
 }
 
+// The last thing before the output: what would go over the top turns everything down for a moment, 1.5 ms ahead, so the wave keeps its shape
+// (bending the wave over 0.8, as it was before, sounded harsh in loud chords).
+const TOP_AT: f64 = 0.95, LOOK_MAX: i32 = 1024;
+class Limiter {
+  l: StaticArray<f64> = new StaticArray<f64>(LOOK_MAX); r: StaticArray<f64> = new StaticArray<f64>(LOOK_MAX); g: StaticArray<f64> = new StaticArray<f64>(LOOK_MAX);
+  n: i32 = 66; at: i32 = 0; low: f64 = 1; hold: i32 = 0; sum: f64 = 66; back: f64 = 0; outL: f64 = 0; outR: f64 = 0;
+  clear(): void { this.n = min(LOOK_MAX, max(16, <i32>(0.0015 * sr))); this.l.fill(0); this.r.fill(0); this.g.fill(1); this.at = 0; this.low = 1; this.hold = 0; this.sum = <f64>this.n; this.back = 1.0 - Math.exp(-1.0 / (0.25 * sr)); }
+  run(x: f64, y: f64): void {
+    const i = this.at, need = TOP_AT / Math.max(TOP_AT, Math.max(Math.abs(x), Math.abs(y)));
+    if (need <= this.low) { this.low = need; this.hold = this.n; }
+    else if (this.hold > 0) this.hold--;
+    else this.low = Math.min(need, this.low + (1.0 - this.low) * this.back);
+    this.sum += this.low - unchecked(this.g[i]); unchecked(this.g[i] = this.low);
+    const g = Math.min(1.0, this.sum / <f64>this.n);
+    this.outL = clamp(g * unchecked(this.l[i]), -1.0, 1.0); this.outR = clamp(g * unchecked(this.r[i]), -1.0, 1.0);
+    unchecked(this.l[i] = x); unchecked(this.r[i] = y);
+    this.at = i + 1 == this.n ? 0 : i + 1; if (this.at == 0) { let s = 0.0; for (let k = 0; k < this.n; k++) s += unchecked(this.g[k]); this.sum = s; }
+  }
+}
+const limiter: Limiter = new Limiter();
+
 // evens out the notes the body makes much louder or softer than the rest (dB, bowed notes)
 let evenOwn: bool = false; // an instrument with a table of its own, from its lowest note up (ensemble.ts)
 const EVEN_OWN: StaticArray<f64> = new StaticArray<f64>(50);
+const EVEN_MORE: StaticArray<f64> = new StaticArray<f64>(50); let evenMore: bool = false; // a player who sits alone in the orchestra has a correction of their own on top (fit/chairs.py)
 function evenDb(sounding: f64): f64 {
+  if (evenMore) { const x = clamp(sounding - lowest, 0.0, 48.9), i = <i32>x; return evenBody(sounding) + lerp(unchecked(EVEN_MORE[i]), unchecked(EVEN_MORE[i + 1]), x - <f64>i); }
+  return evenBody(sounding);
+}
+function evenBody(sounding: f64): f64 {
   if (evenOwn) {
     const x = clamp(sounding - lowest, 0.0, 48.0), i = <i32>x;
     return lerp(unchecked(EVEN_OWN[i]), unchecked(EVEN_OWN[i + 1]), x - <f64>i);
@@ -379,13 +456,123 @@ function evenDb(sounding: f64): f64 {
   return lerp(unchecked(EVEN[player * 46 + i]), unchecked(EVEN[player * 46 + i + 1]), x - <f64>i);
 }
 
+// a section grows louder as it climbs: dB every six semitones from its lowest string, against the evened-out violin (fit/climb.py)
+const NCLIMB: i32 = 8;
+const CLIMB: StaticArray<f64> = [
+  -4.1, -2.7, -1.0, 0.8, 2.9, 5.1, 5.5, 5.5,
+  -3.0, -3.1, -2.6, -1.4, 0.4, 2.8, 5.9, 7.0,
+  -2.5, -1.7, -1.0, -0.2, 0.4, 1.1, 1.7, 2.2,
+  -1.7, -1.9, -1.1, 0.9, 3.0, 4.0, 4.0, 4.0];
+let climb = -1; // which section, or none
+export function labClimb(i: i32, v: f64): void { CLIMB[i] = v; }
+
 function midiHz(m: f64): f64 { return 440.0 * Math.pow(2.0, (m - 69.0) / 12.0); }
 
+const JOIN: StaticArray<f64> = [0.3, 0.6, 0.5, 2.0]; // quick and slow notes: where the new tone begins, and how much of the usual rise it takes
+export function labJoin(i: i32, v: f64): void { JOIN[i] = v; }
+// unevenness of the grip: low notes, high notes; how much more while the bow takes the string, and how much more when it moves slower than it wants to;
+// how far the hold itself wavers, some twenty times a second
+const WEAVE: StaticArray<f64> = [0.05, 0.025, 3.0, 1.0, 1.0];
+export function labWeave(i: i32, v: f64): void { WEAVE[i] = v; }
+let weaveAll: f64 = 1.0; // by kind of instrument
+const LETGO: StaticArray<f64> = [0.85, 0.003]; // how far, and in what time (s)
+export function labLetgo(i: i32, v: f64): void { LETGO[i] = v; }
+// A long stroke frays at its end: the bow has run out to its light tip and slows down, the hair catches and lets go unevenly. A little, never twice the same,
+// and often nothing. No noise is added: it is the grip that gets uneven, so the string itself scratches. How much at the end; how much as the stroke grows
+// long; how much heavier the bow gets against its speed
+const FRAY: StaticArray<f64> = [4.0, 0.6, 0.3];
+export function labFray(i: i32, v: f64): void { FRAY[i] = v; }
+const BITTEN: f64 = 0.045; // the time it takes to settle on the note (s)
+let uBitten: f64 = 0.17;
+let uStray: f64 = 1.0; // how far from the true pitch single notes land, against a soloist
+let ROUGH: f64 = 0.5;
+export function labRough(a: f64): void { ROUGH = a; }
 // Speed, force, contact point and noise from the style and the dynamic (0..1).
+// ---- five things a player does that can be turned on (all 0: off) -------------------------------------------------
+let uArm: f64 = 0.0, uSlide: f64 = 0.0, uStage: f64 = 0.0, uBond: f64 = 0.0, uPlane: f64 = 0.0;
+let armSeed: u32 = 0x7f4a7c15; // their own luck: nothing else in the playing changes
+function fate(): f64 { armSeed ^= armSeed << 13; armSeed ^= armSeed >>> 17; armSeed ^= armSeed << 5; return <f64>armSeed * 4.656612873077393e-10 - 1.0; }
+function lot(key: i32, n: i32): f64 { let q: u32 = <u32>(key * 7919 + n + 1) * 0x9e3779b1; q ^= q >>> 15; q *= 0x85ebca6b; q ^= q >>> 13; q *= 0xc2b2ae35; q ^= q >>> 16; return <f64>q * 4.656612873077393e-10 - 1.0; }
+
+// The bow arm. 23 soloists, 177,000 notes (human/phrase_loudness.py): a phrase begins 3 dB softer, loudness moves in waves over several notes, long notes
+// are 1 dB fuller. The rest is the bow itself: down-bows are heavier than up-bows, the frog heavier than the tip, and whoever runs out of bow
+// draws it slower and nearer the bridge, which keeps the loudness and makes the tone more intense. A section shares its waves (the same lot for all).
+const ARMS: StaticArray<f64> = [1.7, 3.4, 0.55, 0.5, 1.4, 20.0]; // wave (dB), start of a phrase (dB), how much of it carries on, down against up (dB), swell of a long note (dB), dB from the softest to the loudest dynamic
+export function labArms(i: i32, v: f64): void { ARMS[i] = v; }
+class Arm {
+  key: i32 = 0; n: i32 = 0; wave: f64 = 0; down: bool = false; at: f64 = 0.1; used: f64 = 0; room: f64 = 0.5; midi: f64 = 69; speed: f64 = 1.0; weight: f64 = 1.0; since: f64 = 0;
+  reset(): void { this.n = 0; this.wave = 0; this.down = false; this.at = 0.1; this.used = 0; this.speed = 1.0; this.weight = 1.0; this.since = 0; }
+  stroke(turned: bool): void { // a new note; turned: with the bow going the other way
+    this.n++; this.since = 0;
+    this.wave = ARMS[2] * this.wave + ARMS[0] * 1.3 * lot(this.key, this.n);
+    if (lastRest > 0.5) { this.wave = -ARMS[1]; this.down = false; this.at = 0.1; } // lifted, and put down again near the frog
+    if (turned) { this.down = !this.down; this.used = 0; this.room = Math.max(0.15, this.down ? 0.95 - this.at : this.at - 0.05) * 0.62; this.speed = 1.0; }
+  }
+  run(h: f64, speed: f64): void {
+    this.since += h; const d = Math.abs(speed) * h; this.used += d;
+    this.at = clamp(this.at + (this.down ? d : -d) / 0.62, 0.02, 0.98);
+    this.speed = 1.0 - 0.45 * uArm * smooth((this.used / this.room - 0.35) / 0.9);
+    this.weight = 1.0 + 0.3 * uArm * (0.5 - this.at);
+  }
+  db(): f64 { // against the note as written
+    const long = this.since, swell = ARMS[4] * (smooth((long - 0.3) / 0.8) - 1.3 * smooth((long - 1.3) / 1.8));
+    return 2.0 * uArm * (this.wave + (this.down ? ARMS[3] : -ARMS[3]) + swell) * (crowd > 0.0 ? 0.85 : 1.0);
+  }
+}
+let arm: Arm = new Arm();
+function leaned(st: Str): f64 { return uArm > 0.0 && !labRecorded && !isPlucked(st.style) && st.style != S_BATT ? clamp(st.dyn + arm.db() / ARMS[5], 0.02, 1.0) : st.dyn; }
+
+// The first echoes of a room, for one player at one place: walls, back of the stage and ceiling as mirrors (a hall 18 m wide, 10 m high, the listener 9 m
+// away). They reach the two ears at different times, before the hall itself begins.
+const ECHO_N: i32 = 8, ECHO_LEN: i32 = 16384;
+class Echoes {
+  buf: StaticArray<f32> = new StaticArray<f32>(ECHO_LEN); pos: i32 = 0; left: i32 = 0; lp: f64 = 0; x: f64 = 0; y: f64 = 0; even: f64 = 0; count: f64 = 0.65;
+  tl: StaticArray<i32> = new StaticArray<i32>(ECHO_N); tr: StaticArray<i32> = new StaticArray<i32>(ECHO_N); g: StaticArray<f64> = new StaticArray<f64>(ECHO_N * 2);
+  place(x: f64, y: f64, wide: f64): void {
+    this.x = x; this.y = y; const d0 = Math.sqrt(x * x + (9.0 - y) * (9.0 - y)); let e = 0.0;
+    for (let i = 0; i < ECHO_N; i++) {
+      const sx = i == 0 || i == 4 || i == 6 ? -18.0 - x : i == 1 || i == 5 || i == 7 ? 18.0 - x : x, back = i == 2 || i == 4 || i == 5, up = i == 3 || i >= 6;
+      const sy = back ? -12.0 - y : y, sz = up ? 17.3 : 0.0, n = i < 2 ? 1.0 : i < 4 ? 1.0 : 2.0;
+      const far = (9.0 - sy) * (9.0 - sy) + sz * sz, dl = Math.sqrt((sx + 0.3) * (sx + 0.3) + far), dr = Math.sqrt((sx - 0.3) * (sx - 0.3) + far), d = 0.5 * (dl + dr);
+      this.tl[i] = min(ECHO_LEN - 1, max(1, <i32>((dl - d0) / 343.0 * sr))); this.tr[i] = min(ECHO_LEN - 1, max(1, <i32>((dr - d0) / 343.0 * sr)));
+      const a = (clamp(wide * 1.2 * sx / d, -1.0, 1.0) + 1.0) * Math.PI * 0.25, g = d0 / d * Math.pow(0.8, n) * (i & 1 ? -1.0 : 1.0);
+      this.g[i] = g * Math.cos(a); this.g[ECHO_N + i] = g * Math.sin(a); e += g * g;
+    }
+    this.even = e;
+  }
+  clear(): void { this.buf.fill(0); this.left = 0; this.lp = 0; }
+  // adds the echoes of x to l and r, scaled like the direct sound; returns how much the whole must be turned down to stay as loud
+  share(): f64 { return 1.0 / Math.sqrt(1.0 + 4.0 * uStage * uStage * this.even * this.count); }
+  run(x: StaticArray<f64>, l: StaticArray<f64>, r: StaticArray<f64>, n: i32, gain: f64, sounding: bool): void {
+    if (sounding) this.left = <i32>(0.08 * sr); else this.left -= n;
+    const k = 1.0 - Math.exp(-2.0 * Math.PI * 6000.0 / sr), all = 2.0 * uStage * gain, b = this.buf, g = this.g, tl = this.tl, tr = this.tr;
+    for (let i = 0; i < n; i++) {
+      this.lp += ((sounding ? unchecked(x[i]) : 0.0) - this.lp) * k; const p = this.pos = (this.pos + 1) & (ECHO_LEN - 1); unchecked(b[p] = <f32>this.lp);
+      let a = 0.0, c = 0.0;
+      for (let q = 0; q < ECHO_N; q++) { a += unchecked(g[q]) * <f64>unchecked(b[(p - tl[q]) & (ECHO_LEN - 1)]); c += unchecked(g[ECHO_N + q]) * <f64>unchecked(b[(p - tr[q]) & (ECHO_LEN - 1)]); }
+      unchecked(l[i] += all * a); unchecked(r[i] += all * c);
+    }
+  }
+}
+
+// All strings of one player for n frames. With uBond they stand on one bridge: what each does to it, the others feel at the very next step.
+function runStrings(ss: Str[], out: StaticArray<f64>, n: i32): void {
+  let on = 0; for (let i = 0; i < 4; i++) if (ss[i].active) on++;
+  if (uBond <= 0.0 || uAnswer <= 0.0 || on < 2 || labRecorded) { for (let i = 0; i < 4; i++) if (ss[i].active) { ss[i].other = 0.0; runString(ss[i], out, n, 0, n * over); } return; }
+  const total = n * over, s0 = ss[0], s1 = ss[1], s2 = ss[2], s3 = ss[3], a0 = s0.active, a1 = s1.active, a2 = s2.active, a3 = s3.active;
+  if (!a0) s0.vR = 0; if (!a1) s1.vR = 0; if (!a2) s2.vR = 0; if (!a3) s3.vR = 0;
+  for (let i = 0; i < total; i++) {
+    if (a0) { s0.other = uBond * (s1.vR + s2.vR + s3.vR); runString(s0, out, n, i, i + 1); }
+    if (a1) { s1.other = uBond * (s0.vR + s2.vR + s3.vR); runString(s1, out, n, i, i + 1); }
+    if (a2) { s2.other = uBond * (s0.vR + s1.vR + s3.vR); runString(s2, out, n, i, i + 1); }
+    if (a3) { s3.other = uBond * (s0.vR + s1.vR + s2.vR); runString(s3, out, n, i, i + 1); }
+  }
+}
+
 function setBow(st: Str): void {
   const s = st.style, d = st.dynNow;
-  const v = Math.exp(lerp(Math.log(G(s, G_V0)), Math.log(G(s, G_V1)), d)) * uSpeed * st.push;
-  const beta = clamp(Math.exp(lerp(Math.log(G(s, G_B0)), Math.log(G(s, G_B1)), d)) * uPos * st.lean, 0.02, 0.3);
+  const v = Math.exp(lerp(Math.log(G(s, G_V0)), Math.log(G(s, G_V1)), d)) * uSpeed * st.push * arm.speed;
+  const beta = clamp(Math.exp(lerp(Math.log(G(s, G_B0)), Math.log(G(s, G_B1)), d)) * uPos * st.lean * arm.speed, 0.02, 0.3);
   const p = lerp(G(s, G_P0), G(s, G_P1), d);
   st.beta = beta;
   const dmu = G(s, G_MU);
@@ -399,9 +586,14 @@ function setBow(st: Str): void {
   const fmax = 2.0 * z * v / (b * dmu);
   st.vbT = v;
   const soft = !labRecorded && s != S_PONT && s != S_STAC && s != S_MART && s != S_SPIC && s != S_TRATTO;
-  st.force = soft ? uPress * LIGHT[0] * (1.0 - LIGHT[1] * (1.0 - st.pace)) : uPress;
-  st.fnT = fmax * clamp(p * st.force, 0.02, 2.5);
-  st.noiseAmp = lerp(G(s, G_N0), G(s, G_N1), d) * uNoise * (labRecorded || s == S_PONT ? 1.0 : TAME[player]); // ponticello lives on its friction noise
+  st.force = soft ? uPress * (evenOwn ? 0.65 : LIGHT[0]) * (1.0 - (evenOwn ? 0.35 : LIGHT[1]) * (1.0 - st.pace)) : uPress;
+  st.fnT = fmax * clamp(p * st.force * arm.weight, 0.02, 2.5);
+  st.noiseAmp = lerp(G(s, G_N0), G(s, G_N1), d) * uNoise * (labRecorded || s == S_PONT ? 1.0 : TAME[player]);
+  // The bow is heard inside the tone, never on top of it: no noise is added (unless Scratch is turned up), but the hair's grip on the string is a little
+  // uneven, so the string itself moves unevenly and the overtones have a grain. More of it high up, where the string is short and light
+  // (fit/weave.py). Close to the bridge, or with a finger only resting on the string, an even grip would not set the string going at all.
+  const grip = s == S_PONT || s == S_NHARM || s == S_AHARM ? ROUGH * lerp(G(s, G_N0), G(s, G_N1), d) : labRecorded ? 0.0 : weaveAll * lerp(WEAVE[0], WEAVE[1], smooth((st.midi - lowest - 7.0) / 24.0));
+  st.rough = Math.max(st.noiseAmp, grip);
 }
 
 // The momentum of a stroke. A violinist leans into a note, lets it swell and gives way before the next: 5 to 6 dB up and down again in notes
@@ -455,9 +647,13 @@ function rings(st: Str): bool {
 // the full swing from its first moment, cresting before the middle; here it starts at half and opens within a third of a second, which sounds calmer. Notes shorter than 0.2 s go by without. Between the two
 // it is there more often than not, and narrower. An open string has none, and notes that can be played on one often are. The swing is wider high up,
 // in loud notes and at the top of a line, and never twice the same.
-let handDepth: f64 = 1.0, handRate: f64 = 1.0; // of the family: a cellist's is narrower and slower
+// notes of a chord: what is left of each finger's own error; on a long note the player hears where it lies and corrects it: what is left then, from when, within (s)
+const TOGETHER: StaticArray<f64> = [0.3, 0.05, 0.05, 0.3, 0.45]; // last: how uneven the arm still is on a long note (soloists: human/steady_check.py)
+export function labTogether(i: i32, v: f64): void { TOGETHER[i] = v; }
 const HAND: StaticArray<f64> = [11.5, 5.2, 0.24, 0.4]; // cents to either side (the string follows about two thirds of it). The soloists have 15 and 6.6 a second: too much to the user's ear, per second, spread from note to note, how often a long note at an open string's pitch is played open
 export function labHand(a: f64, r: f64, s: f64, o: f64): void { HAND[0] = a; HAND[1] = r; HAND[2] = s; HAND[3] = o; }
+let handDepth: f64 = 1.0, handRate: f64 = 1.0; // of the family: a cellist's is narrower and slower
+let uOften: f64 = 0.5; // the knob: 0 never, 0.5 as above, 1 on every note
 function hand(st: Str, midi: f64, dyn: f64, up: f64, long: f64, first: bool): void {
   st.vibT = 0; st.bare = false; st.vibA = 0; st.vibOn = 0; st.vibR = 1;
   if (labRecorded) return;
@@ -468,7 +664,8 @@ function hand(st: Str, midi: f64, dyn: f64, up: f64, long: f64, first: bool): vo
   if (open && st.harmonic == 1 && (midi < lowest + 0.4 || 0.5 + 0.5 * rnd() < lerp(0.85, HAND[3], settled))) { st.bare = true; return; }
   let a = HAND[0] * handDepth * clamp(G(style, G_VDEPTH) / s0, 0.0, style == S_MOLTO ? 1.5 : 1.0) * Math.exp(HAND[2] * uVary * chance());
   a *= clamp(1.0 + 0.013 * (midi - lowest - 14.0), 0.8, 1.25) * lerp(0.9, 1.1, dyn) * (up > 0.5 ? 1.05 : up < -0.5 ? 0.97 : 1.0);
-  if (0.5 + 0.5 * rnd() < uVary * lerp(0.24, 0.05, settled)) a *= 0.2; // left plain
+  const some = uVary * lerp(0.24, 0.05, settled), plain = uOften > 0.5 ? some * 2.0 * (1.0 - uOften) : 1.0 - (1.0 - some) * 2.0 * uOften;
+  if (0.5 + 0.5 * rnd() < plain) a *= 0.2 * Math.min(1.0, 2.0 * uOften); // left plain
   st.vibA = a; st.vibOn = settled * (first ? 0.3 : 0.5);
   st.vibR = Math.exp(0.09 * uVary * chance()) * clamp(G(style, G_VRATE) / Math.max(0.1, G(S_SUS, G_VRATE)), 0.9, 1.1);
 }
@@ -493,12 +690,24 @@ function moveOn(st: Str, next: Str): void {
   st.hurry = true; st.tunedHz = 0.0; // its damping is set again at the next control step
 }
 
+// A slide of the finger that can be heard: into a note a third or more away, when there is time for it, and not every time. Under one bow it may go
+// the whole way from the note before; else only the last bit of it, from the side the hand comes from.
+let slid = 0; export function labSlid(): i32 { return slid; }
+function slideIn(st: Str, dist: f64, whole: f64, gap: f64, often: f64): void {
+  const far = Math.abs(dist), u = 0.5 + 0.5 * fate(), v = 0.5 + 0.5 * fate(), x = 0.5 + 0.5 * fate();
+  if (far > 14.0 || u > often * uSlide * (crowd > 0.0 ? 0.6 : 1.0) * (lowest < 40.0 ? 0.6 : 1.0) * smooth((far - 1.5) / 2.0) * smooth((gap - 0.16) / 0.25)) return;
+  st.sOff = whole != 0.0 && far < 8.0 && v < 0.5 ? whole : (dist > 0.0 ? -1.0 : 1.0) * Math.min(far, 1.2 + 1.8 * v);
+  slid++; st.sT = 0; st.sLen = Math.min(0.4 * gap, 0.05 + 0.07 * x + 0.008 * Math.abs(st.sOff)); st.cur = st.midi + st.sOff; st.glide = 0;
+}
+
 function startNote(st: Str, id: i32, midi: f64, dyn: f64, style: i32, harmonic: i32, slur: bool): void {
   const wasStyle = st.style;
   // the key before is still down on this string and the finger moves: the same bow stroke goes on. If it was let go,
   // or the same note comes again, that is a new stroke: the bow turns round and the tone dips between the two.
   const ringing = st.active && st.held && !isPlucked(wasStyle) && wasStyle != S_BATT && Math.abs(midi - st.midi) > 0.5;
   st.id = id; st.held = true; st.style = style; st.dyn = dyn; st.harmonic = harmonic;
+  st.fray = slur || st.tRel < 0.0 || st.tRel > 0.06 ? 0.0 : 0.5 * st.fray; // the same string goes on with the bow turned: what is left of the scratch falls into the turn
+  st.tip = Math.abs(luck());
   st.quiet = 0; st.tRel = -1.0; st.lasted = 0; st.hurry = false; st.damp = false; st.wish = natural(midi);
   for (let i = 0; i < 4; i++) { const o = strings[i]; if (o != st && o.active && o.tRel >= 0.0 && o.tRel < 0.15) moveOn(o, st); }
   if (slur && st.active && wasStyle == style && !isPlucked(style)) {
@@ -508,8 +717,13 @@ function startNote(st: Str, id: i32, midi: f64, dyn: f64, style: i32, harmonic: 
     const dist = midi - st.cur;
     st.env = Math.min(st.env, 0.62); // the finger comes down: the tone gives way for a moment
     st.tauB = 0.025;
+    if (now - lastOn > 0.03) arm.stroke(false); arm.midi = midi; st.sLen = 0;
     lastPace = clamp((now - lastOn) / 0.3, 0.2, 1.0); lastOn = now; lastRest = 0.0;
     st.glide = Math.abs(dist) / Math.max(1.0, slideTime * sr * <f64>over / <f64>CTRL);
+    if (uSlide > 0.0) {
+      st.env = Math.min(st.env, 0.62 + uSlide * 0.32 * fate()); st.tauB *= Math.exp(0.8 * uSlide * fate()); st.glide *= Math.exp(-0.7 * uSlide * Math.abs(fate())); // the finger falls hard or soft
+      slideIn(st, dist, st.cur - midi, lastGap, 1.6);
+    }
     setBow(st);
     return;
   }
@@ -522,24 +736,28 @@ function startNote(st: Str, id: i32, midi: f64, dyn: f64, style: i32, harmonic: 
     lastRest = others || ringing ? 0.0 : clamp((now - lastOff - 0.1) / 0.4, 0.0, 1.0);
     if (now - lastOn < 1.2) lastGap = now - lastOn;
     lastPace = clamp((now - lastOn) / 0.3, 0.2, 1.0); // quick notes are played with quick strokes
-    lastOn = now;
+    lastOn = now; arm.stroke(!ringing);
   }
   const human = labRecorded ? 0.0 : uVary;
   st.pace = clamp((lastPace - 0.2) / 0.6, 0.0, 1.0);
   st.push = Math.exp(0.07 * human * chance());
   st.lean = Math.exp(0.12 * human * chance());
-  st.offset = 1.67 * LIFE[2] * human * chance() * (isOpen(st, midi) ? 0.0 : 1.0); // an open string is where it was tuned
-  st.slide = 1.67 * LIFE[4] * human * chance() * (isOpen(st, midi) ? 0.0 : 1.0);
-  st.slide = clamp(st.offset + st.slide, -0.08, 0.08) - st.offset;
+  const bare = isOpen(st, midi) ? uStray - 1.0 > 0.0 ? 0.5 : 0.0 : 1.0; // an open string is where it was tuned, but for the weight of a section's quick strokes
+  st.offset = 1.67 * LIFE[2] * human * uStray * chance() * bare;
+  st.slide = 1.67 * LIFE[4] * human * uStray * chance() * bare;
+  st.slide = clamp(st.offset + st.slide, -0.08 * uStray, 0.08 * uStray) - st.offset;
   // (what comes and goes is on average quieter: the first factor makes up for it)
   st.scoop = 0.2 * human * Math.abs(chance()) * lerp(0.4, 1.0, lastRest) * lastPace;
+  // recorded short strokes begin 14 cents low, 22 cents this way or that, and are on the note after 50 ms; long ones half as far
+  st.bitten = labRecorded ? 0.0 : style == S_PONT ? 0.0 : uBitten * human * (2.0 * chance() - 0.6) * (1.0 - 0.6 * st.pace);
   st.scr = (1.0 + 0.2 * Math.min(1.0, human)) * Math.exp(0.6 * human * chance());
   st.colour = Math.exp(0.6 * human * chance());
   // a quick stroke crests and gives way before the next; a long one is carried on
   st.ease = human * LIFE[3] * clamp(1.0 + chance(), 0.2, 2.0) * clamp(1.6 - lastPace, 0.6, 1.0);
   st.easeT = 0.3 * lastPace;
   st.arc = human * LIFE[5] * clamp(1.67 * chance() - 0.25, -1.7, 0.7) * lerp(0.4, 1.0, st.pace); // quick notes have no time for it
-  st.bite = labRecorded ? 0.0 : uBite * lerp(uLater, 1.0, lastRest) * Math.exp(1.0 * human * chance());
+  st.heavy = labRecorded ? 0.0 : lerp(uLater, 1.0, lastRest) * Math.exp(1.0 * human * chance());
+  st.bite = uBite * st.heavy;
   st.biteLp = 0.022 * Math.exp(0.4 * human * chance()) * (0.5 + 0.5 * lastPace);
   st.tail = 0;
   if (st.active && !isPlucked(style) && style != S_BATT && !labRecorded) {
@@ -549,18 +767,24 @@ function startNote(st: Str, id: i32, midi: f64, dyn: f64, style: i32, harmonic: 
       const g = st.w[m]; // as loud as it was sounding
       st.a2[m] = g * st.a[m] + (st.two ? st.a2[m] : 0.0); st.v2[m] = g * st.v[m] + (st.two ? st.v2[m] : 0.0);
       st.c2[m] = st.c[m] * r; st.s2[m] = st.s[m] * r;
+      if (st.plane) { st.a2[m] += TWIST[0] * uPlane * g * st.a3[m]; st.v2[m] += TWIST[0] * uPlane * g * st.v3[m]; st.a3[m] = 0; st.v3[m] = 0; }
       st.a[m] = 0; st.v[m] = 0;
     }
     st.tn = st.n;
     st.tail = <i32>(0.2 / dt);
   }
   st.active = true;
-  st.dynNow = dyn;
+  st.dynNow = leaned(st);
   const fresh = st.tail == 0;
-  st.midi = midi; st.cur = midi; st.glide = 0; st.bent = 0;
+  st.midi = midi; st.cur = midi; st.glide = 0; st.bent = 0; st.sLen = 0;
   sway(st, true);
   st.soft = labRecorded ? 0.0 : (1.0 - lastRest) * smooth((lastPace - 0.3) / 0.25);
   hand(st, midi, dyn, midi - lastMidi, lastRest > 0.5 ? Math.max(0.4, lastGap) : lastGap, lastRest > 0.5); lastMidi = midi;
+  if (uSlide > 0.0 && !st.bare && (!others || crowd > 0.0) && lastRest < 0.4 && !isPlucked(style) && style != S_BATT) slideIn(st, midi - arm.midi, 0.0, lastGap, 1.1);
+  arm.midi = midi;
+  // the notes of a chord are played with one hand and one bow: they swing, swell and stray together (each by itself, they beat against one another)
+  st.chord = null;
+  if (!labRecorded && !isPlucked(style)) for (let i = 0; i < 4; i++) { const o = strings[i]; if (o != st && o.held && o.chord == null && o.t < 0.05 && o.style == style && o.active) { st.chord = o; st.offset = o.offset + TOGETHER[0] * st.offset; st.slide = o.slide + TOGETHER[0] * st.slide; break; } }
   st.t = 0; st.vibPhase = labRecorded ? 0.0 : 2.0 * Math.PI * rnd(); st.trillPhase = 0; st.vibDrift = 0; st.temp = 0;
   st.pLeft = 0; st.bounce = 0; st.bounceAt = -1.0; st.click = 0;
   // the knock that goes into the wood itself when a string is plucked, struck or bitten by the bow
@@ -623,17 +847,37 @@ function startNote(st: Str, id: i32, midi: f64, dyn: f64, style: i32, harmonic: 
     st.tauB = uStart * arm * turn * quick * lastPace * Math.exp(0.4 * human * chance());
     // the string turns in its bowed motion from the first cycle, but only as far as the slow bow carries it
     st.env = ringing || others ? 0.6 : lerp(lerp(0.2, 0.08, lastPace), 0.12, lastRest);
+    if (!labRecorded && !others && lastRest < 1.0 && style != S_SPIC && style != S_TREM) {
+      // A note that follows straight on does not fade in: the tone gives way at the change itself and is back within hundredths of a second
+      // (fit/changes.py: two violinists, 645 changes). Quick notes at once, slower ones over a tenth of a second.
+      const near = 1.0 - lastRest;
+      st.env = lerp(st.env, Math.min(1.0, lerp(JOIN[0], JOIN[1], st.pace) * Math.exp(0.3 * human * chance() - 0.05)), near); st.tauB *= lerp(1.0, lerp(JOIN[2], JOIN[3], st.pace), near);
+      if (uSlide > 0.0) { st.env = Math.min(1.0, st.env * Math.exp(0.7 * uSlide * fate())); st.tauB *= Math.exp(0.6 * uSlide * fate()); } // some bows are turned unheard, others set anew
+    }
+    st.own = style == S_PONT || style == S_NHARM || style == S_AHARM || style == S_TREM || ringing || others ? 0.0 : lerp(labOwn >= 0.0 ? labOwn : uOwn, CATCH[0], lastRest);
+    st.catchUp = lerp(crowd > 0.0 ? 0.009 : CATCH[6], CATCH[7], lastRest);
+    st.land = CATCH[1] * (1.0 + 0.33 * crowd) * Math.pow(2.0, clamp((midi - lowest) / 24.0, 0.0, 1.5) * CATCH[3]) * Math.exp(CATCH[2] * uVary * chance()); // no two strokes land with the same weight
     st.vb = st.vbT * st.env * st.dir;
     st.fn_ = st.fnT * st.env;
     // these two settle below the ideal motion (measured, alike at every pitch): start them where they will be
     const settled = style == S_PONT ? 0.1 : style == S_TREM ? 0.65 : 1.0;
-    helmholtz(st, st.vb * settled);
+    const given = settled * (1.0 - st.own);
+    helmholtz(st, st.vb * given);
   }
 }
 
 // Put the string into the motion it settles to under the bow (Helmholtz: one corner running round it,
 // the bow holding it for most of each period), so that the tone is there at once, without the run-up.
 // Taken at the middle of the sticking phase, where displacement is zero and nothing jumps.
+// How a stroke catches the string (fit/birth.py, 1059 recorded notes). The bow lands on a string that is still and has to win it by friction
+// alone: for some 50 ms it slips at the wrong moments, the high overtones come first, and no two starts are alike. (Before, the string was
+// put into its finished motion and turned up like a synthesizer's tone.) Share of a start that is the bow's own work, after a rest; weight
+// of the landing, how much it varies, how much more it is on high notes; how bright the start is; how long it takes (s).
+const CATCH: StaticArray<f64> = [1.0, 1.05, 0.4, 0.1, 1.0, 0.09, 0.004, 0.015];
+export function labCatch(i: i32, v: f64): void { if (i == 9) labOwn = v; else CATCH[i] = v; }
+let labOwn: f64 = -1.0;
+let crowd: f64 = 0.0; // 1 in a section: the bow lands heavier, and nobody hurries the string along
+let uOwn: f64 = 0.9; // the same share when a note follows straight on; less in a section, where the desks carry each other
 function helmholtz(st: Str, vb: f64): void {
   const k = -2.0 * vb / (Math.PI * st.be);
   for (let m = 0; m < st.n; m++) {
@@ -642,12 +886,55 @@ function helmholtz(st: Str, vb: f64): void {
   }
 }
 
+// ---- the bridge gives way -----------------------------------------------------
+// String and wood act on each other: the string's force moves the bridge, the bridge's speed goes back into the string. Both are kicks of the same size, so energy
+// only wanders between them and what is lost is lost in the wood. How much the bridge gives way comes from real plucks (fit/admittance.py): 0.03 m/s per N at
+// 300 Hz, 0.1 at 1 kHz, 0.15 above 3 kHz. The first four are the known low resonances of a violin, the rest lie at their usual density.
+const NBR: i32 = 28;
+const NBK: i32 = 5; // violin, viola, cello, bass, cello alone
+const BR_C: StaticArray<f64> = new StaticArray<f64>(NBR * NBK), BR_S: StaticArray<f64> = new StaticArray<f64>(NBR * NBK), BR_M: StaticArray<f64> = new StaticArray<f64>(NBR * NBK);
+let uAnswer: f64 = 0.0, uWide: f64 = 0.0; // the knobs: 0 off, 1 as measured; width of the ribbon of hair (mm)
+const brKey: StaticArray<f64> = new StaticArray<f64>(NBK); let brAt: i32 = 0, brSize: f64 = 1.0, brY: f64 = 1.0; // which body, its size, how much more than a violin's it gives way
+let PLUCK: f64 = 1.0; export function labPluck(v: f64): void { PLUCK = v; } // a plucked string under a soft finger loses at least this share by itself
+const FIRM: StaticArray<f64> = [0.0, 0.0]; export function labFirm(a: f64, b: f64): void { FIRM[0] = a; FIRM[1] = b; } // a bow that has more to move presses harder
+export function labAnswer(k: f64): void { uAnswer = k; }
+export function labWide(mm: f64): void { uWide = mm; }
+@inline function gives(f: f64): f64 { return 0.15 / (1.0 + Math.pow(1000.0 / f, 1.3) * 0.75); } // m/s per N, the average over the resonances
+function bridge(kind: i32, size: f64, tension: f64, len: f64): void {
+  brAt = kind * NBR; brSize = size; brY = 168.0 * len / (tension * size); // so that a cello loses as much per cycle as a violin
+  const key = uAnswer * 1e6 + dt * 1e9 + 1.0; if (key == brKey[kind]) return; brKey[kind] = key;
+  let q: u32 = 0x2c9277b5;
+  for (let k = 0; k < NBR; k++) {
+    let f: f64, m: f64, Q: f64;
+    q ^= q << 13; q ^= q >>> 17; q ^= q << 5; const u = <f64>q * 2.3283064365386963e-10;
+    if (k == 0) { f = 278.0; m = 0.45; Q = 14.0; } else if (k == 1) { f = 402.0; m = 0.5; Q = 28.0; } else if (k == 2) { f = 452.0; m = 0.17; Q = 30.0; } else if (k == 3) { f = 538.0; m = 0.14; Q = 30.0; }
+    else { const step = Math.pow(8500.0 / 640.0, 1.0 / <f64>(NBR - 4)); f = 640.0 * Math.pow(step, <f64>(k - 4) + 0.15 + 0.7 * u); m = 1.0 / (4.0 * f * (step - 1.0) * gives(f)) * Math.exp(0.9 * (u - 0.5)); Q = 22.0; }
+    const w = 2.0 * Math.PI * f / size * dt, r = Math.exp(-0.5 * w / Q), at = brAt + k;
+    BR_C[at] = r * Math.cos(w); BR_S[at] = r * Math.sin(w); BR_M[at] = uAnswer * dt * brY / (m * size);
+  }
+}
+// A note that sits right on a strong resonance is swallowed by it (the wolf). Players tame it with a damper on the string and with the bow: here the bridge gives way
+// no more than this to such a note (times the string's own resistance), judged by its three lowest overtones.
+const WOLF: StaticArray<f64> = [0.008, 0.7, 0.5, 0.35]; export function labWolf(i: i32, v: f64): void { WOLF[i] = v; }
+function takes(f: f64): f64 { // the real part of what the bridge gives way with, at this frequency
+  let y = 0.0; const w = 2.0 * Math.PI * f * dt;
+  for (let k = 0; k < NBR; k++) { const c = unchecked(BR_C[brAt + k]), q = unchecked(BR_S[brAt + k]), r2 = c * c + q * q, w0 = Math.atan2(q, c), g = -Math.log(r2), d = w0 * w0 - w * w, e = w * g; y += unchecked(BR_M[brAt + k]) * w * e / (d * d + e * e); }
+  return y;
+}
+function tame(st: Str, f0: f64): f64 { const worst = st.z * Math.max(takes(f0), Math.max(WOLF[1] * takes(2.0 * f0), WOLF[2] * takes(3.0 * f0))); return worst > WOLF[0] ? Math.sqrt(WOLF[0] / worst) : 1.0; }
+let uFrom: f64 = 0.4; // the knob: how long a note must last (s) before its end can scratch; from there it grows to its full strength
+let fraySeed: u32 = 0x1b873593; // its own luck, so that nothing else in the playing changes
+function luck(): f64 { fraySeed ^= fraySeed << 13; fraySeed ^= fraySeed >>> 17; fraySeed ^= fraySeed << 5; return <f64>fraySeed * 4.656612873077393e-10 - 1.0; }
+function fray(st: Str): void {
+  const long = labRecorded || isPlucked(st.style) || st.style == S_BATT || st.style == S_TREM ? 0.0 : smooth((st.t - uFrom) / clamp(2.25 * uFrom, 0.2, 0.9)), u = 0.5 + 0.5 * luck();
+  st.fray = uVary * long * 1.7 * u * Math.sqrt(u); st.frayT = 0.0; st.frayAt = 0.35 + 0.3 * luck(); st.frayW = 0.25 + 0.12 * luck();
+}
 function release(st: Str): void {
   if (!st.held) return;
   st.held = false;
   lastOff = now;
   if (st.tRel < 0.0) {
-    st.tRel = 0.0; st.lasted = st.t;
+    st.tRel = 0.0; st.lasted = st.t; fray(st);
     for (let i = 0; i < 4; i++) if (strings[i] != st && strings[i].held && strings[i].t < st.t - 0.04) moveOn(st, strings[i]); // (the other note of a chord is no next note)
   }
 }
@@ -657,16 +944,24 @@ function control(st: Str): void {
   const s = st.style;
   const h = <f64>CTRL * dt;
   st.t += h;
+  if (st.chord && (!st.chord!.held || st.chord!.t > st.t + 0.06 || st.chord!.t < st.t - 0.06)) st.chord = null; // the chord is over
+  const one = st.chord;
   const releasing = st.tRel >= 0.0;
   if (releasing) st.tRel += h; else swing(st, h);
 
   // seamless dynamics: the bow moves to a new dynamic in about a twentieth of a second
-  if (Math.abs(st.dyn - st.dynNow) > 1e-4) {
-    st.dynNow += (st.dyn - st.dynNow) * clamp(h / 0.05, 0.0, 1.0);
+  if (uArm > 0.0 && st.held && !one) arm.run(h, st.vb);
+  const wish = leaned(st);
+  if (Math.abs(wish - st.dynNow) > 1e-4) {
+    st.dynNow += (wish - st.dynNow) * clamp(h / 0.05, 0.0, 1.0);
     if (!isPlucked(s) && s != S_BATT) setBow(st);
   }
 
-  if (st.glide > 0.0) {
+  let sliding = 0.0;
+  if (st.sLen > 0.0) {
+    st.sT += h; const x = st.sT / st.sLen; st.cur = st.midi + st.sOff * (1.0 - smooth(x)); st.glide = 0; sliding = Math.sin(Math.PI * clamp(x, 0.0, 1.0));
+    if (x >= 1.0) { st.cur = st.midi; st.sLen = 0; }
+  } else if (st.glide > 0.0) {
     const d = st.midi - st.cur;
     if (Math.abs(d) <= st.glide) { st.cur = st.midi; st.glide = 0; }
     else st.cur += d > 0 ? st.glide : -st.glide;
@@ -683,18 +978,28 @@ function control(st: Str): void {
       fT *= 0.35 + 0.65 * st.env;
     } else {
       const was = st.env;
-      st.env += (1.0 - st.env) * (1.0 - Math.exp(-h / Math.max(0.0015, st.tauB)));
+      // a quick stroke is let go before the next one: the tone sinks by some 5 dB while the bow turns (fit/changes.py, the soloist of the Summer)
+      const lets = releasing && s != S_TREM ? LETGO[0] * (1.0 - st.pace) : 0.0;
+      if (lets > 0.0) st.env += (1.0 - lets - st.env) * (1.0 - Math.exp(-h / LETGO[1]));
+      else st.env += (1.0 - st.env) * (1.0 - Math.exp(-h / Math.max(0.0015, st.tauB)));
       // a low string would lag many periods behind the bow and quick notes be over before they are heard
-      st.grow = Math.pow(st.env / was, 1.0 / <f64>CTRL);
+      st.grow = Math.pow(st.env / was, (1.0 - (st.t < CATCH[5] ? st.own : 0.0)) / <f64>CTRL);
+      if (st.own > 0.0 && !releasing && st.t < 0.15) { // what the bow has made so far catches up with it: soon when notes follow fast, slowly after a rest
+        const lack = Math.abs(2.0 * st.vb / (Math.PI * st.be)) / Math.max(1e-9, Math.sqrt(st.a[0] * st.a[0] + st.v[0] * st.v[0]));
+        if (lack > 1.0) st.grow *= Math.pow(Math.min(lack, 4.0), st.own * h / st.catchUp / <f64>CTRL);
+      }
       // the hand presses a little too much for the slow bow at first: that is the scratch in the start
-      fT *= st.env * (1.0 + 0.1 * st.bite * Math.exp(-st.t / st.biteLp));
+      if (st.own > 0.0) fT *= lerp(1.0, st.land, st.own * Math.exp(-st.t / 0.04));
+      fT *= st.env * (1.0 + (lowest < 40.0 ? 0.1 : 0.2) * st.heavy * Math.exp(-st.t / st.biteLp));
     }
     vT *= st.env;
+    if (sliding > 0.0) { const e = 1.0 - 0.3 * sliding; vT *= e; fT *= e; } // the hand travels, the bow goes easy
     if (!labRecorded) {
       // no arm draws a perfectly even stroke: speed and weight wander together
       st.arm += (rnd() * 6.0 - st.arm) * clamp(h * 2.0, 0.0, 1.0);
       st.armQ += (rnd() * 3.0 - st.armQ) * clamp(h * 12.0, 0.0, 1.0);
-      const w = Math.exp(uVary * clamp(DRIFT * st.arm + DRIFTQ * st.armQ, -0.55, 0.4));
+      if (one) { st.arm = one!.arm; st.armQ = one!.armQ; }
+      const w = Math.exp(uVary * lerp(1.0, TOGETHER[4], smooth((st.t - 0.7) / 1.2)) * clamp(DRIFT * st.arm + DRIFTQ * st.armQ, -0.55, 0.4));
       const eased = 1.0 - Math.min(0.6, st.ease) * smooth((st.t / st.easeT - 0.25) / 1.0) * (1.0 - smooth((st.t - 0.35) / 0.4));
       // (a long note is the player's own to shape: there it settles back)
       const drawn = Math.exp(st.arc * (smooth(st.t / (0.12 + 0.5 * st.pace)) - 0.4) * (1.0 - smooth((st.t - 0.6) / 0.5)));
@@ -724,6 +1029,14 @@ function control(st: Str): void {
       else { vT *= Math.max(0.0, 1.0 - 0.5 * u); fT *= Math.max(0.0, 1.0 - u); } // it keeps moving: braking would kill the string
       if (u > 1.0) fT = 0;
     }
+    let frayed = 0.0;
+    if (st.fray > 0.0) {
+      st.frayT += h;
+      const x = (st.frayT / Math.max(0.06, leaving(st)) - st.frayAt) / st.frayW;
+      frayed = st.fray * Math.exp(-x * x);
+      if (x > 3.0) st.fray = 0.0;
+      fT *= 1.0 + FRAY[2] * frayed; vT *= 1.0 - 0.15 * Math.min(1.5, frayed);
+    }
     // smooth what the arm does
     st.jit += (rnd() * 6.0 - st.jit) * clamp(h * 14.0, 0.0, 1.0);
     const j = G(s, G_JIT) * st.jit;
@@ -735,6 +1048,14 @@ function control(st: Str): void {
     st.wanB += (rnd() * 1.6 - st.wanB) * clamp(h * 40.0, 0.0, 1.0);
     const loose = labRecorded ? 1.0 : Math.exp(uVary * clamp(4.0 * st.wanA + 2.0 * st.wanB, -2.2, 0.7));
     st.grain = labRecorded ? 1.0 : Math.min(3.0, st.scr * loose);
+    if (!labRecorded && s != S_PONT && s != S_NHARM && s != S_AHARM) {
+      // it is there when the bow takes the string and when the tone thins out, and goes under when the string sings (fit/weave.py)
+      const thin = Math.pow(clamp(st.vbT / Math.max(1e-4, Math.abs(st.vb)), 0.5, 4.0), WEAVE[3]);
+      st.grain = Math.min(1.0 + 3.0 * st.pace, st.grain * thin * (1.0 + WEAVE[2] * st.pace * Math.exp(-st.t / 0.07)));
+      st.grain = st.grain * (1.0 + FRAY[1] * uVary * st.tip * smooth((st.t - uFrom - 0.5) / 2.0)) + FRAY[0] * frayed;
+      st.waver += (rnd() * 4.0 - st.waver) * clamp(h * 120.0, 0.0, 1.0);
+      st.hold = 1.0 + clamp(WEAVE[4] * st.rough * st.grain * st.waver, -0.5, 0.5);
+    } else st.hold = 1.0;
     const moving = Math.abs(st.vb) / st.be;
     st.hair = st.sw * uScratch * (labRecorded ? 1.0 : TAME[player] * TAME[player]) * unchecked(HAIR[player]) * st.scr * loose * moving
       + BITE * st.bite * st.vbT / st.be * Math.exp(-st.t / st.biteLp) * Math.min(1.0, st.t / 0.004);
@@ -751,6 +1072,8 @@ function control(st: Str): void {
   }
 
   // pitch: vibrato grows in after the start of the note, with its own slow unsteadiness
+  if (one && !one!.bare && !st.bare) st.vibA = one!.vibA;
+  const heard = labRecorded || crowd > 0.0 ? 1.0 : lerp(1.0, TOGETHER[1], smooth((st.t - TOGETHER[2]) / TOGETHER[3]));
   let depth = labDepth >= 0.0 ? labDepth : labRecorded ? G(s, G_VDEPTH) * (player == 0 ? 1.7 : 1.0) : st.vibA * uVibDepth;
   if (labDepth < 0.0 && !labRecorded) {
     if (strings[0].held && strings[0] != st && isOpen(strings[0], strings[0].midi)) depth *= 0.5; // a chord over the open string
@@ -762,12 +1085,15 @@ function control(st: Str): void {
   st.vibT += h; // (runs on from the finger's change under one bow, where the stroke's own time does not start again)
   let grow = free ? lerp(st.vibOn, 1.0, smooth((st.vibT - 0.08) / 0.35)) : clamp((st.t - delay) / 0.35, 0.0, 1.0);
   if (free) grow *= 1.0 - 0.12 * smooth((st.vibT - 0.4) / 0.6); // it crests and eases off
+  st.vibG = grow; if (free && one && !one!.bare) grow = one!.vibG;
   st.vibPhase += h * rate * (1.0 + 0.12 * st.vibDrift) * 2.0 * Math.PI;
+  if (one && !one!.bare && !st.bare) st.vibPhase = one!.vibPhase;
   // the finger lands a little under the note and slides into it, most on a first note
   const scoop = labRecorded ? 0.0 : st.scoop * Math.exp(-st.t / 0.035);
   st.bend = 0.01 * depth * grow * (1.0 + 0.2 * st.vibDrift) * Math.sin(st.vibPhase);
-  let pitch = st.cur + st.offset - scoop + st.bend;
-  if (!labRecorded) pitch += st.slide * (1.0 - Math.exp(-st.t / (0.05 + 0.15 * st.pace)));
+  let pitch = st.cur + st.offset * heard - scoop + st.bend;
+  if (st.bitten != 0.0) pitch += st.bitten * Math.exp(-st.t / BITTEN);
+  if (!labRecorded) pitch += heard * st.slide * (1.0 - Math.exp(-st.t / (0.05 + 0.15 * st.pace)));
   pitch += 0.015 * G(s, G_JIT) * 4.0 * st.jit;
   if (s == S_TRILL) {
     st.trillPhase += h * G(s, G_RATE);
@@ -775,34 +1101,44 @@ function control(st: Str): void {
   }
   st.target = midiHz(pitch);
   const hz = st.target * st.fix;
-  if (Math.abs(hz - st.tunedHz) > st.tunedHz * 1e-4 || (st.tRel > 0.0) != st.tunedRel || Math.abs(st.beta - st.tunedBeta) > 0.002) tune(st, hz);
+  if (Math.abs(hz - st.tunedHz) > st.tunedHz * 1e-4 || (st.tRel > 0.0) != st.tunedRel || Math.abs(st.beta - st.tunedBeta) > 0.002 || st.tunedKnob != uAnswer * 1000.0 + uWide + uPlane * 1e5) tune(st, hz);
 }
 
-// Run one string for n steps of dt, adding the force on the bridge to out (every over-th step).
-function runString(st: Str, out: StaticArray<f64>, frames: i32): void {
-  let phase = 0, frame = 0;
-  const total = frames * over;
-  const a = st.a, v = st.v, c = st.c, s = st.s, ph = st.ph;
-  const a2 = st.a2, v2 = st.v2, c2 = st.c2, s2 = st.s2;
-  const ta = st.ta, tv = st.tv, tc = st.tc, ts = st.ts, tph = st.tph;
-  const w = st.w;
+// what stays the same for one block of samples
+function prepare(st: Str): void {
   const noiseF = G(st.style, G_NOISEF);
   let trimDb = lerp(G(st.style, G_L0), G(st.style, G_L1), st.dynNow);
   if (!isPlucked(st.style) && st.style != S_BATT) trimDb += evenDb(st.cur + 12.0 * Math.log2(<f64>st.harmonic));
+  if (climb >= 0) { const x = clamp((st.cur - lowest) / 6.0, 0.0, <f64>(NCLIMB - 1) - 1e-6), i = <i32>x, o = climb * NCLIMB + i; trimDb += lerp(unchecked(CLIMB[o]), unchecked(CLIMB[o + 1]), x - <f64>i); }
+  trimDb += soar(st);
+  if (!st.two) { if (st.coupled) trimDb += 1.8 * uAnswer; if (st.wide) trimDb += 3.0 * (1.0 - Math.exp(-uWide / 6.0)); } // what the wood and the edges of the bow take: the knobs change the sound, not the loudness
   const amp = Math.pow(10.0, trimDb / 20.0) * st.z;
   const lp = clamp(2.0 * Math.PI * noiseF * dt, 0.001, 1.0);
   const hairLp = 1.0 - Math.exp(-2.0 * Math.PI * clamp(6500.0 * st.colour, 1500.0, 16000.0) / sr);
-  const shelfK = 1.0 - Math.exp(-2.0 * Math.PI * 3000.0 / sr), treble = unchecked(TREBLE[player * 4 + st.idx]);
+  const shelfK = 1.0 - Math.exp(-2.0 * Math.PI * 3000.0 / sr), treble = unchecked(TREBLE[player * 4 + st.idx]) * (labRecorded ? 1.0 : Math.pow(10.0, ((evenOwn ? 0.0 : SPARK[3]) - WARM[2] * uWarm * (1.0 - 0.7 * smooth((st.cur - lowest - 21.0) / 16.0)) + SPARK[crowd > 0.0 ? 2 : 1] * smooth((st.cur - lowest - 21.0) / 16.0) + (crowd > 0.0 ? 0.0 : TOP[0] * topmost(st))) / 20.0));
   const pressK = 1.0 - Math.exp(-2.0 * Math.PI * roundHz / sr);
   const round = labRecorded || st.two ? 1.0 : clamp(Math.pow(st.force, unchecked(ROUND[player * 4 + st.idx])), evenOwn ? 0.12 : 0.3, 1.7);
   let peak = 0.0, bright = round;
   const quiet = 0.68 * Math.min(2.0, cry);
   const hg = Math.tan(Math.PI * unchecked(HILL_HZ[st.idx]) / sr), hq = 1.5, ha = 1.0 / (1.0 + hg * (hg + hq)), airK = 1.0 - Math.exp(-2.0 * Math.PI * 7000.0 / sr);
-  for (let i = 0; i < total; i++) {
+  const pre = st.pre; pre[0] = amp; pre[1] = lp; pre[2] = hairLp; pre[3] = shelfK; pre[4] = treble; pre[5] = pressK; pre[6] = round; pre[7] = quiet; pre[8] = hg; pre[9] = ha; pre[10] = airK; pre[11] = bright; pre[12] = peak;
+}
+
+// Run one string for n steps of dt, adding the force on the bridge to out (every over-th step).
+function runString(st: Str, out: StaticArray<f64>, frames: i32, from: i32, to: i32): void {
+  let phase = from % over, frame = from / over;
+  const a = st.a, v = st.v, c = st.c, s = st.s, ph = st.ph;
+  const a2 = st.a2, v2 = st.v2, c2 = st.c2, s2 = st.s2;
+  const ta = st.ta, tv = st.tv, tc = st.tc, ts = st.ts, tph = st.tph;
+  const w = st.w, pre = st.pre;
+  if (from == 0) prepare(st);
+  const hq = 1.5, amp = unchecked(pre[0]), lp = unchecked(pre[1]), hairLp = unchecked(pre[2]), shelfK = unchecked(pre[3]), treble = unchecked(pre[4]), pressK = unchecked(pre[5]), round = unchecked(pre[6]), quiet = unchecked(pre[7]), hg = unchecked(pre[8]), ha = unchecked(pre[9]), airK = unchecked(pre[10]);
+  let bright = unchecked(pre[11]), peak = unchecked(pre[12]);
+  for (let i = from; i < to; i++) {
     if ((i & (CTRL - 1)) == 0) {
       control(st);
       // the overtones come with the bow's speed, they are not there before the tone (thirteen players, fit/starts.py)
-      if (!labRecorded && !st.two) bright = round * lerp(0.4 - 0.04 * st.soft, 1.0, smooth(st.t / (0.045 + 0.01 * st.soft)));
+      if (!labRecorded && !st.two) bright = round * lerp(CATCH[4] - 0.04 * st.soft, 1.0, smooth(st.t / (0.045 + 0.01 * st.soft)));
       if (!st.two) sway(st, false);
       hill(st);
     }
@@ -837,6 +1173,30 @@ function runString(st: Str, out: StaticArray<f64>, frames: i32): void {
       }
       if (--st.tail == 0) { a2.fill(0); v2.fill(0); }
     }
+    const plane = st.plane, askew = TWIST[0] * uPlane, tilt = TWIST[1] * uPlane; let F3 = 0.0, v3h = 0.0;
+    if (plane) {
+      const a3 = st.a3, v3 = st.v3, d3 = st.d3; let b3 = 0.0;
+      for (let m = 0; m < n; m++) {
+        const am = unchecked(a3[m]), vm = unchecked(v3[m]), d = unchecked(d3[m]), c0 = unchecked(c[m]), s0 = unchecked(s[m]), cm = c0 - s0 * d, sm = s0 + c0 * d, an = cm * am + sm * vm, vn = cm * vm - sm * am;
+        unchecked(a3[m] = an); unchecked(v3[m] = vn); F3 += an; v3h += unchecked(ph[m]) * vn; b3 += an * unchecked(w[m]);
+      }
+      br += askew * b3; vh += tilt * v3h;
+    }
+    if (st.coupled) {
+      let F = 0.0, vb = 0.0; for (let m = 0; m < n; m++) F += unchecked(a[m]);
+      if (st.two) { for (let m = 0; m < n; m++) F += unchecked(a2[m]); F *= 0.7071; } // both ways a plucked string swings pull at the bridge
+      F += askew * F3;
+      F = (F * st.z + st.pull * (1.0 - st.be)) * st.tamed; const bx = st.bx, bu = st.bu;
+      for (let q = 0; q < NBR; q++) {
+        const x = unchecked(bx[q]), u = unchecked(bu[q]), cq = unchecked(BR_C[brAt + q]), sq = unchecked(BR_S[brAt + q]), un = cq * u - sq * x + unchecked(BR_M[brAt + q]) * F;
+        unchecked(bx[q] = cq * x + sq * u); unchecked(bu[q] = un); vb += un;
+      }
+      st.vR = vb; vb += st.other;
+      if (plane) { const k3 = askew * st.zk * vb, a3 = st.a3; for (let m = 0; m < n; m++) unchecked(a3[m] -= k3); }
+      const kick = st.zk * vb * (st.two ? 0.7071 : 1.0); for (let m = 0; m < n; m++) unchecked(a[m] -= kick);
+      if (st.two) for (let m = 0; m < n; m++) unchecked(a2[m] -= kick);
+      vb *= st.tamed; st.vB = vb; vh += vb;
+    }
     let tvh = 0.0;
     for (let m = 0; m < nt; m++) {
       const am = unchecked(ta[m]), vm = unchecked(tv[m]), cm = unchecked(tc[m]), sm = unchecked(ts[m]);
@@ -848,20 +1208,42 @@ function runString(st: Str, out: StaticArray<f64>, frames: i32): void {
     }
 
     let f = 0.0;
-    const fn = st.fn_;
+    const fn = st.fn_ * (1.0 + (st.coupled ? FIRM[0] * Math.min(1.5, uAnswer) : 0.0) + (st.wide ? FIRM[1] * uWide : 0.0));
     if (fn > 1e-6) {
       st.noise += (rnd() - st.noise) * lp;
       const vb = st.vb;
       // the speed that counts is the mean of before and after this step's force
       const gg = 0.5 * (st.gsum + st.gt);
-      const rel = vh + tvh - vb;
       // rosin: friction coefficient falls as the contact warms up from slipping
-      const mu = (st.muD + (st.muS - st.muD) / (1.0 + st.temp)) * (1.0 + st.noiseAmp * st.grain * st.noise * 2.0);
-      const lim = Math.max(0.0, mu) * fn;
-      f = -rel / gg;
+      const mu = (st.muD + (st.muS - st.muD) / (1.0 + st.temp)) * (1.0 + st.rough * st.grain * st.noise * 2.0) * st.hold;
+      const lim = Math.max(0.0, mu) * (st.wide ? 0.4 * fn : fn), edge = 0.75 * lim;
+      const rel = vh + tvh - vb;
       let slip = 0.0;
-      if (f > lim) { f = lim; slip = Math.abs(rel + gg * f); }
-      else if (f < -lim) { f = -lim; slip = Math.abs(rel + gg * f); }
+      if (!st.wide) {
+        f = -rel / gg;
+        if (f > lim) { f = lim; slip = Math.abs(rel + gg * f); }
+        else if (f < -lim) { f = -lim; slip = Math.abs(rel + gg * f); }
+      } else {
+        // a ribbon of hair: its two edges and its middle hold and let go each by itself, but pull at the same string, so all three are solved together
+        let ra = tvh + (st.coupled ? st.vB : 0.0) - vb, rb = ra; const pa = st.phA, pb = st.phB;
+        for (let m = 0; m < n; m++) { const vm = unchecked(v[m]); ra += unchecked(pa[m]) * vm; rb += unchecked(pb[m]) * vm; }
+        const heatA = (st.muD + (st.muS - st.muD) / (1.0 + st.tempA)) / Math.max(1e-6, st.muD + (st.muS - st.muD) / (1.0 + st.temp)), heatB = (st.muD + (st.muS - st.muD) / (1.0 + st.tempB)) / Math.max(1e-6, st.muD + (st.muS - st.muD) / (1.0 + st.temp));
+        const la = edge * heatA, lb = edge * heatB, t2 = 0.5 * st.gt, gm = gg * 1.03, ga = (0.5 * st.gA + t2) * 1.03, gb = (0.5 * st.gB + t2) * 1.03, gam = 0.5 * st.gAM + t2, gbm = 0.5 * st.gBM + t2, gab = 0.5 * st.gAB + t2;
+        let fa = st.fA, fb = st.fB; f = st.fM;
+        for (let it = 0; it < 6; it++) {
+          fa = clamp(-(ra + gam * f + gab * fb) / ga, -la, la);
+          fb = clamp(-(rb + gbm * f + gab * fa) / gb, -lb, lb);
+          f = clamp(-(rel + gam * fa + gbm * fb) / gm, -lim, lim);
+        }
+        st.fA = fa; st.fB = fb; st.fM = f;
+        const sa = Math.abs(f) >= lim ? Math.abs(rel + gg * f + gam * fa + gbm * fb) : 0.0; slip = sa;
+        const cool = clamp(dt / st.tau, 0.0, 1.0), per = 6.0 / (Math.abs(vb) + 0.02);
+        st.tempA += ((Math.abs(fa) >= la ? Math.abs(ra + ga * fa + gam * f + gab * fb) : 0.0) * per - st.tempA) * cool;
+        st.tempB += ((Math.abs(fb) >= lb ? Math.abs(rb + gb * fb + gbm * f + gab * fa) : 0.0) * per - st.tempB) * cool;
+        const ka = st.k * fa, kb = st.k * fb; for (let m = 0; m < n; m++) unchecked(v[m] += ka * pa[m] + kb * pb[m]);
+        const kt = st.kt * (fa + fb); for (let m = 0; m < nt; m++) unchecked(tv[m] += kt * tph[m]);
+        st.pullE = fa + fb;
+      }
       const heat = slip / (Math.abs(vb) + 0.02) * 6.0;
       st.temp += (heat - st.temp) * clamp(dt / st.tau, 0.0, 1.0);
       st.clock += dt;
@@ -897,9 +1279,11 @@ function runString(st: Str, out: StaticArray<f64>, frames: i32): void {
       if (st.pLeft == 0) { st.click = 0; st.slipNoise = 0; }
     }
 
+    st.pull = f + st.pullE; st.pullE = 0;
     if (f != 0.0) {
       const kf = st.k * f;
       for (let m = 0; m < n; m++) unchecked(v[m] += kf * ph[m]);
+      if (plane) { const k3 = tilt * kf, v3 = st.v3; for (let m = 0; m < n; m++) unchecked(v3[m] += k3 * ph[m]); }
       if (st.two) { for (let m = 0; m < n; m++) unchecked(v2[m] += kf * ph[m]); } // the stick's blow moves both planes
       const kt = st.kt * f;
       for (let m = 0; m < nt; m++) unchecked(tv[m] += kt * tph[m]);
@@ -942,6 +1326,8 @@ function runString(st: Str, out: StaticArray<f64>, frames: i32): void {
       frame++;
     }
   }
+  unchecked(pre[11] = bright); unchecked(pre[12] = peak);
+  if (to < frames * over) return;
   if (!st.held && peak < sleepAt * amp / st.z) {
     st.quiet += frames;
     if (<f64>st.quiet > 0.1 * sr) { st.active = false; st.reset(); }
@@ -1020,6 +1406,14 @@ class Biquad {
 // Beyond the few broad resonances of the body filter a real violin has hundreds of narrow ones. Vibrato sweeps
 // every harmonic across them, each swelling and fading by itself: without them a note stands still and sounds
 // synthetic. Places and strengths are fitted per violin and side (fit/wood.py).
+// the body of the violin alone, fitted to real ones (fit/lone.py: two sets of single notes, twelve solo recordings), overtone by overtone, in thirds of an
+// octave. (590 Hz by the notes of a whole piece: D5 was all ground tone.)
+// Without it E5 squeaked at 3 kHz, G5 was nasal at 1.6 kHz and F sharp 5 hollow like a clarinet at 2 kHz.
+const NLONE: i32 = 14;
+const LONE_HZ: StaticArray<f64> = [349.0, 440.0, 590.0, 698.0, 879.0, 1108.0, 1396.0, 1759.0, 2216.0, 2792.0, 3518.0, 4432.0, 5584.0, 7035.0];
+const LONE: StaticArray<f64> = [-0.9, 12.0, -9.0, 2.3, 1.9, -3.6, 0.9, -2.3, -2.9, -3.6, -0.5, -6.7, -1.0, -1.2];
+const LONE_Q: StaticArray<f64> = [4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3];
+
 class Wood {
   b: StaticArray<f64> = new StaticArray<f64>(NWOOD); c: StaticArray<f64> = new StaticArray<f64>(NWOOD); d: StaticArray<f64> = new StaticArray<f64>(NWOOD);
   y1: StaticArray<f64> = new StaticArray<f64>(NWOOD); y2: StaticArray<f64> = new StaticArray<f64>(NWOOD);
@@ -1060,7 +1454,8 @@ class Wood {
   }
 }
 const woodL = new Wood(), woodR = new Wood();
-let woodQ: f64 = 60.0, woodMix: f64 = 0.9;
+// 0.9 left deep gaps between the narrow resonances: an overtone that stood in one was gone (F sharp 5 without its third: a clarinet)
+let woodQ: f64 = 60.0, woodMix: f64 = 0.3;
 
 // layout of one body in BODY: highpass Hz, highpass Q, lowpass Hz, lowpass Q, then NPEAK x (Hz, dB, Q)
 const bodyNow: StaticArray<f64> = new StaticArray<f64>(4 + NPEAK * 3);

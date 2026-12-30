@@ -20,6 +20,8 @@ export function render(job) {
   for (const [i, v] of Object.entries(job.params ?? {})) mem[par + Number(i)] = v;
   if (job.gesture) for (const [i, v] of Object.entries(job.gesture)) ex.labGesture(job.violin ?? 0, job.style, Number(i), v);
   ex.process(1);
+  if (job.seed) ex.labSeed(job.seed);
+  if (job.weave) job.weave.forEach((v, i) => ex.labWeave(i, v));
   if (job.body) { job.body.forEach((v, i) => ex.labBody(i, v)); ex.labDesign(); }
   if (job.vib) ex.labVibrato(...job.vib);
   if (job.room) ex.labRoom(...job.room);

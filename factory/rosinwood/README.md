@@ -11,7 +11,7 @@ are only used to fit the model's numbers.
 | Bow | Point contact with rosin friction that falls as the contact warms. Solved in closed form each step. Force is set relative to the playable (Schelleng) range. |
 | Player | Bow speed, force and contact point per style and dynamic; vibrato; corrects its own pitch by timing the stick-slip cycles. |
 | Start of a note | The string begins in its bowed motion, but faintly, and swells as the bow gains speed (**Bow start**, 5 ms to 0.6 s). A separate stroke dips before it grows, a slurred note hardly does, and quick notes get quick strokes. **Bite** is the bow's own sound at the start: full after a rest, less when notes follow on (**On later notes**). |
-| Scratch | Friction grain plus pink hair noise, louder while the string slips. It wanders within a note and differs from note to note (**Variation** also varies stroke, contact point and pitch a little). |
+| Scratch, Bite | No sound has bow noise: both knobs stand at 0, in every preset. Turned up they add friction grain and hair noise. *Sul ponticello* and harmonics keep a little unevenness in the friction itself, or the string would not start. |
 | Body | 56 resonances plus high- and low-pass, fitted per violin. Violin A has one set per stereo side, as its recordings are very wide; **Width** narrows it, and adding both sides to mono cancels no more than the recordings do. |
 | Wood grain | 120 narrow resonances per side (`fit/wood.py`), and with vibrato a separate slow swell of each overtone, energy-neutral. In the recordings vibrato moves every overtone 3 to 6 dB by itself, and notes without vibrato stand nearly still; a model without this sounds digital (`fit/alive.py`). **Grain** sets the resonances. |
 | Tone corrections | Treble above 3 kHz per string and a cut near 190 / 225 Hz, both set against the solo samples (`fit/strings.py`, `fit/harmonics.py`). |
@@ -34,6 +34,7 @@ on a held note. Expression (CC 11) is volume, aftertouch is vibrato depth.
     node factory/rosinwood/tests/speed.mjs        # CPU load
     node factory/rosinwood/tests/demo.mjs         # demo/*.wav
     python3 factory/rosinwood/fit/phrases.py      # note starts and joins against the recorded phrases
+    python3 factory/rosinwood/fit/everything.py   # every recording in audio/, and what is different
     python3 factory/rosinwood/fit/noise.py        # bow noise and ring-out against the recordings
     python3 factory/rosinwood/summer.py --play    # the listening benchmark: Vivaldi, Summer, Presto (MIDI and wav)
     python3 factory/rosinwood/versus.py REC MID   # one real violin alone, then the model with the same timing (sources in the file)
@@ -134,8 +135,20 @@ Strings (fourth overtone of E5 8 dB too loud); `LONE` in `dsp/ensemble.ts` takes
 **Vibrato.** `fit/vibrato.py` finds the swing of the pitch in every note of a recording. Ten soloists playing alone (some 3000 notes): vibrato on 80 to 95 % of the
 stopped notes longer than 0.3 s, 12 to 22 cents to either side, 6.6 to 7.4 times a second, there from the first moment and widest before the middle of the
 note; hardly any below 0.2 s, about half on notes that can be played on an open string, wider high up. Three cellists: 9 to 10 cents, 6 a second. `hand()` in
-`dsp/violin.ts` follows them in when there is vibrato and when not. In how much it does not: at the players' 15 cents and 6.6 a second the user found it far too
-strong and too fast, so it swings 6 cents, 4.8 a second, and opens within a third of a second. **Vibrato depth** and **speed** scale it.
+When a note is vibrated is decided by the rule in `hand()`. A small network that learnt it from soloists was tried in its place (`factory/human/README.md`);
+the user preferred the rule. **Vibrato** scales the width (0 = off), **speed** the speed, **How often** (50 in Strings, 28 in the violin) runs from 0 never
+over the rule in the middle to 1 on every note. The end of a sentence gets no special treatment, and soloists give it none either (`../human/phrase_check.py`).
+
+**A chord is one hand and one bow** (`TOGETHER` in `dsp/violin.ts`): strings that one player sounds together share the
+bow arm and the vibrato, and their tuning errors are small. On a held note the ear corrects the
+tuning within a third of a second and the arm calms. What made held chords swell slowly was mostly the tuning between the players.
+Judge this only over many dice, one rendering says little (four long Tartini chords, eight dice each: `../human/steady_check.py` has the ruler).
+
+**Loudness.** Single notes that the wood made up to 7 dB louder than their neighbours (A4 and B flat 4 most of all) are taken back to within 1.5 dB for the
+violin and for everybody who sits alone (`fit/chairs.mjs`, `fit/chairs.py`: `CHAIR_EVEN`, `VIOLIN_EVEN`; measure again after changing the wood or the warmth).
+The single violins II and III play as loud as the soloist at the same strength, so a solo with a higher velocity leads. What would still go over the top is
+turned down by a limiter that looks 1.5 ms ahead (`Limiter`); the wave is never bent.
+
 In Rosewood Strings every player's hand is their own: within a section each differs a little, and the single violins II and III and the single viola are
 slower and narrower than the soloist (`ONE_RATE`, `ONE_DEPTH`). **Vibrato of each player** in the panel sets width and speed for each of the ten sections and
 single players (`tests/hands.mjs`: a knob changes its own player and nobody else).
@@ -177,7 +190,7 @@ Still short: colour shifts within a note (about 2.4 dB against 3.8), level withi
 A trained player's bow does not scratch. `fit/starts.py` compares how quick notes begin with twelve solo recordings: the tone and its
 overtones grow together over some 40 ms, while the model started at full brightness and, on the low strings, with a string swinging unevenly.
 Bow noise and bite are now far lower at the same knob settings (`TAME`, `BITE`), and the treble comes in with the bow's speed.
-**Scratch** and **Bite** turned up bring the rough start back (preset Folk fiddle).
+**Scratch** and **Bite** turned up bring the rough start back; both stand at 0.
 
 The first recording used for quick notes (a Gigue on Wikimedia Commons) was a third of a semitone flat and did not follow the score it was
 aligned to; comparisons made with it, among them the Gigue figures above, are not reliable. It is replaced by Sergey Dolgunov's (see `versus.py`).
@@ -204,6 +217,67 @@ A string orchestra on the same engine (`dsp/ensemble.ts` in place of `dsp/plugin
 - **Tests.** `node factory/rosinwood/tests/ensemble.mjs`. Load: about 30 % of one core with everybody playing (Apple silicon); **Players** lowers it.
 - **Still off.** Against the orchestra recording: 2 to 6 dB less at 4 kHz in most tutti, solo notes stand apart less, and low basses are stronger.
 
+## The benchmark: Vivaldi's Summer against a real orchestra
+
+`python3 fit/real_summer.py <recording>` lets the plugin play the Presto with the tempo and loudness of a real performance and
+writes real, then plugin, with spoken labels (`SAMPLES=1` adds recorded section notes as a third voice). `fit/look.py` draws both waves.
+What it led to, each with its measurement:
+
+- `JOIN`: a connected note no longer fades in; the tone goes on at once (`fit/changes.py`).
+- `SPREAD`, `uBitten`: 174 recorded short strokes begin 14 cents low, 22 apart, and settle within 50 ms. So do ours.
+- `LETGO`: a quick stroke lets go before the next one.
+- `WEAVE`: unevenness of the bow's grip, inside the string's motion and changing all the time; no noise is added (`fit/weave.py`, `fit/quick.py`).
+- Section tone without narrow peaks (`fit/tone.py`).
+
+- `CATCH`: how a note starts (`fit/birth.py`, 1059 recorded notes). Before, the string was put into its finished motion and turned up, so
+  every start was the same: neighbouring cycles 0.99 alike from the first milliseconds. A real string is won by the bow: 0.70 alike after
+  4 ms, 0.86 after 25, 0.96 after 50, and never twice the same. Now friction alone starts the string (0.80, 0.94, 0.97).
+- `CLIMB`: a recorded section grows louder as it climbs, ours grew quieter and the high notes were lost (`fit/climb.py`).
+- `SPARK`: the overtones of a real violin swing more the higher the note (held notes: 4.4 dB in the middle, 5.9 from C#6, 9.0 from G6); ours
+  stood still up there (3.9 and 6.2, now 5.4 and 6.8). High notes are also more brilliant above 3 kHz.
+- `SOAR`: how a violin alone rises above the orchestra, fitted note by note to the real soloist (bars 40 to 55; now within 3 dB in every
+  register). That player is up to half a semitone sharp: a narrow search around the written pitch misses them and makes them look quiet.
+- `PLATE`: the warmth of the wood. The plates of a violin ring most between 400 and 550 Hz; ours had 4 to 11 dB too little there against dry
+  recordings (`fit/wood.py`). It sounded like a missing room, but the hall already dies away like the real one (`fit/room.py`).
+- **Warmth** knob (`WARM` in `dsp/violin.ts`, control 48 in Strings, 26 in the violin): raises the ring of the air in the body (285 Hz in a violin, 230 in a
+  viola; up to 10 dB in a section, 6 alone) and takes up to 5 dB away above 3 kHz, less from very high notes. 0 is the sound before the knob existed, the
+  middle is the default. Set against real performances only: in the Summer's opening 200 to 300 Hz went from -13.5 to -10.6 dB (real -10.4), in the runs
+  from -12.1 to -9.9 (real -8.0); in the solo it is now too strong (-7.2, real -11.4).
+- `FRAY` (`dsp/violin.ts`): the end of a long stroke scratches a little, as a musician asked. The grip gets uneven and the bow slower and heavier for a moment while
+  it is let go; no noise is added. Notes shorter than that knob says have none, a third of the long ones hardly any, the rest 3 to 20 dB more between the overtones than
+  before (`fit/ends.py`, which also reads real violinists). The **Variation** knob scales it; **End scratch from** (control 49 in Strings,
+  27 in the violin, 0.1 to 3 s, default 0.4) sets how long a note must last before its end can scratch. It has its own random numbers, so the rest of the playing is unchanged.
+- Violas and cellos had no overtones above 8 to 11 kHz and too few above 2.5 kHz (`K_TOP`, `TONE`).
+
+In the fast runs the space between the overtones is now as filled as with recorded sections to within 0.2 to 2.5 dB. Still too clean:
+the opening (up to 2.3 dB) and the solo violin's quick string crossings (about 7 dB) against the concert recording.
+
+## The bridge and the ribbon of hair (kept by the user on 30 December, each with a knob; 0 is the sound without it)
+
+- **Wood answers** (control 51 in Strings, 29 in the violin; default 1). The bridge gives way: 28 resonances of the wood under every played string take its force and give
+  their speed back to it (`bridge()` in `dsp/violin.ts`), equal and opposite, so no energy appears. How much it gives way is read off 93 real plucks, overtone by overtone
+  (`fit/admittance.py`). Plucked: decay strays from overtone to overtone by a factor of about 1.65 (real 1.82, without 1.44). A bowed note right on a strong resonance is
+  swallowed or turns rough, as on a real violin (the wolf); `WOLF` is the damper against it, judged note by note. A string that only rings is held less, its ringing is
+  fitted to a violin alone. Not done: strings of one chord do not yet reach each other through the bridge; the free strings are still a separate bank.
+- **Bow width** (52 / 30, mm, default 8; single players only). The ribbon of hair touches at its two edges and its middle, each with its own warmth and its own slipping,
+  solved together (one after the other they fought and loud notes broke).
+- After changing either: `fit/chairs`, all tests, and EVERY semitone checked for roughness; testing every second one missed a wolf on F sharp 5.
+
 ## Formats
 
 CLAP, VST3, LV2, app and (Mac) Audio Unit come from `scripts/export-native.py`, WebCLAP from `scripts/build-webclap-gallery.mjs`.
+
+## Playing and room: five knobs
+
+At 0 the sound is bit for bit what it was without them. They stand at 50 %, meant as natural; 100 % is strong.
+
+- **Bow arm.** 23 soloists, 177,000 notes (`human/phrase_loudness.py`): a phrase begins about 3 dB softer, loudness moves in waves over several notes, long
+  notes are 1 dB fuller (a swell of 3 dB made starts too soft against the recorded ones). These are weak rules (they foretell an unheard player's loudness with a correlation of only 0.23), so chance does the rest. The
+  bow itself is reasoned, not measured: down-bows heavier than up-bows, the frog heavier than the tip, slower and nearer the bridge as the bow runs out.
+  A section shares its waves. The plugin plays live and cannot know what comes next.
+- **Finger slides.** Into a note a third or more away, when there is time, by chance: the whole way or only the last bit. Slurs and bow changes also differ more.
+- **Stage echoes.** Eight first echoes (walls, back of the stage, ceiling) for every player from their own seat, different for each ear, before the hall.
+- **Shared bridge.** The strings of one player stand on one bridge and feel each other at the very next step of the calculation. Needs "Wood answers"
+  above 0, and is heard when two or more strings sound (chords, or a string still ringing).
+- **Second direction.** A bowed string also swings towards and away from the bow, 3 cents apart. Single players only. Letting that motion press on the
+  bow as well made loud notes from G3 to B flat 3 rough, so it does not.

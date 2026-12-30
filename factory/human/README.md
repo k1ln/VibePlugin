@@ -25,3 +25,29 @@ All other players of a piece averaged foretell a violinist better still (tempo 0
 
 **Tried and left out.** 34 hours of violin études (`extra.py`), piano performances from ASAP (`extra.py`) and ATEPP (`atepp.py`, 1528 of them): no
 gain in the exam (violin tempo 0.386 without, 0.382 with), so the network in use has learnt from none of them.
+
+## The left hand: when to vibrate
+
+**Not in the plugins any more:** the user listened to both and preferred the rule in `rosinwood/dsp/violin.ts` (`hand()`). The network's numbers are kept in
+`handnet.ts`, the engine that ran it in `violin-with-network.ts.txt`; `vibrato_check.py` needs a build from that. The measurements stay useful:
+`phrase_check.py` finds as much vibrato on the last note of a sentence as inside it.
+
+A second network (about 4000 numbers, `handnet.ts`). It hears the notes so far and how long this one has lasted, nothing of what
+is to come, so it works live. For every moment of a held note it gives the chance that the hand has begun to swing, how wide and how fast.
+
+**What it learnt from.** 220 movements by 19 violinists and cellists playing alone (with the exam's 17 movements by 4 more: 109,000 notes measured) (`vibrato_measure.py` follows the overtones of each written note). The
+players under NC or ND licences only serve as an exam. No orchestra, no piano, no single sampled notes. The ruler, tried on the plugin where the truth is known: a plain note is taken for a swinging one in 4 to 9 % of cases.
+
+**How good is it.** On works it has never heard, notes over 0.4 s. *Which* notes swing: 0.5 a tossed coin, 1 every note right. *How much*: 0 chance, 1 the same order.
+
+| | which: network | length rule | another soloist | how much: network | length rule | another soloist |
+|---|---|---|---|---|---|---|
+| violin | 0.70 | 0.61 | 0.65 | 0.31 | 0.23 | 0.29 |
+| violinists never heard | 0.71 | 0.67 | | 0.37 | 0.27 | |
+| cello | 0.72 | 0.61 | 0.64 | 0.40 | 0.19 | 0.33 |
+
+(The table is two networks averaged; the plugin has one.) Below 0.4 s nobody foretells anybody: hardly more than one swing fits in, and players do not agree.
+
+    vibrato_measure.py <aligned> <players> <bach clone> <out>      vibrato_net.py exam <out>
+    vibrato_net.py final <out> cache/vibrato.json 1500 ; vibrato_export.py cache/vibrato.json handnet.ts
+    vibrato_check.py <out> 40      the plugin gives the same numbers; and playing 40 movements it vibrates as often as the soloists at every length

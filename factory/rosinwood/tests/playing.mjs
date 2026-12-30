@@ -55,7 +55,7 @@ function measure(style, violin) {
   for (let midi = 55; midi <= 93; midi++) for (const vel of [0.25, 0.4, 0.55, 0.9]) {
     const y = held(midi, vel, 2.3), full = db(y, 1.3, 2.2);
     r.n++;
-    r.first.push(db(y, 0.004, 0.024) - full);
+    r.first.push(db(y, 0.0055, 0.0255) - full);
     // the bow alone: vibrato setting in and the wandering of the stroke change the level later, which is not a slow start
     // (mean of three random seeds: sul ponticello is erratic, one draw says little)
     for (const seed of [0, 222, 3333]) {
@@ -86,7 +86,7 @@ else {
   const sum = (k) => jobs.reduce((a, j) => a + j.r[k], 0), n = sum("n");
   for (const { name, violin, r } of jobs) check(r.weak <= 2, `${name}: ${r.weak} of ${RUN.length} fast notes weak`);
   const first = jobs.flatMap((j) => j.r.first).sort((a, b) => a - b);
-  check(first[n >> 1] < -5 && first[n >> 1] > -14, `soft start: 4-24 ms after the key median ${first[n >> 1].toFixed(1)} dB against the held note (recorded: -6 to -11)`);
+  check(first[n >> 1] < -9 && first[n >> 1] > -20, `soft start: 4-24 ms after the key (and the limiter's 1.5 ms) median ${first[n >> 1].toFixed(1)} dB against the held note (873 recorded notes: -16, half of them within -22 to -11)`);
   const differ = jobs.map((j) => j.r.differ[0]).sort((a, b) => a - b);
   check(differ[0] > 0.5, `the same note played again differs: bow sound at the start varies by ${differ[0].toFixed(1)} to ${differ.at(-1).toFixed(1)} dB (sd)`);
   check(sum("late") <= n * 0.005, `${sum("late").toFixed(1)} of ${n} notes not full after 100-200 ms`);

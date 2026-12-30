@@ -32,7 +32,7 @@ def read():
 
 def write(model):
     num = lambda a: ", ".join(f"{float(v):.6g}" if "." in f"{float(v):.6g}" or "e" in f"{float(v):.6g}" else f"{float(v):.6g}.0" for v in a)
-    pdef = [0, .5, .5, .5, .5, .5, .5, .5, 1, 1, 0, 1, .5, 0, .75, .5, .5, 1, .35, .5, 1, .3, .4, .5, .5, .5]
+    pdef = [0, .75, .5, .5, .5, 0, .5, .5, 1, 1, 0, 1, .72, 0, .75, .5, 0, 1, .35, .5, 1, .3, .4, .5, .5, .5, .5, .4, .5, 1, 8, .5, .5, .5, .5, .5]
     out = "// written by fit/tables.py from fit/model.json: do not edit\n"
     out += f"const NSTYLE: i32 = {len(space.STYLES)};\nconst NPEAK: i32 = {NPEAK};\n"
     out += f"const PDEF: StaticArray<f32> = [{num(pdef)}];\n"

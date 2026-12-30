@@ -7,8 +7,8 @@
   "guiFile": "factory/rosinwood/gui-strings.html",
   "publishedAt": 1798502400000,
   "theme": {
-    "accent": "#d8b25a",
-    "accent2": "#8a6420"
+    "accent": "#cfd4dc",
+    "accent2": "#6d727c"
   },
   "params": [
     { "name": "Section", "index": 0, "min": 0, "max": 10, "default": 0 },
@@ -22,12 +22,12 @@
     { "name": "Bow pressure", "index": 8, "min": 0, "max": 1, "default": 0.5 },
     { "name": "Contact point", "index": 9, "min": 0, "max": 1, "default": 0.5 },
     { "name": "Brilliance", "index": 10, "min": -1, "max": 1, "default": 0 },
-    { "name": "Scratch", "index": 11, "min": 0, "max": 1, "default": 0.5 },
-    { "name": "Bite", "index": 12, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Scratch", "index": 11, "min": 0, "max": 1, "default": 0 },
+    { "name": "Bite", "index": 12, "min": 0, "max": 1, "default": 0 },
     { "name": "Variation", "index": 13, "min": 0, "max": 1, "default": 0.5 },
-    { "name": "Resonance", "index": 14, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Resonance", "index": 14, "min": 0, "max": 1, "default": 0.75 },
     { "name": "String ring", "index": 15, "min": 0, "max": 1, "default": 0.5 },
-    { "name": "Hall", "index": 16, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Hall", "index": 16, "min": 0, "max": 1, "default": 0.72 },
     { "name": "Hall length", "index": 17, "min": 0, "max": 1, "default": 0.45 },
     { "name": "Hall damping", "index": 18, "min": 0, "max": 1, "default": 0.45 },
     { "name": "Width", "index": 19, "min": 0, "max": 1, "default": 1 },
@@ -58,6 +58,16 @@
     { "name": "Single violin II: vibrato speed", "index": 44, "min": 0.5, "max": 1.5, "default": 1 },
     { "name": "Single violin III: vibrato speed", "index": 45, "min": 0.5, "max": 1.5, "default": 1 },
     { "name": "Single viola: vibrato speed", "index": 46, "min": 0.5, "max": 1.5, "default": 1 },
-    { "name": "Single cello: vibrato speed", "index": 47, "min": 0.5, "max": 1.5, "default": 1 }
+    { "name": "Single cello: vibrato speed", "index": 47, "min": 0.5, "max": 1.5, "default": 1 },
+    { "name": "Warmth", "index": 48, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "End scratch from", "index": 49, "min": 0.1, "max": 3, "default": 0.4 },
+    { "name": "Vibrato how often", "index": 50, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Wood answers", "index": 51, "min": 0, "max": 1, "default": 1 },
+    { "name": "Bow width", "index": 52, "min": 0, "max": 15, "default": 8 },
+    { "name": "Bow arm", "index": 53, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Finger slides", "index": 54, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Stage echoes", "index": 55, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Shared bridge", "index": 56, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Second direction", "index": 57, "min": 0, "max": 1, "default": 0.5 }
   ]
 }
