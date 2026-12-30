@@ -180,13 +180,23 @@ function start() {
 async function bootAudio() {
   setStatus("Starting audio…");
   ctx = new (window.AudioContext || window.webkitAudioContext)();
-  await ctx.audioWorklet.addModule("worklet.js");   // OK while suspended (no gesture yet)
+  // An orchestra is too much for the audio thread: it is computed in a Worker, a little ahead (ahead.js). Everything else runs in the audio thread itself.
+  const ahead = !!meta.midiParts && meta.isInstrument && typeof Worker === "function";
+  await ctx.audioWorklet.addModule(ahead ? "feeder.js" : "worklet.js");   // OK while suspended (no gesture yet)
 
-  node = new AudioWorkletNode(ctx, "vstai-dsp", {
+  node = new AudioWorkletNode(ctx, ahead ? "vstai-feeder" : "vstai-dsp", {
     numberOfInputs: meta.isInstrument ? 0 : 1,
     numberOfOutputs: 1,
     outputChannelCount: [2],
   });
+  if (ahead) {
+    const worker = new Worker("ahead.js"), line = new MessageChannel();
+    worker.onerror = (e) => setStatus("DSP error: " + (e.message || "the engine could not be loaded"));
+    node.port.onmessage = (e) => { if (e.data.type === "gap") console.debug("audio ran dry", e.data.count); };
+    node.port.postMessage({ port: line.port1 }, [line.port1]);
+    worker.postMessage({ type: "feeder", port: line.port2 }, [line.port2]);
+    Object.defineProperty(node, "port", { value: worker });               // from here on "the engine" is the Worker
+  }
   node.port.onmessage = (e) => {
     if (e.data.type === "error") setStatus("DSP error: " + e.data.message);
     else if (e.data.type === "seqpos" || e.data.type === "seqend") { if (onSequence) onSequence(e.data); }

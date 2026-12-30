@@ -20,8 +20,9 @@ const CHAIR: StaticArray<i32> = [0, 1, 2, 3, 4, 5, 2, 2, 3, 4];  // whose fader
 const SEAT: StaticArray<f64> = [-0.12, -0.62, -0.18, 0.28, 0.6, 0.78, -0.5, 0.2, 0.3, 0.55];
 const SPAN: StaticArray<f64> = [0, 0.32, 0.3, 0.24, 0.22, 0.1, 0, 0, 0, 0];
 const BACK: StaticArray<f64> = [0.0, -0.8, -1.2, -2.2, -1.4, -3.4, 0.0, -0.5, -0.5, -0.3]; // how far behind the soloist (m)
-const MIX: StaticArray<f64> = [7.6, -3.5, -4.5, -5.0, -9.5, -15.0, 5.7, 5.7, -6.0, -7.0]; // dB of the whole group against one player
+const MIX: StaticArray<f64> = [8.3, -3.5, -4.5, -5.0, -9.5, -15.0, 5.7, 5.7, -6.0, -7.0]; // dB of the whole group against one player
 
+const ALONE = 1.0; // dB: a section of one player lacks the others' brilliance
 // the four families: open strings, vibrating length (m), tension (N), stiffness; how much larger than a violin the body acts
 const K_HZ: StaticArray<f64> = [195.998, 293.665, 440.0, 659.255, 130.813, 195.998, 293.665, 440.0, 65.406, 97.999, 146.832, 220.0, 41.203, 55.0, 73.416, 97.999, 65.406, 97.999, 146.832, 220.0];
 const K_LEN: StaticArray<f64> = [0.328, 0.375, 0.69, 1.05, 0.69];
@@ -106,11 +107,11 @@ const K_HAND: StaticArray<f64> = [1.0, 0.9, 0.76, 0.55, 0.76], K_HANDRATE: Stati
 // how far the overtones swell with the vibrato, and how uneven the bow's grip is (fit/weave.py; a cello so uneven would buzz): violin, viola, cello, bass, the cello alone
 const K_SWAY: StaticArray<f64> = [1.3, 1.0, 0.6, 0.5, 0.3], K_WEAVE: StaticArray<f64> = [1.0, 0.8, 0.5, 0.4, 0.4];
 // what the wood does to single notes of the solo violin, violins II and III, the viola and the cello who sit alone, taken back to within 1.5 dB (fit/chairs.py; dB, a semitone each from the lowest string)
-const CHAIR_EVEN: StaticArray<f64> = [5.1, -1.3, -4.4, -2.6, 0.0, 3.0, 0.0, 4.5, 0.3, 2.2, 1.2, 0.0, 0.0, -5.2, -6.3, -4.8, -1.0, 0.8, 2.4, 5.1, -2.9, 7.9, 0.0, -0.5, 2.7, -3.6, -2.8, -5.0, -3.8, -0.8, -5.8, 0.0, 0.0, 1.7, 0.6, 0.0, -1.3, -2.7, -0.4, -1.8, -0.9, -2.8, -7.9, -0.3, 0.3, 0.0, 0.0, 0.0, 0.0, 0.0,
-  5.1, -1.3, -4.4, -2.6, 0.0, 3.0, 0.0, 4.5, 0.3, 2.2, 1.2, 0.0, 0.0, -5.2, -6.3, -4.8, -1.0, 0.8, 2.4, 5.1, -2.9, 7.9, 0.0, -0.5, 2.7, -3.6, -2.8, -5.0, -3.8, -0.8, -5.8, 0.0, 0.0, 1.7, 0.6, 0.0, -1.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-  5.1, -1.3, -4.4, -2.6, 0.0, 3.0, 0.0, 4.5, 0.3, 2.2, 1.2, 0.0, 0.0, -5.2, -6.3, -4.8, -1.0, 0.8, 2.4, 5.1, -2.9, 7.9, 0.0, -0.5, 2.7, -3.6, -2.8, -5.0, -3.8, -0.8, -5.8, 0.0, 0.0, 1.7, 0.6, 0.0, -1.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-  -0.1, 0.0, -0.7, 1.5, 1.5, 1.6, -2.3, -1.3, -1.3, -5.4, 0.4, -0.8, -1.4, -3.8, -0.3, 0.9, 0.1, 5.0, -0.3, 2.8, -1.3, 0.6, 0.3, -1.4, -1.2, 3.7, -4.3, -0.3, -3.4, -0.1, -0.3, -1.3, -2.8, -0.3, -4.1, -0.0, -1.4, -1.1, 2.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-  0.6, 0.4, -3.7, 0.3, -5.3, 0.2, -2.2, 1.1, 0.7, -1.8, 1.6, -2.1, -0.4, 2.9, -0.8, 1.1, -8.1, 0.7, -4.4, -0.9, -0.0, -3.9, 0.1, 1.4, -2.2, 3.3, -1.9, 0.6, 2.6, 0.3, -7.1, -1.8, -3.4, -0.5, -2.8, 0.0, -1.3, 4.9, 0.6, 4.1, 0.5, 0.0, -0.3, 2.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+const CHAIR_EVEN: StaticArray<f64> = [5.1, -1.3, -4.4, -2.6, 0.0, 3.0, -0.2, 4.9, 0.3, 2.7, 1.2, 0.0, 0.0, -5.1, -6.3, -4.8, -1.0, 0.8, 2.4, 5.1, -2.9, 7.9, 0.1, -0.5, 2.7, -3.6, -2.8, -5.0, -3.8, -0.8, -5.8, 0.0, -2.0, -0.7, 0.6, -1.5, -1.3, -2.7, -0.4, -3.7, -0.9, -2.8, -7.9, 1.3, -1.7, 0.0, 0.0, 0.0, 0.0, 0.0,
+  5.1, -1.3, -4.4, -2.6, 0.0, 3.0, -0.2, 4.9, 0.3, 2.7, 1.2, 0.0, 0.0, -5.1, -6.3, -4.8, -1.0, 0.8, 2.4, 5.1, -2.9, 7.9, 0.1, -0.5, 2.7, -3.6, -2.8, -5.0, -3.8, -0.8, -5.8, 0.0, -2.0, -0.7, 0.6, -1.5, -1.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+  5.1, -1.3, -4.4, -2.6, 0.0, 3.0, -0.2, 4.9, 0.3, 2.7, 1.2, 0.0, 0.0, -5.1, -6.3, -4.8, -1.0, 0.8, 2.4, 5.1, -2.9, 7.9, 0.1, -0.5, 2.7, -3.6, -2.8, -5.0, -3.8, -0.8, -5.8, 0.0, -2.0, -0.7, 0.6, -1.5, -1.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+  -0.1, 0.0, -0.7, 1.5, 2.5, 2.5, -2.3, -1.3, -1.3, -5.4, 1.7, -1.6, -1.4, -4.6, -0.3, 0.9, 0.1, 5.0, -0.3, 2.8, -1.3, 0.6, 0.3, -1.4, -1.2, 1.7, -9.0, -0.3, -3.4, -0.1, -4.6, -1.3, -2.8, -0.1, -4.1, -0.0, -1.4, -1.5, 4.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+  1.1, 0.4, -3.7, 0.3, -5.3, 0.2, -2.2, 1.1, 0.7, -1.8, 1.6, -2.1, -0.5, 2.9, -0.8, 1.1, -8.1, 0.7, -4.4, -0.7, -0.3, -3.9, 0.1, 1.4, -2.2, 3.3, -1.9, 0.6, 3.0, 1.3, -7.1, -2.3, -3.4, -0.5, -2.8, -0.1, -1.9, 4.9, 0.6, 3.9, 1.7, 0.0, -0.3, 2.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
 let evenRow: i32 = -1;
 let kindNow = -1, labOver = false;
 export function labFine(): void { labOver = true; kindNow = -1; }
@@ -278,7 +279,7 @@ export function init(rate: f32, maxFrames: i32, channels: i32): void {
   for (let s = 0; s < NSEC; s++) {
     first[s] = players.length;
     for (let k = 0; k < COUNT[s]; k++) {
-      const p = new Player(); p.sec = s; p.kind = KIND[s]; p.nth = k; p.arm.key = s; if (COUNT[s] > 1) p.echo.count = 1.2;
+      const p = new Player(); p.sec = s; p.kind = KIND[s]; p.nth = k; p.arm.key = s; if (COUNT[s] > 1) p.echo.count = 0.65;
       choose(p.kind, COUNT[p.sec] > 1);
       for (let i = 0; i < 4; i++) { const st = new Str(); st.idx = i; st.midi = 12.0 * Math.log2(OPEN_HZ[i] / 440.0) + 69.0; p.strings.push(st); }
       p.lag = 0.5 + 0.5 * chance(); p.tuning = chance(); p.vibRate = Math.exp(0.12 * chance()); p.vibDepth = Math.exp(0.35 * chance());
@@ -437,7 +438,7 @@ function render(): void {
     const n = serving(s), kind = KIND[s];
     const wood = woods[kind == 0 && COUNT[s] == 1 ? 0 : kind + 1]; // whoever plays alone has the wood of one violin, not of a section
     // a group's loudness does not hang on how many play
-    const g = exprNow[s] * level(P_MIX + CHAIR[s]) * Math.pow(10.0, (MIX[s]) / 20.0) / Math.sqrt(<f64>n);
+    const g = exprNow[s] * level(P_MIX + CHAIR[s]) * Math.pow(10.0, (MIX[s] + (n == 1 && COUNT[s] > 1 ? ALONE : 0.0)) / 20.0) / Math.sqrt(<f64>n);
     let peak = 0.0;
     const all = g * wood.gain;
     for (let i = first[s]; i < first[s + 1]; i++) {

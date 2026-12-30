@@ -61,6 +61,7 @@ class Str {
   c2: StaticArray<f64> = new StaticArray<f64>(MAXM);
   s2: StaticArray<f64> = new StaticArray<f64>(MAXM);
   two: bool = false;
+  both: f64 = 0;       // how far the bow is on a second string as well
   // what the string was still doing when a new stroke began: it fades out in the second plane, so nothing jumps
   tail: i32 = 0; tn: i32 = 0;
   // this one note, as this hand played it: no two are alike
@@ -215,10 +216,10 @@ let hillCut: bool = false;
 const CUT: StaticArray<f64> = [-0.5, -0.4, -0.35, -0.5];
 // how a soloist rises above the orchestra (the real one of the Summer, bars 40 to 55, note by note): dB every four semitones from 15 above
 // the lowest string; and what is taken from the brilliance at the very top, where theirs lies in the first three overtones
-const SOAR: StaticArray<f64> = [0.0, 1.5, 2.5, 4.5, 4.5, 2.5, 2.5, 2.5];
-const TOP: StaticArray<f64> = [-3.0];
-export function labTop(i: i32, v: f64): void { if (i == 0) TOP[0] = v; else SOAR[i] = v; }
-@inline function topmost(st: Str): f64 { return smooth((st.cur - lowest - 28.0) / 6.0); }
+const SOAR: StaticArray<f64> = [0.0, 1.5, 2.5, 6.0, 6.5, 4.5, 4.0, 4.0];
+const TOP: StaticArray<f64> = [-8.0, 22.0, 8.0]; // dB above 3 kHz, from where (semitones above the lowest string), over how many: their 4th to 6th overtones are 6 to 10 dB weaker than ours were
+export function labTop(i: i32, v: f64): void { if (i == 0) TOP[0] = v; else if (i > 9) TOP[i - 9] = v; else SOAR[i] = v; }
+@inline function topmost(st: Str): f64 { return smooth((st.cur - lowest - TOP[1]) / TOP[2]); }
 @inline function soar(st: Str): f64 {
   if (labRecorded || crowd > 0.0 || evenOwn || st.two) return 0.0;
   const x = clamp((st.cur - lowest - 15.0) / 4.0, 0.0, 6.999), i = <i32>x;
@@ -229,7 +230,7 @@ function hill(st: Str): void {
   const open = lerp(1.5, 1.0, st.pace) + lerp(0.4, 0.12, st.pace) * smooth((st.t - 0.05) / lerp(0.2, 0.6, st.pace));
   const k = (HILL[0] + HILL[1] * (st.dynNow - 0.6)) * open + HILL[2] * clamp(st.bend * 5.0, -1.0, 1.0);
   if (hillCut) { st.hillT = st.two ? 0.0 : unchecked(CUT[st.idx]); return; }
-  st.hillT = labRecorded || st.two ? 0.0 : cry * unchecked(HILL_BY[st.idx]) * clamp(k, -0.2, 1.6);
+  st.hillT = labRecorded || st.two ? 0.0 : cry * unchecked(HILL_BY[st.idx]) * clamp(k, -0.2, 1.6) - DUO[1] * st.both;
 }
 function newHue(st: Str): void {
   const on = labRecorded || st.two ? 0.0 : 0.1151 * Math.min(1.6, uVary) * hueDepth;
@@ -246,11 +247,15 @@ function turnHue(st: Str): void {
   const c = 0.1151 * Math.min(1.6, uVary) * 0.35 * LIFE[1] * hueDepth;
   for (let m = 0; m < MAXM; m++) { const g = m == 0 ? 0.5 : m < 6 && hueDepth < 1.0 ? 0.5 : 1.0; st.hueT[m] = Math.max(0.6, Math.min(Math.exp(HUEMAX * hueDepth), st.hue0[m] * Math.exp(1.67 * g * chance() * c - g * g * c * c))); }
 }
+// One bow on two strings shares its weight between them: each gives less treble than alone. The solo of the Summer, a held note over quick ones, had
+// 3 dB more than the real one from 1.6 to 6 kHz: squeaky and metallic. Above 3 kHz (dB), and off the hill.
+const DUO: StaticArray<f64> = [6.0, 0.5];
+export function labDuo(i: i32, v: f64): void { DUO[i] = v; }
 const SWAY: StaticArray<f64> = [6.5, 3.6];
 let swayQ: f64 = 50.0;
 // the higher a note, the more its overtones shimmer (held notes: 4 dB of swing in the middle, 6 to 9 at the top, spark: fit/lifelike.py) and
 // the more brilliant it is: how much more swing; dB above some 3 kHz, one player and a section; and dB for every note
-const SPARK: StaticArray<f64> = [1.7, 5.0, 10.0, 2.5];
+const SPARK: StaticArray<f64> = [1.7, 2.0, 10.0, 1.5];
 export function labSpark(i: i32, v: f64): void { SPARK[i] = v; }
 let swayAll: f64 = 1.0; // by kind of instrument
 export function labSway(a: f64, b: f64, q: f64): void { SWAY[0] = a; SWAY[1] = b; swayQ = q; }
@@ -525,8 +530,10 @@ function leaned(st: Str): f64 { return uArm > 0.0 && !labRecorded && !isPlucked(
 // The first echoes of a room, for one player at one place: walls, back of the stage and ceiling as mirrors (a hall 18 m wide, 10 m high, the listener 9 m
 // away). They reach the two ears at different times, before the hall itself begins.
 const ECHO_N: i32 = 8, ECHO_LEN: i32 = 16384;
+// Walls, floor and people swallow the treble. With 6000 here the echoes made the solo squeak: half as much harsh time again in the Devil's Trill.
+const ECHO_HZ = 1500.0;
 class Echoes {
-  buf: StaticArray<f32> = new StaticArray<f32>(ECHO_LEN); pos: i32 = 0; left: i32 = 0; lp: f64 = 0; x: f64 = 0; y: f64 = 0; even: f64 = 0; count: f64 = 0.65;
+  buf: StaticArray<f32> = new StaticArray<f32>(ECHO_LEN); pos: i32 = 0; left: i32 = 0; lp: f64 = 0; lq: f64 = 0; x: f64 = 0; y: f64 = 0; even: f64 = 0; count: f64 = 0.4;
   tl: StaticArray<i32> = new StaticArray<i32>(ECHO_N); tr: StaticArray<i32> = new StaticArray<i32>(ECHO_N); g: StaticArray<f64> = new StaticArray<f64>(ECHO_N * 2);
   place(x: f64, y: f64, wide: f64): void {
     this.x = x; this.y = y; const d0 = Math.sqrt(x * x + (9.0 - y) * (9.0 - y)); let e = 0.0;
@@ -540,14 +547,14 @@ class Echoes {
     }
     this.even = e;
   }
-  clear(): void { this.buf.fill(0); this.left = 0; this.lp = 0; }
+  clear(): void { this.buf.fill(0); this.left = 0; this.lp = 0; this.lq = 0; }
   // adds the echoes of x to l and r, scaled like the direct sound; returns how much the whole must be turned down to stay as loud
   share(): f64 { return 1.0 / Math.sqrt(1.0 + 4.0 * uStage * uStage * this.even * this.count); }
   run(x: StaticArray<f64>, l: StaticArray<f64>, r: StaticArray<f64>, n: i32, gain: f64, sounding: bool): void {
     if (sounding) this.left = <i32>(0.08 * sr); else this.left -= n;
-    const k = 1.0 - Math.exp(-2.0 * Math.PI * 6000.0 / sr), all = 2.0 * uStage * gain, b = this.buf, g = this.g, tl = this.tl, tr = this.tr;
+    const k = 1.0 - Math.exp(-2.0 * Math.PI * ECHO_HZ / sr), all = 2.0 * uStage * gain, b = this.buf, g = this.g, tl = this.tl, tr = this.tr;
     for (let i = 0; i < n; i++) {
-      this.lp += ((sounding ? unchecked(x[i]) : 0.0) - this.lp) * k; const p = this.pos = (this.pos + 1) & (ECHO_LEN - 1); unchecked(b[p] = <f32>this.lp);
+      this.lq += ((sounding ? unchecked(x[i]) : 0.0) - this.lq) * k; this.lp += (this.lq - this.lp) * k; const p = this.pos = (this.pos + 1) & (ECHO_LEN - 1); unchecked(b[p] = <f32>this.lp);
       let a = 0.0, c = 0.0;
       for (let q = 0; q < ECHO_N; q++) { a += unchecked(g[q]) * <f64>unchecked(b[(p - tl[q]) & (ECHO_LEN - 1)]); c += unchecked(g[ECHO_N + q]) * <f64>unchecked(b[(p - tr[q]) & (ECHO_LEN - 1)]); }
       unchecked(l[i] += all * a); unchecked(r[i] += all * c);
@@ -556,9 +563,12 @@ class Echoes {
 }
 
 // All strings of one player for n frames. With uBond they stand on one bridge: what each does to it, the others feel at the very next step.
+// (Not in a section: nobody hears it there, and it kept every player's left strings swinging, half as much work again.)
 function runStrings(ss: Str[], out: StaticArray<f64>, n: i32): void {
-  let on = 0; for (let i = 0; i < 4; i++) if (ss[i].active) on++;
-  if (uBond <= 0.0 || uAnswer <= 0.0 || on < 2 || labRecorded) { for (let i = 0; i < 4; i++) if (ss[i].active) { ss[i].other = 0.0; runString(ss[i], out, n, 0, n * over); } return; }
+  let on = 0, bowed = 0; for (let i = 0; i < 4; i++) if (ss[i].active) { on++; if (ss[i].held && !ss[i].two) bowed++; }
+  const share = 1.0 - Math.exp(-<f64>n / (0.06 * sr)), duo = bowed > 1 && crowd <= 0.0 && !labRecorded ? 1.0 : 0.0;
+  for (let i = 0; i < 4; i++) { const st = ss[i]; if (!st.active) st.both = duo; else if (st.held || duo > 0.0) st.both += (duo - st.both) * share; }
+  if (uBond <= 0.0 || uAnswer <= 0.0 || on < 2 || crowd > 0.0 || labRecorded) { for (let i = 0; i < 4; i++) if (ss[i].active) { ss[i].other = 0.0; runString(ss[i], out, n, 0, n * over); } return; }
   const total = n * over, s0 = ss[0], s1 = ss[1], s2 = ss[2], s3 = ss[3], a0 = s0.active, a1 = s1.active, a2 = s2.active, a3 = s3.active;
   if (!a0) s0.vR = 0; if (!a1) s1.vR = 0; if (!a2) s2.vR = 0; if (!a3) s3.vR = 0;
   for (let i = 0; i < total; i++) {
@@ -1115,7 +1125,7 @@ function prepare(st: Str): void {
   const amp = Math.pow(10.0, trimDb / 20.0) * st.z;
   const lp = clamp(2.0 * Math.PI * noiseF * dt, 0.001, 1.0);
   const hairLp = 1.0 - Math.exp(-2.0 * Math.PI * clamp(6500.0 * st.colour, 1500.0, 16000.0) / sr);
-  const shelfK = 1.0 - Math.exp(-2.0 * Math.PI * 3000.0 / sr), treble = unchecked(TREBLE[player * 4 + st.idx]) * (labRecorded ? 1.0 : Math.pow(10.0, ((evenOwn ? 0.0 : SPARK[3]) - WARM[2] * uWarm * (1.0 - 0.7 * smooth((st.cur - lowest - 21.0) / 16.0)) + SPARK[crowd > 0.0 ? 2 : 1] * smooth((st.cur - lowest - 21.0) / 16.0) + (crowd > 0.0 ? 0.0 : TOP[0] * topmost(st))) / 20.0));
+  const shelfK = 1.0 - Math.exp(-2.0 * Math.PI * 3000.0 / sr), treble = unchecked(TREBLE[player * 4 + st.idx]) * (labRecorded ? 1.0 : Math.pow(10.0, ((evenOwn ? 0.0 : SPARK[3]) - WARM[2] * uWarm * (1.0 - 0.7 * smooth((st.cur - lowest - 21.0) / 16.0)) + SPARK[crowd > 0.0 ? 2 : 1] * smooth((st.cur - lowest - 21.0) / 16.0) + (crowd > 0.0 ? 0.0 : TOP[0] * topmost(st) - DUO[0] * st.both)) / 20.0));
   const pressK = 1.0 - Math.exp(-2.0 * Math.PI * roundHz / sr);
   const round = labRecorded || st.two ? 1.0 : clamp(Math.pow(st.force, unchecked(ROUND[player * 4 + st.idx])), evenOwn ? 0.12 : 0.3, 1.7);
   let peak = 0.0, bright = round;
@@ -1133,9 +1143,10 @@ function runString(st: Str, out: StaticArray<f64>, frames: i32, from: i32, to: i
   const w = st.w, pre = st.pre;
   if (from == 0) prepare(st);
   const hq = 1.5, amp = unchecked(pre[0]), lp = unchecked(pre[1]), hairLp = unchecked(pre[2]), shelfK = unchecked(pre[3]), treble = unchecked(pre[4]), pressK = unchecked(pre[5]), round = unchecked(pre[6]), quiet = unchecked(pre[7]), hg = unchecked(pre[8]), ha = unchecked(pre[9]), airK = unchecked(pre[10]);
-  let bright = unchecked(pre[11]), peak = unchecked(pre[12]);
+  let bright = unchecked(pre[11]), peak = unchecked(pre[12]), kicked = 0.0;
   for (let i = from; i < to; i++) {
     if ((i & (CTRL - 1)) == 0) {
+      if (kicked != 0.0) { for (let m = 0; m < st.n; m++) unchecked(a[m] -= kicked); kicked = 0.0; }
       control(st);
       // the overtones come with the bow's speed, they are not there before the tone (thirteen players, fit/starts.py)
       if (!labRecorded && !st.two) bright = round * lerp(CATCH[4] - 0.04 * st.soft, 1.0, smooth(st.t / (0.045 + 0.01 * st.soft)));
@@ -1144,15 +1155,22 @@ function runString(st: Str, out: StaticArray<f64>, frames: i32, from: i32, to: i
     }
     const n = st.n, nt = st.nt, grow = labRecorded ? 1.0 : st.grow;
     // free motion of all modes, and the string speed under the bow
-    let vh = 0.0, br = 0.0;
-    for (let m = 0; m < n; m++) {
-      const am = unchecked(a[m]), vm = unchecked(v[m]), cm = unchecked(c[m]), sm = unchecked(s[m]);
-      const an = (cm * am + sm * vm) * grow;
-      const vn = (cm * vm - sm * am) * grow;
-      unchecked(a[m] = an);
-      unchecked(v[m] = vn);
-      vh += unchecked(ph[m]) * vn;
-      br += an * unchecked(w[m]);
+    let vh = 0.0, br = 0.0, pulls = 0.0;
+    { // two overtones at a time, with sums of their own: a processor adds the pairs side by side
+      let vh1 = 0.0, br1 = 0.0, pulls1 = 0.0, m = 0;
+      for (const e = n - 1; m < e; m += 2) {
+        const k = m + 1;
+        const a0 = unchecked(a[m]) - kicked, v0 = unchecked(v[m]), c0 = unchecked(c[m]), s0 = unchecked(s[m]);
+        const a1 = unchecked(a[k]) - kicked, v1 = unchecked(v[k]), c1 = unchecked(c[k]), s1 = unchecked(s[k]);
+        const p0 = (c0 * a0 + s0 * v0) * grow, q0 = (c0 * v0 - s0 * a0) * grow, p1 = (c1 * a1 + s1 * v1) * grow, q1 = (c1 * v1 - s1 * a1) * grow;
+        unchecked(a[m] = p0); unchecked(v[m] = q0); unchecked(a[k] = p1); unchecked(v[k] = q1);
+        vh += unchecked(ph[m]) * q0; vh1 += unchecked(ph[k]) * q1; br += p0 * unchecked(w[m]); br1 += p1 * unchecked(w[k]); pulls += p0; pulls1 += p1;
+      }
+      if (m < n) {
+        const a0 = unchecked(a[m]) - kicked, v0 = unchecked(v[m]), c0 = unchecked(c[m]), s0 = unchecked(s[m]), p0 = (c0 * a0 + s0 * v0) * grow, q0 = (c0 * v0 - s0 * a0) * grow;
+        unchecked(a[m] = p0); unchecked(v[m] = q0); vh += unchecked(ph[m]) * q0; br += p0 * unchecked(w[m]); pulls += p0;
+      }
+      vh += vh1; br += br1; pulls += pulls1; kicked = 0.0;
     }
     if (st.two) {
       for (let m = 0; m < n; m++) {
@@ -1183,17 +1201,20 @@ function runString(st: Str, out: StaticArray<f64>, frames: i32, from: i32, to: i
       br += askew * b3; vh += tilt * v3h;
     }
     if (st.coupled) {
-      let F = 0.0, vb = 0.0; for (let m = 0; m < n; m++) F += unchecked(a[m]);
+      let F = pulls, vb = 0.0;
       if (st.two) { for (let m = 0; m < n; m++) F += unchecked(a2[m]); F *= 0.7071; } // both ways a plucked string swings pull at the bridge
       F += askew * F3;
       F = (F * st.z + st.pull * (1.0 - st.be)) * st.tamed; const bx = st.bx, bu = st.bu;
-      for (let q = 0; q < NBR; q++) {
-        const x = unchecked(bx[q]), u = unchecked(bu[q]), cq = unchecked(BR_C[brAt + q]), sq = unchecked(BR_S[brAt + q]), un = cq * u - sq * x + unchecked(BR_M[brAt + q]) * F;
-        unchecked(bx[q] = cq * x + sq * u); unchecked(bu[q] = un); vb += un;
+      let vb1 = 0.0;
+      for (let q = 0; q < NBR; q += 2) { // (an even number of them)
+        const g = brAt + q, x = unchecked(bx[q]), u = unchecked(bu[q]), cq = unchecked(BR_C[g]), sq = unchecked(BR_S[g]), un = cq * u - sq * x + unchecked(BR_M[g]) * F;
+        const y = unchecked(bx[q + 1]), t = unchecked(bu[q + 1]), cy = unchecked(BR_C[g + 1]), sy = unchecked(BR_S[g + 1]), tn = cy * t - sy * y + unchecked(BR_M[g + 1]) * F;
+        unchecked(bx[q] = cq * x + sq * u); unchecked(bu[q] = un); vb += un; unchecked(bx[q + 1] = cy * y + sy * t); unchecked(bu[q + 1] = tn); vb1 += tn;
       }
+      vb += vb1;
       st.vR = vb; vb += st.other;
       if (plane) { const k3 = askew * st.zk * vb, a3 = st.a3; for (let m = 0; m < n; m++) unchecked(a3[m] -= k3); }
-      const kick = st.zk * vb * (st.two ? 0.7071 : 1.0); for (let m = 0; m < n; m++) unchecked(a[m] -= kick);
+      const kick = st.zk * vb * (st.two ? 0.7071 : 1.0); kicked = kick; // taken off on the way through the next step
       if (st.two) for (let m = 0; m < n; m++) unchecked(a2[m] -= kick);
       vb *= st.tamed; st.vB = vb; vh += vb;
     }
@@ -1326,6 +1347,7 @@ function runString(st: Str, out: StaticArray<f64>, frames: i32, from: i32, to: i
       frame++;
     }
   }
+  if (kicked != 0.0) for (let m = 0; m < st.n; m++) unchecked(a[m] -= kicked);
   unchecked(pre[11] = bright); unchecked(pre[12] = peak);
   if (to < frames * over) return;
   if (!st.held && peak < sleepAt * amp / st.z) {
@@ -1409,10 +1431,10 @@ class Biquad {
 // the body of the violin alone, fitted to real ones (fit/lone.py: two sets of single notes, twelve solo recordings), overtone by overtone, in thirds of an
 // octave. (590 Hz by the notes of a whole piece: D5 was all ground tone.)
 // Without it E5 squeaked at 3 kHz, G5 was nasal at 1.6 kHz and F sharp 5 hollow like a clarinet at 2 kHz.
-const NLONE: i32 = 14;
-const LONE_HZ: StaticArray<f64> = [349.0, 440.0, 590.0, 698.0, 879.0, 1108.0, 1396.0, 1759.0, 2216.0, 2792.0, 3518.0, 4432.0, 5584.0, 7035.0];
-const LONE: StaticArray<f64> = [-0.9, 12.0, -9.0, 2.3, 1.9, -3.6, 0.9, -2.3, -2.9, -3.6, -0.5, -6.7, -1.0, -1.2];
-const LONE_Q: StaticArray<f64> = [4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3];
+const NLONE: i32 = 18;
+const LONE_HZ: StaticArray<f64> = [349.0, 440.0, 590.0, 698.0, 879.0, 1108.0, 1396.0, 1759.0, 2216.0, 2792.0, 3518.0, 4432.0, 5584.0, 7035.0, 1250.0, 2490.0, 3735.0, 2352.0];
+const LONE: StaticArray<f64> = [-0.9, 12.0, -9.0, 2.3, 1.9, -3.6, 0.9, -2.3, -2.9, -3.6, -0.5, -6.7, -1.0, -1.2, 7.0, 4.0, -7.0, -9.0]; // the last four: E flat 6 fell into two holes of the wood with its first two overtones and whistled on the third, 13 dB above the note
+const LONE_Q: StaticArray<f64> = [4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 9.0, 9.0, 9.0, 9.0];
 
 class Wood {
   b: StaticArray<f64> = new StaticArray<f64>(NWOOD); c: StaticArray<f64> = new StaticArray<f64>(NWOOD); d: StaticArray<f64> = new StaticArray<f64>(NWOOD);

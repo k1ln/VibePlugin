@@ -261,6 +261,9 @@ the opening (up to 2.3 dB) and the solo violin's quick string crossings (about 7
   fitted to a violin alone. Not done: strings of one chord do not yet reach each other through the bridge; the free strings are still a separate bank.
 - **Bow width** (52 / 30, mm, default 8; single players only). The ribbon of hair touches at its two edges and its middle, each with its own warmth and its own slipping,
   solved together (one after the other they fought and loud notes broke).
+- **Whistling notes.** Look at every key alone, not only at averages: E flat 6 had its first two overtones in two holes of the solo's wood and the third on a peak, 13 dB above
+  the note (15 in the Violin), heard as a squeak in the Summer's last solo. Four narrow filters at the end of `LONE` mend it. No overtone from the third up may stand above the first two.
+- **High solo notes.** `TOP`: from A5 up the 4th to 6th overtones were 6 to 10 dB stronger than the real soloist's (the metal in the tone). `DUO`: one bow on two strings shares its weight, each string gives less treble.
 - After changing either: `fit/chairs`, all tests, and EVERY semitone checked for roughness; testing every second one missed a wolf on F sharp 5.
 
 ## Formats
@@ -276,8 +279,8 @@ At 0 the sound is bit for bit what it was without them. They stand at 50 %, mean
   bow itself is reasoned, not measured: down-bows heavier than up-bows, the frog heavier than the tip, slower and nearer the bridge as the bow runs out.
   A section shares its waves. The plugin plays live and cannot know what comes next.
 - **Finger slides.** Into a note a third or more away, when there is time, by chance: the whole way or only the last bit. Slurs and bow changes also differ more.
-- **Stage echoes.** Eight first echoes (walls, back of the stage, ceiling) for every player from their own seat, different for each ear, before the hall.
+- **Stage echoes.** Eight first echoes (walls, back of the stage, ceiling) for every player from their own seat, different for each ear, before the hall. The walls swallow the treble (two poles at 1.5 kHz): with bright walls (6 kHz) the solo squeaked half as much time again.
 - **Shared bridge.** The strings of one player stand on one bridge and feel each other at the very next step of the calculation. Needs "Wood answers"
-  above 0, and is heard when two or more strings sound (chords, or a string still ringing).
+  above 0, and is heard when two or more strings sound (chords, or a string still ringing). Single players only.
 - **Second direction.** A bowed string also swings towards and away from the bow, 3 cents apart. Single players only. Letting that motion press on the
   bow as well made loud notes from G3 to B flat 3 rough, so it does not.
