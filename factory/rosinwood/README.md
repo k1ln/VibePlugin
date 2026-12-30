@@ -278,7 +278,7 @@ At 0 the sound is bit for bit what it was without them. They stand at 50 %, mean
   notes are 1 dB fuller (a swell of 3 dB made starts too soft against the recorded ones). These are weak rules (they foretell an unheard player's loudness with a correlation of only 0.23), so chance does the rest. The
   bow itself is reasoned, not measured: down-bows heavier than up-bows, the frog heavier than the tip, slower and nearer the bridge as the bow runs out.
   A section shares its waves. The plugin plays live and cannot know what comes next.
-- **Finger slides.** Into a note a third or more away, when there is time, by chance: the whole way or only the last bit. Slurs and bow changes also differ more.
+- **Finger slides.** Into a note a third or more away, when there is time, by chance: the whole way or only the last bit. Slurs and bow changes also differ more. Off by default: in the Devil's Trill it sounded strange (three semitones down into a quick note).
 - **Stage echoes.** Eight first echoes (walls, back of the stage, ceiling) for every player from their own seat, different for each ear, before the hall. The walls swallow the treble (two poles at 1.5 kHz): with bright walls (6 kHz) the solo squeaked half as much time again.
 - **Shared bridge.** The strings of one player stand on one bridge and feel each other at the very next step of the calculation. Needs "Wood answers"
   above 0, and is heard when two or more strings sound (chords, or a string still ringing). Single players only.

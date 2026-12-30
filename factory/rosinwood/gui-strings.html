@@ -131,7 +131,7 @@
   var SECTIONS = ["Solo violin", "Violins I", "Violins II", "Violas", "Cellos", "Basses"], COUNT = [1, 8, 7, 5, 4, 2];
   var HANDS = SECTIONS.concat(["Single violin II", "Single violin III", "Single viola", "Single cello"]);
   var GROUPS = {
-    more: [[53, "Bow arm", 0, 1, .5, function (v) { return v < .005 ? "off" : pc(v); }], [54, "Finger slides", 0, 1, .5, function (v) { return v < .005 ? "off" : pc(v); }], [55, "Stage echoes", 0, 1, .5, function (v) { return v < .005 ? "off" : pc(v); }], [56, "Shared bridge", 0, 1, .5, function (v) { return v < .005 ? "off" : pc(v); }], [57, "Second direction", 0, 1, .5, function (v) { return v < .005 ? "off" : pc(v); }]],
+    more: [[53, "Bow arm", 0, 1, .5, function (v) { return v < .005 ? "off" : pc(v); }], [54, "Finger slides", 0, 1, 0, function (v) { return v < .005 ? "off" : pc(v); }], [55, "Stage echoes", 0, 1, .5, function (v) { return v < .005 ? "off" : pc(v); }], [56, "Shared bridge", 0, 1, .5, function (v) { return v < .005 ? "off" : pc(v); }], [57, "Second direction", 0, 1, .5, function (v) { return v < .005 ? "off" : pc(v); }]],
     hands: HANDS.map(function (n, i) { return [28 + i, n, 0, 2, 1, function (v) { return v < .005 ? "none" : pc(v); }]; }),
     rates: HANDS.map(function (n, i) { return [38 + i, "Speed", .5, 1.5, 1, pc, n + " vibrato speed"]; }),
     mix: SECTIONS.map(function (n, i) { return [22 + i, n, 0, 1, .75, fader]; }),

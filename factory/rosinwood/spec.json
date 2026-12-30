@@ -40,7 +40,7 @@
     { "name": "Wood answers", "index": 29, "min": 0, "max": 1, "default": 1 },
     { "name": "Bow width", "index": 30, "min": 0, "max": 15, "default": 8 },
     { "name": "Bow arm", "index": 31, "min": 0, "max": 1, "default": 0.5 },
-    { "name": "Finger slides", "index": 32, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Finger slides", "index": 32, "min": 0, "max": 1, "default": 0 },
     { "name": "Stage echoes", "index": 33, "min": 0, "max": 1, "default": 0.5 },
     { "name": "Shared bridge", "index": 34, "min": 0, "max": 1, "default": 0.5 },
     { "name": "Second direction", "index": 35, "min": 0, "max": 1, "default": 0.5 }

@@ -7,7 +7,7 @@ const P_NOISE = 11, P_BITE = 12, P_VARY = 13, P_RES = 14, P_RING = 15, P_HALL = 
 const P_MIX = 22; // solo, violins I, violins II, violas, cellos, basses
 const P_HANDS = 28, P_HANDRATES = 38, P_WARM = 48, P_FROM = 49, P_OFTEN = 50, P_ANSWER = 51, P_WIDE = 52, P_ARM = 53, P_SLIDE = 54, P_STAGE = 55, P_BOND = 56, P_PLANE = 57; // vibrato and its speed, for each of the ten sections and single players by itself
 const DEFAULTS: StaticArray<f32> = [0, 0, 1, 0.5, 0.5, 1, 1, 0.5, 0.5, 0.5, 0, 0, 0, 0.5, 0.75, 0.5, 0.72, 0.45, 0.45, 1, 0.75, 0.5, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75,
-  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.5, 0.4, 0.5, 1, 8, 0.5, 0.5, 0.5, 0.5, 0.5];
+  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.5, 0.4, 0.5, 1, 8, 0.5, 0, 0.5, 0.5, 0.5];
 
 // sections, in the order of "midiParts": solo violin, violins I, violins II, violas, cellos, basses, then one player each: violin 2, violin 3, viola, cello
 const NSEC: i32 = 10;
