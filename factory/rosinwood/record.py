@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Recordings of Rosewood Strings for listening, into demo/ (not part of the repository).
 
-    python3 factory/rosinwood/record.py [vivaldi] [tartini] [tartini1798] [summer] [whole] [air] [purcell]               # the whole pieces, .wav and .mp3
+    python3 factory/rosinwood/record.py [vivaldi] [tartini] [tartini1798] [summer] [whole] [air] [boatman] [bonny] [guard] [purcell]               # the whole pieces, .wav and .mp3
     python3 factory/rosinwood/record.py compare <orchestra recording>         # passage by passage; a voice says "real" or "plugin"
 """
 import sys, subprocess, wave, tempfile, os
@@ -10,8 +10,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent; sys.path[:0] = [str(HERE / "fit")]
 import env, numpy as np, metric
 SR = 44100; MIDI = HERE.parents[1] / "docs/gallery/midi"
-HUMAN = {"tartini1798": "0.5", "tartini": "0.3", "whole": "0.3", "air": "0.5"}  # the human touch (docs/gallery/human.js), 0-1
-KNOBS = {"summer": '{"16":0.8,"17":0.6}', "air": '{"5":0.25,"10":-0.4,"16":0.94,"17":0.72,"18":0.6}'}  # {piece: '{"parameter index": value}'} where a piece wants other settings than the defaults
+HUMAN = {"tartini1798": "0.5", "tartini": "0.3", "whole": "0.3", "air": "0.5", "boatman": "0.5", "bonny": "0.5", "guard": "0.3"}  # the human touch (docs/gallery/human.js), 0-1
+KNOBS = {"summer": '{"16":0.8,"17":0.6}', "air": '{"5":0.25,"10":-0.4,"16":0.94,"17":0.72,"18":0.6}', "boatman": '{"5":0.25,"16":0.88,"17":0.68,"18":0.6}', "bonny": '{"5":0.25,"16":0.85,"17":0.65,"18":0.6}'}  # {piece: '{"parameter index": value}'} where a piece wants other settings than the defaults
 LOUD = {"air": -23}  # LUFS, where a piece should be quieter than the others (-18)
 PIECES = {"vivaldi": ("vivaldi-summer-presto-orchestra", "vivaldi-summer-presto-orchestra.mid", ""),
           "tartini": ("tartini-devils-trill", "tartini-devils-trill-rosewood.mid", ""),
@@ -19,6 +19,8 @@ PIECES = {"vivaldi": ("vivaldi-summer-presto-orchestra", "vivaldi-summer-presto-
           "summer": ("vivaldi-summer-highlight", str(HERE / "demo/vivaldi-summer-highlight.mid"), ""),   # made by summer_highlight.py
           "whole": ("vivaldi-summer-whole", "vivaldi-summer-rosewood.mid", ""),   # made by summer_whole.py
           "air": ("bach-air", "bach-air-rosewood.mid", ""),   # made by air.py
+          "boatman": ("folk-the-boatman", "folk-the-boatman.mid", ""), "bonny": ("folk-bonny-at-morn", "folk-bonny-at-morn.mid", ""),   # made by folk.py
+          "guard": ("folk-the-guard-came-running", "folk-the-guard-came-running.mid", ""),
           "purcell": ("purcell-pavane-chaconne", str(HERE / "demo/purcell-pavane-chaconne.mid"), "")}   # made by purcell.py, not in the repository
 
 def render(piece):

@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 const here = resolve(dirname(fileURLToPath(import.meta.url)), ".."), to = resolve(process.argv[2] || join(here, "../Rosewood"));
 if (!existsSync(join(to, ".git"))) { console.error(`${to} is not a git repository`); process.exit(1); }
 const git = (...a) => execFileSync("git", a, { cwd: here, encoding: "utf8" }).split("\n").filter(Boolean);
-const pieces = ["bach-air-rosewood", "vivaldi-summer-rosewood", "vivaldi-summer-presto", "vivaldi-summer-presto-orchestra", "tartini-devils-trill", "tartini-devils-trill-1798", "tartini-devils-trill-rosewood"];
+const pieces = ["bach-air-rosewood", "vivaldi-summer-rosewood", "vivaldi-summer-presto", "vivaldi-summer-presto-orchestra", "tartini-devils-trill", "tartini-devils-trill-1798", "tartini-devils-trill-rosewood", "folk-the-boatman", "folk-bonny-at-morn", "folk-the-guard-came-running"];
 const files = [
   ...git("ls-files", "-co", "--exclude-standard", "factory/rosinwood", "factory/human").filter((f) => !/__pycache__|\.pyc$|purcell\.py$|REPOSITORY\.md$/.test(f) && existsSync(join(here, f))),
   "LICENSE", "compiler/asc-driver.mjs", "factory/tools/pack-vstai.mjs", "factory/tools/sound-bar.mjs", "ui/sound-bar.js",

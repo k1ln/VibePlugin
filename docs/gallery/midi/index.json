@@ -151,6 +151,66 @@
   "source": "https://archive.org/details/tartini-violin-sonata-the-devils-trill-alfredo-campoli-dvg"
  },
  {
+  "id": "folk-the-boatman",
+  "title": "The Boatman (Fear a' Bhàta), Scottish song, for violin and strings (for Rosewood Strings)",
+  "composer": "Traditional",
+  "seconds": 127,
+  "full": "folk-the-boatman.mid",
+  "files": [
+   {
+    "file": "folk-the-boatman.mid"
+   }
+  ],
+  "loadFor": [],
+  "credit": "Scottish Gaelic song, 18th century, public domain; tune after thesession.org, arranged for Rosewood. In The Witcher 3 it is heard as \"The Fields of Ard Skellig\"",
+  "source": "https://thesession.org/tunes/8919",
+  "human": 0.5,
+  "params": {
+   "5": 0.25,
+   "16": 0.88,
+   "17": 0.68,
+   "18": 0.6
+  }
+ },
+ {
+  "id": "folk-bonny-at-morn",
+  "title": "Bonny at Morn, Northumbrian song, for violin and strings (for Rosewood Strings)",
+  "composer": "Traditional",
+  "seconds": 131,
+  "full": "folk-bonny-at-morn.mid",
+  "files": [
+   {
+    "file": "folk-bonny-at-morn.mid"
+   }
+  ],
+  "loadFor": [],
+  "credit": "Traditional Northumbrian song, public domain; tune after thesession.org, arranged for Rosewood. In The Witcher 3 it is heard in \"Whispers of Oxenfurt\"",
+  "source": "https://thesession.org/tunes/6388",
+  "human": 0.5,
+  "params": {
+   "5": 0.25,
+   "16": 0.85,
+   "17": 0.65,
+   "18": 0.6
+  }
+ },
+ {
+  "id": "folk-the-guard-came-running",
+  "title": "The Guard Came Running (Biehla staroža), Belarusian carol, for violin and strings (for Rosewood Strings)",
+  "composer": "Traditional",
+  "seconds": 65,
+  "full": "folk-the-guard-came-running.mid",
+  "files": [
+   {
+    "file": "folk-the-guard-came-running.mid"
+   }
+  ],
+  "loadFor": [],
+  "credit": "Traditional Belarusian carol (words printed 1885), tune as sung in Azershchyna in 1951, arranged for Rosewood. In The Witcher 3 it is heard as \"The Song of the Sword-Dancer\"",
+  "source": "https://nashaniva.com/ru/359309",
+  "human": 0.3
+ },
+ {
   "id": "concert-beethoven-symphony-no-5-movements-1-2",
   "title": "Beethoven: Symphony No. 5 (movements 1-2)",
   "composer": "Beethoven",
