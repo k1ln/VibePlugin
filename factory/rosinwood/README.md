@@ -133,6 +133,9 @@ stopped notes longer than 0.3 s, 12 to 22 cents to either side, 6.6 to 7.4 times
 note; hardly any below 0.2 s, about half on notes that can be played on an open string, wider high up. Three cellists: 9 to 10 cents, 6 a second. `hand()` in
 `dsp/violin.ts` follows them in when there is vibrato and when not. In how much it does not: at the players' 15 cents and 6.6 a second the user found it far too
 strong and too fast, so it swings 6 cents, 4.8 a second, and opens within a third of a second. **Vibrato depth** and **speed** scale it.
+In Rosewood Strings every player's hand is their own: within a section each differs a little, and the single violins II and III and the single viola are
+slower and narrower than the soloist (`ONE_RATE`, `ONE_DEPTH`). **Vibrato of each player** in the panel sets width and speed for each of the ten sections and
+single players (`tests/hands.mjs`: a knob changes its own player and nobody else).
 
 **Clear quick notes.** In a run or a trill the hall fills the gaps: a low trill stood out from its own echo by 6 dB, by 10 without the hall. Quick notes
 now send less into it (`intoHall()`), each instrument for itself; slow ones as much as before.

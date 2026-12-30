@@ -1,16 +1,20 @@
 // ---- Rosewood Strings: a string orchestra, every player computed ------------
 // Each player has four strings and a bow of their own (violin.ts), comes in a little before or after the others, is
 // tuned a little differently and has a vibrato of their own. Players of one kind share the filters of the wood.
-const NUM_PARAMS: i32 = 28;
+const NUM_PARAMS: i32 = 48;
 const P_WHO = 0, P_STYLE = 1, P_COUNT = 2, P_TIME = 3, P_TUNE = 4, P_VDEPTH = 5, P_VRATE = 6, P_START = 7, P_PRESS = 8, P_POS = 9, P_BRIGHT = 10;
 const P_NOISE = 11, P_BITE = 12, P_VARY = 13, P_RES = 14, P_RING = 15, P_HALL = 16, P_LENGTH = 17, P_DAMP = 18, P_WIDTH = 19, P_LEVEL = 20, P_DYN = 21;
 const P_MIX = 22; // solo, violins I, violins II, violas, cellos, basses
-const DEFAULTS: StaticArray<f32> = [0, 0, 1, 0.5, 0.5, 1, 1, 0.5, 0.5, 0.5, 0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.45, 0.45, 1, 0.75, 0.5, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75];
+const P_HANDS = 28, P_HANDRATES = 38; // vibrato and its speed, for each of the ten sections and single players by itself
+const DEFAULTS: StaticArray<f32> = [0, 0, 1, 0.5, 0.5, 1, 1, 0.5, 0.5, 0.5, 0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.45, 0.45, 1, 0.75, 0.5, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75,
+  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
 
 // sections, in the order of "midiParts": solo violin, violins I, violins II, violas, cellos, basses, then one player each: violin 2, violin 3, viola, cello
 const NSEC: i32 = 10;
 const COUNT: StaticArray<i32> = [1, 8, 7, 5, 4, 2, 1, 1, 1, 1];
 const KIND: StaticArray<i32> = [0, 0, 0, 1, 2, 3, 0, 0, 1, 4];   // violin, viola, cello, bass; 4: a cello playing alone (fit/cello.py)
+// The players who sit alone: each has their own left hand, or three violins would swing like one. Speed and width of the vibrato against the soloist's.
+const ONE_RATE: StaticArray<f64> = [1, 1, 1, 1, 1, 1, 0.9, 0.96, 0.95, 1], ONE_DEPTH: StaticArray<f64> = [1, 1, 1, 1, 1, 1, 0.88, 0.72, 0.95, 1];
 const CHAIR: StaticArray<i32> = [0, 1, 2, 3, 4, 5, 2, 2, 3, 4];  // whose fader
 // where they sit, seen from the hall: -1 left, 1 right; and how wide the group is
 const SEAT: StaticArray<f64> = [-0.12, -0.62, -0.18, 0.28, 0.6, 0.78, -0.5, 0.2, 0.3, 0.55];
@@ -84,7 +88,7 @@ class Player {
   // from here on the engine is this player
   turn(): void {
     strings = this.strings; lastOn = this.on; lastOff = this.off; lastRest = this.rest; lastPace = this.pace; lastGap = this.gap; lastOthers = this.others;
-    uVibRate = <f64>params[P_VRATE] * this.vibRate; uVibDepth = <f64>params[P_VDEPTH] * this.vibDepth;
+    uVibRate = <f64>params[P_VRATE] * this.vibRate * <f64>params[P_HANDRATES + this.sec]; uVibDepth = <f64>params[P_VDEPTH] * this.vibDepth * <f64>params[P_HANDS + this.sec];
     choose(this.kind); handDepth = K_HAND[this.kind] * (COUNT[this.sec] > 1 ? 0.8 : 1.0); handRate = K_HANDRATE[this.kind];
     const many = COUNT[this.sec] > 1;
     slideTime = 0.014; hillCut = this.kind == 4; uVary = 2.0 * <f64>params[P_VARY] * (hillCut ? 0.55 : 1.0);
@@ -220,7 +224,7 @@ export function init(rate: f32, maxFrames: i32, channels: i32): void {
       choose(p.kind);
       for (let i = 0; i < 4; i++) { const st = new Str(); st.idx = i; st.midi = 12.0 * Math.log2(OPEN_HZ[i] / 440.0) + 69.0; p.strings.push(st); }
       p.lag = 0.5 + 0.5 * chance(); p.tuning = chance(); p.vibRate = Math.exp(0.12 * chance()); p.vibDepth = Math.exp(0.35 * chance());
-      if (COUNT[s] == 1) { p.lag = 0; p.tuning = 0; p.vibRate = 1; p.vibDepth = 1; }
+      if (COUNT[s] == 1) { p.lag = 0; p.tuning = 0; p.vibRate = ONE_RATE[s]; p.vibDepth = ONE_DEPTH[s]; }
       players.push(p);
     }
     part[s] = 0; exprNow[s] = 1.0; heldIn[s] = 0; busy[s] = 0;
