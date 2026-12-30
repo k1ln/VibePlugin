@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sawrise</title>
+<style>
+/*fonts*/
+/*style*/
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><h1>SAWRISE</h1><div id="voice"></div></div>
+    <div class="sound"><button id="prev" aria-label="Previous sound">&lsaquo;</button><button id="sname" data-vstai-sound>Seven Saws</button><button id="next" aria-label="Next sound">&rsaquo;</button><button id="save">Save</button></div>
+    <div class="out"><canvas id="meter" width="240" height="20"></canvas><div id="vol"></div></div>
+  </header>
+  <section id="stage" aria-label="Detune">
+    <canvas id="wave" width="1280" height="420"></canvas>
+    <div id="wash"></div><div id="flash"></div>
+    <div class="ghost" id="ghost">DETUNE</div>
+    <svg id="svg" viewBox="0 0 1280 420"></svg>
+    <div class="stagebar"><div id="modes" class="seg" role="group" aria-label="How the supersaws are placed"></div>
+      <div id="dub"></div>
+      <div class="step"><span>Supersaws</span><button id="less" aria-label="One supersaw fewer">&minus;</button><input id="num" type="text" inputmode="numeric" value="7" maxlength="2" aria-label="Number of supersaws, 1 to 41"><button id="more" aria-label="One supersaw more">+</button></div></div>
+    <div id="edit" hidden></div>
+    <div id="tip"></div>
+    <div id="pop" hidden></div>
+  </section>
+  <main id="panels"></main>
+  <footer>
+    <button id="play">Play</button>
+    <select id="tune" aria-label="Tune"></select>
+    <div id="parts" class="seg"></div>
+    <div id="pos"><i></i></div>
+    <label class="file">Open MIDI file<input id="file" type="file" accept=".mid,.midi"></label>
+    <button id="keysBtn" aria-expanded="true">Hide keyboard</button>
+  </footer>
+  <div id="keys"></div>
+</div>
+<div id="drop">Drop your MIDI file to play it</div>
+<script>
+/*data*/
+/*app*/
+</script>
+</body>
+</html>

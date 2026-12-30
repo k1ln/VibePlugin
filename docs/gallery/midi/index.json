@@ -1652,5 +1652,153 @@
   ],
   "credit": "Typeset by Magnus Lewis-Smith (Mutopia Project), CC0 1.0",
   "source": "https://www.mutopiaproject.org/ftp/JoplinS/solace/"
+ },
+ {
+  "id": "trance-canon",
+  "title": "Pachelbel: Canon in D (trance)",
+  "composer": "Pachelbel",
+  "group": "Trance",
+  "seconds": 28,
+  "full": "trance/canon.mid",
+  "files": [
+   {
+    "file": "trance/canon.mid"
+   }
+  ],
+  "credit": "Trance arrangement written for Sawrise; the composition is in the public domain"
+ },
+ {
+  "id": "trance-moonlight",
+  "title": "Beethoven: Moonlight Sonata (trance)",
+  "composer": "Beethoven",
+  "group": "Trance",
+  "seconds": 29,
+  "full": "trance/moonlight.mid",
+  "files": [
+   {
+    "file": "trance/moonlight.mid"
+   }
+  ],
+  "credit": "Trance arrangement written for Sawrise; the composition is in the public domain"
+ },
+ {
+  "id": "trance-ode",
+  "title": "Beethoven: Ode to Joy (trance)",
+  "composer": "Beethoven",
+  "group": "Trance",
+  "seconds": 27,
+  "full": "trance/ode.mid",
+  "files": [
+   {
+    "file": "trance/ode.mid"
+   }
+  ],
+  "credit": "Trance arrangement written for Sawrise; the composition is in the public domain"
+ },
+ {
+  "id": "trance-mountain-king",
+  "title": "Grieg: Hall of the Mountain King (trance)",
+  "composer": "Grieg",
+  "group": "Trance",
+  "seconds": 26,
+  "full": "trance/mountain-king.mid",
+  "files": [
+   {
+    "file": "trance/mountain-king.mid"
+   }
+  ],
+  "credit": "Trance arrangement written for Sawrise; the composition is in the public domain"
+ },
+ {
+  "id": "trance-mozart-40",
+  "title": "Mozart: Symphony No. 40 (trance)",
+  "composer": "Mozart",
+  "group": "Trance",
+  "seconds": 27,
+  "full": "trance/mozart-40.mid",
+  "files": [
+   {
+    "file": "trance/mozart-40.mid"
+   }
+  ],
+  "credit": "Trance arrangement written for Sawrise; the composition is in the public domain"
+ },
+ {
+  "id": "trance-aurora",
+  "title": "Aurora 138 (trance)",
+  "group": "Trance",
+  "seconds": 28,
+  "full": "trance/aurora.mid",
+  "files": [
+   {
+    "file": "trance/aurora.mid"
+   }
+  ],
+  "credit": "Written for Sawrise"
+ },
+ {
+  "id": "trance-harbour",
+  "title": "Glass Harbour (trance)",
+  "group": "Trance",
+  "seconds": 29,
+  "full": "trance/harbour.mid",
+  "files": [
+   {
+    "file": "trance/harbour.mid"
+   }
+  ],
+  "credit": "Written for Sawrise"
+ },
+ {
+  "id": "trance-acid",
+  "title": "Acid Cathedral (trance)",
+  "group": "Trance",
+  "seconds": 14,
+  "full": "trance/acid.mid",
+  "files": [
+   {
+    "file": "trance/acid.mid"
+   }
+  ],
+  "credit": "Written for Sawrise"
+ },
+ {
+  "id": "trance-monster",
+  "title": "Monster in the Sunrise (dubstep drop) (trance)",
+  "group": "Trance",
+  "seconds": 27,
+  "full": "trance/monster.mid",
+  "files": [
+   {
+    "file": "trance/monster.mid"
+   }
+  ],
+  "credit": "Written for Sawrise"
+ },
+ {
+  "id": "trance-lungs",
+  "title": "Concrete Lungs (dubstep drop) (trance)",
+  "group": "Trance",
+  "seconds": 26,
+  "full": "trance/lungs.mid",
+  "files": [
+   {
+    "file": "trance/lungs.mid"
+   }
+  ],
+  "credit": "Written for Sawrise"
+ },
+ {
+  "id": "trance-last-light",
+  "title": "Last Light (trance)",
+  "group": "Trance",
+  "seconds": 28,
+  "full": "trance/last-light.mid",
+  "files": [
+   {
+    "file": "trance/last-light.mid"
+   }
+  ],
+  "credit": "Written for Sawrise"
  }
 ]

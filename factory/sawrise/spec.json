@@ -1,0 +1,456 @@
+{
+  "name": "Sawrise",
+  "isInstrument": true,
+  "explanation": "A supersaw synth you play with by hand: every supersaw is a bar around the note you play. Drag a bar sideways to detune it and up or down for its loudness, spread them all at once, or snap them to notes to build chords and octaves. Up to 41 supersaws, each a stack of its own, six oscillator types, two filters with nine types, ADSR envelopes, overdrive, distortion, trance gate, pump, synced wobble with a talking growl, build-up and drop with half-time drums, a second layer, multiband glue, mono bass, chorus, delay and reverb. Nine tunes are built in, and you can drop in your own MIDI file.",
+  "assembly": "factory/sawrise/build/assembly.ts",
+  "out": "factory/sawrise/x.vstai",
+  "guiFile": "factory/sawrise/gui.html",
+  "publishedAt": 1798588800000,
+  "theme": {
+    "accent": "#bdf5d6",
+    "accent2": "#f4a9b8"
+  },
+  "params": [
+    {
+      "name": "Spread",
+      "index": 0,
+      "min": 0,
+      "max": 1,
+      "default": 0.46
+    },
+    {
+      "name": "Filter 1 cutoff",
+      "index": 1,
+      "min": 0,
+      "max": 1,
+      "default": 0.82
+    },
+    {
+      "name": "Filter 1 resonance",
+      "index": 2,
+      "min": 0,
+      "max": 1,
+      "default": 0.15
+    },
+    {
+      "name": "Filter 1 envelope",
+      "index": 3,
+      "min": -1,
+      "max": 1,
+      "default": 0.15
+    },
+    {
+      "name": "Overdrive",
+      "index": 4,
+      "min": 0,
+      "max": 1,
+      "default": 0
+    },
+    {
+      "name": "Trance gate",
+      "index": 5,
+      "min": 0,
+      "max": 1,
+      "default": 0
+    },
+    {
+      "name": "Pump",
+      "index": 6,
+      "min": 0,
+      "max": 1,
+      "default": 0
+    },
+    {
+      "name": "LFO depth",
+      "index": 7,
+      "min": 0,
+      "max": 1,
+      "default": 0
+    },
+    {
+      "name": "Volume",
+      "index": 8,
+      "min": 0,
+      "max": 1,
+      "default": 0.7
+    },
+    {
+      "name": "Build-up",
+      "index": 9,
+      "min": 0,
+      "max": 1,
+      "default": 0
+    },
+    {
+      "name": "Dubstep",
+      "index": 10,
+      "min": 0,
+      "max": 1,
+      "default": 0.6
+    },
+    {
+      "name": "Supersaws and switches",
+      "index": 11,
+      "min": 0,
+      "max": 3188159,
+      "default": 1342059
+    },
+    {
+      "name": "Filter types, glide, pump rate, kind of drop",
+      "index": 12,
+      "min": 0,
+      "max": 2908799,
+      "default": 121201
+    },
+    {
+      "name": "Curve, punch, noise, duck",
+      "index": 13,
+      "min": 0,
+      "max": 3969703,
+      "default": 54
+    },
+    {
+      "name": "Falloff, chorus, sub, drift",
+      "index": 14,
+      "min": 0,
+      "max": 4100624,
+      "default": 14602
+    },
+    {
+      "name": "Reverb size, delay feedback, drive tone, glue",
+      "index": 15,
+      "min": 0,
+      "max": 4100624,
+      "default": 67659
+    },
+    {
+      "name": "Key follow, filter 2 resonance, LFO rate, wobbles in beat 8",
+      "index": 16,
+      "min": 0,
+      "max": 4148927,
+      "default": 3140625
+    },
+    {
+      "name": "Wobbles in beats 1 to 7, boom length",
+      "index": 17,
+      "min": 0,
+      "max": 4117714,
+      "default": 2174439
+    },
+    {
+      "name": "Build-up options",
+      "index": 18,
+      "min": 0,
+      "max": 3317759,
+      "default": 725909
+    },
+    {
+      "name": "Delay mix and reverb mix",
+      "index": 19,
+      "min": 0,
+      "max": 4190208,
+      "default": 1257370
+    },
+    {
+      "name": "Drop steps 1 to 7, drop length",
+      "index": 20,
+      "min": 0,
+      "max": 4117714,
+      "default": 1013566
+    },
+    {
+      "name": "Stereo width, distortion, drop step 8, boom pitch",
+      "index": 21,
+      "min": 0,
+      "max": 2358810,
+      "default": 77891
+    },
+    {
+      "name": "Filter attack, decay, sustain, scream height",
+      "index": 22,
+      "min": 0,
+      "max": 4121203,
+      "default": 1340371
+    },
+    {
+      "name": "Attack, decay, sustain",
+      "index": 23,
+      "min": 0,
+      "max": 4173280,
+      "default": 3330776
+    },
+    {
+      "name": "Release, inner detune, filter 2 cutoff",
+      "index": 24,
+      "min": 0,
+      "max": 4133088,
+      "default": 1240489
+    },
+    {
+      "name": "Layer level, cutoff, decay, drum volume",
+      "index": 25,
+      "min": 0,
+      "max": 4121203,
+      "default": 3088782
+    },
+    {
+      "name": "Mono bass, layer detune, octave, oscillator, LFO target",
+      "index": 26,
+      "min": 0,
+      "max": 1836179,
+      "default": 34643
+    },
+    {
+      "name": "Detune of 2 and 3",
+      "index": 27,
+      "min": 0,
+      "max": 4190208,
+      "default": 2301752
+    },
+    {
+      "name": "Detune of 4 and 5",
+      "index": 28,
+      "min": 0,
+      "max": 4190208,
+      "default": 2528854
+    },
+    {
+      "name": "Detune of 6 and 7",
+      "index": 29,
+      "min": 0,
+      "max": 4190208,
+      "default": 2653659
+    },
+    {
+      "name": "Detune of 8 and 9",
+      "index": 30,
+      "min": 0,
+      "max": 4190208,
+      "default": 2725272
+    },
+    {
+      "name": "Detune of 10 and 11",
+      "index": 31,
+      "min": 0,
+      "max": 4190208,
+      "default": 2778468
+    },
+    {
+      "name": "Detune of 12 and 13",
+      "index": 32,
+      "min": 0,
+      "max": 4190208,
+      "default": 2821434
+    },
+    {
+      "name": "Detune of 14 and 15",
+      "index": 33,
+      "min": 0,
+      "max": 4190208,
+      "default": 2856216
+    },
+    {
+      "name": "Detune of 16 and 17",
+      "index": 34,
+      "min": 0,
+      "max": 4190208,
+      "default": 2886906
+    },
+    {
+      "name": "Detune of 18 and 19",
+      "index": 35,
+      "min": 0,
+      "max": 4190208,
+      "default": 2915550
+    },
+    {
+      "name": "Detune of 20 and 21",
+      "index": 36,
+      "min": 0,
+      "max": 4190208,
+      "default": 2923734
+    },
+    {
+      "name": "Detune of 22 and 23",
+      "index": 37,
+      "min": 0,
+      "max": 4190208,
+      "default": 2929872
+    },
+    {
+      "name": "Detune of 24 and 25",
+      "index": 38,
+      "min": 0,
+      "max": 4190208,
+      "default": 2936010
+    },
+    {
+      "name": "Detune of 26 and 27",
+      "index": 39,
+      "min": 0,
+      "max": 4190208,
+      "default": 2942148
+    },
+    {
+      "name": "Detune of 28 and 29",
+      "index": 40,
+      "min": 0,
+      "max": 4190208,
+      "default": 2948286
+    },
+    {
+      "name": "Detune of 30 and 31",
+      "index": 41,
+      "min": 0,
+      "max": 4190208,
+      "default": 2954424
+    },
+    {
+      "name": "Detune of 32 and 33",
+      "index": 42,
+      "min": 0,
+      "max": 4190208,
+      "default": 2960562
+    },
+    {
+      "name": "Detune of 34 and 35",
+      "index": 43,
+      "min": 0,
+      "max": 4190208,
+      "default": 2964654
+    },
+    {
+      "name": "Detune of 36 and 37",
+      "index": 44,
+      "min": 0,
+      "max": 4190208,
+      "default": 2970792
+    },
+    {
+      "name": "Detune of 38 and 39",
+      "index": 45,
+      "min": 0,
+      "max": 4190208,
+      "default": 2976930
+    },
+    {
+      "name": "Detune of 40 and 41",
+      "index": 46,
+      "min": 0,
+      "max": 4190208,
+      "default": 2983068
+    },
+    {
+      "name": "Oscillators 2 to 9",
+      "index": 47,
+      "min": 0,
+      "max": 3359231,
+      "default": 0
+    },
+    {
+      "name": "Oscillators 10 to 17",
+      "index": 48,
+      "min": 0,
+      "max": 1679615,
+      "default": 0
+    },
+    {
+      "name": "Oscillators 18 to 25",
+      "index": 49,
+      "min": 0,
+      "max": 1679615,
+      "default": 0
+    },
+    {
+      "name": "Oscillators 26 to 33",
+      "index": 50,
+      "min": 0,
+      "max": 1679615,
+      "default": 0
+    },
+    {
+      "name": "Oscillators 34 to 41",
+      "index": 51,
+      "min": 0,
+      "max": 1679615,
+      "default": 0
+    },
+    {
+      "name": "Volumes 1 to 4",
+      "index": 52,
+      "min": 0,
+      "max": 4100624,
+      "default": 2050334
+    },
+    {
+      "name": "Volumes 5 to 8",
+      "index": 53,
+      "min": 0,
+      "max": 4100624,
+      "default": 2050312
+    },
+    {
+      "name": "Volumes 9 to 12",
+      "index": 54,
+      "min": 0,
+      "max": 4100624,
+      "default": 2050312
+    },
+    {
+      "name": "Volumes 13 to 16",
+      "index": 55,
+      "min": 0,
+      "max": 4100624,
+      "default": 2050312
+    },
+    {
+      "name": "Volumes 17 to 20",
+      "index": 56,
+      "min": 0,
+      "max": 4100624,
+      "default": 2050312
+    },
+    {
+      "name": "Volumes 21 to 24",
+      "index": 57,
+      "min": 0,
+      "max": 4100624,
+      "default": 2050312
+    },
+    {
+      "name": "Volumes 25 to 28",
+      "index": 58,
+      "min": 0,
+      "max": 4100624,
+      "default": 2050312
+    },
+    {
+      "name": "Volumes 29 to 32",
+      "index": 59,
+      "min": 0,
+      "max": 4100624,
+      "default": 2050312
+    },
+    {
+      "name": "Volumes 33 to 36",
+      "index": 60,
+      "min": 0,
+      "max": 4100624,
+      "default": 2050312
+    },
+    {
+      "name": "Volumes 37 to 40",
+      "index": 61,
+      "min": 0,
+      "max": 4100624,
+      "default": 2050312
+    },
+    {
+      "name": "Volume 41, LFO switches, dive",
+      "index": 62,
+      "min": 0,
+      "max": 3148739,
+      "default": 1049602
+    }
+  ]
+}
