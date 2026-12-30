@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vivaldi, Summer, last movement (Presto): all parts, for Rosinwood Strings.
+"""Vivaldi, Summer, last movement (Presto): all parts, for Rosewood Strings.
 
     python3 factory/rosinwood/orchestra.py <summer-score-2.mid>     # writes docs/gallery/midi/vivaldi-summer-presto-orchestra.mid
 

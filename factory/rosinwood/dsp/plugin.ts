@@ -1,8 +1,8 @@
 // ---- the plugin: controls, keys, strings, room --------------------------------
-const NUM_PARAMS: i32 = 25;
+const NUM_PARAMS: i32 = 26;
 const P_STYLE = 0, P_RES = 1, P_PRESS = 2, P_POS = 3, P_SPEED = 4, P_NOISE = 5, P_START = 6, P_RELEASE = 7;
 const P_VDEPTH = 8, P_VRATE = 9, P_BRIGHT = 10, P_SIZE = 11, P_HALL = 12, P_MODE = 13, P_LEVEL = 14, P_DYN = 15, P_BITE = 16, P_WIDTH = 17;
-const P_LATER = 18, P_VARY = 19, P_BODY = 20, P_LENGTH = 21, P_DAMP = 22, P_GRAIN = 23, P_RING = 24;
+const P_LATER = 18, P_VARY = 19, P_BODY = 20, P_LENGTH = 21, P_DAMP = 22, P_GRAIN = 23, P_RING = 24, P_SWING = 25;
 
 const inBuf: StaticArray<f32> = new StaticArray<f32>(MAX_FRAMES * 2);
 const outBuf: StaticArray<f32> = new StaticArray<f32>(MAX_FRAMES * 2);
@@ -114,7 +114,7 @@ export function init(rate: f32, maxFrames: i32, channels: i32): void {
   for (let i = 0; i < 8; i++) fdnAt[i] = min(FDN_LEN - 1, <i32>(FDN_MS[i] * sr));
   fdn.fill(0); fdnLp.fill(0); hallIn = 0; hallLen = -1.0;
   smear[0].set(0.0047); smear[1].set(0.0113);
-  keys = 0; keyStyle = -1; styleParam = -1; dry = false; expression = 1.0; volume = 1.0; dynCtl = -1.0; dynKnob = -1.0; wheel = -1.0; bend = 0.0; outGain = 1.0;
+  keys = 0; waitTill = -1.0; slideTime = 0.014; keyStyle = -1; styleParam = -1; dry = false; expression = 1.0; volume = 1.0; dynCtl = -1.0; dynKnob = -1.0; wheel = -1.0; bend = 0.0; outGain = 1.0;
   labDepth = -1.0; labDelay = -1.0; labRecorded = false;
   seed = 0x2545f491;
   controls();
@@ -134,13 +134,14 @@ function controls(): void {
   uLater = <f64>params[P_LATER];
   uVary = 2.0 * <f64>params[P_VARY];
   uRelease = Math.pow(6.0, <f64>params[P_RELEASE] - 0.5);
-  uVibDepth = wheel >= 0.0 ? wheel * 3.0 : <f64>params[P_VDEPTH];
+  uVibDepth = wheel >= 0.0 ? wheel * 2.0 : <f64>params[P_VDEPTH];
   const knob = <f64>params[P_DYN];
   if (dynKnob < 0.0) dynKnob = knob;
   else if (Math.abs(knob - dynKnob) > 0.001) { dynKnob = knob; setDynamic(knob); }
   uVibRate = <f64>params[P_VRATE];
-  uBright = <f64>params[P_BRIGHT];
+  uBright = <f64>params[P_BRIGHT]; cry = 1.0 + uBright;
   uRing = <f64>params[P_RING];
+  uSwing = 2.0 * <f64>params[P_SWING];
   uRes = 4.0 * <f64>params[P_RES] * <f64>params[P_RES];
   const b = labV;
   const size = <f64>params[P_SIZE];
@@ -232,9 +233,17 @@ export function noteOn(id: i32, freq: f32, velocity: f32): void {
     slurTo(id, midi, dyn, from);
     return;
   }
-  for (let i = 0; i < 4; i++) if (strings[i].held && strings[i].id == id) release(strings[i]);
+  goOn();
+  let from: Str | null = null, down = 0;
+  for (let i = 0; i < 4; i++) if (strings[i].held) { if (strings[i].id == id) release(strings[i]); else { from = strings[i]; down++; } }
+  const s = playStyle(), bowed = !isPlucked(s) && s != S_BATT && s != S_SPIC && s != S_NHARM && s != S_AHARM;
+  // a key that comes while another is down may be the next note under the same bow (the old key goes up a moment later)
+  // or a second string sounding with the first: it waits a fortieth of a second to find out
+  if (down == 1 && bowed && now - lastOn > 0.06) { waitId = id; waitMidi = midi; waitDyn = dyn; waitTill = now + 0.025; return; }
   sound(id, midi, dyn, false, null);
 }
+let waitId = 0, waitMidi: f64 = 0, waitDyn: f64 = 0, waitTill: f64 = -1.0;
+function goOn(): void { if (waitTill >= 0.0) { waitTill = -1.0; sound(waitId, waitMidi, waitDyn, false, null); } }
 
 export function noteOff(id: i32): void {
   if (params[P_MODE] > 0.5) {
@@ -252,7 +261,16 @@ export function noteOff(id: i32): void {
     if (keys == 0) for (let i = 0; i < 4; i++) release(strings[i]);
     return;
   }
-  for (let i = 0; i < 4; i++) if (strings[i].held && strings[i].id == id) release(strings[i]);
+  for (let i = 0; i < 4; i++) if (strings[i].held && strings[i].id == id) {
+    if (waitTill >= 0.0 && id != waitId) { waitTill = -1.0;
+      const f = strings[i], near = waitMidi > 12.0 * Math.log2(OPEN_HZ[f.idx] / 440.0) + 68.6 && Math.abs(waitMidi - f.midi) < 4.5;
+      if (near || f.idx == natural(waitMidi)) sound(waitId, waitMidi, waitDyn, true, f);
+      else { sound(waitId, waitMidi, waitDyn, false, null); f.t += 0.05; release(f); }
+      return;
+    }
+    release(strings[i]);
+  }
+  if (waitTill >= 0.0 && id == waitId) { goOn(); for (let i = 0; i < 4; i++) if (strings[i].held && strings[i].id == id) release(strings[i]); }
 }
 
 export function controlChange(num: i32, value: f32): void {
@@ -261,7 +279,7 @@ export function controlChange(num: i32, value: f32): void {
   else if (num == 129) wheel = <f64>value > 0.02 ? <f64>value : -1.0; // aftertouch: vibrato depth
   else if (num == 128) bend = <f64>value * 2.0;
   else if (num == 121) { wheel = -1.0; bend = 0.0; dynCtl = -1.0; expression = 1.0; }
-  else if (num == 120 || num == 123) { keys = 0; for (let i = 0; i < 4; i++) release(strings[i]); }
+  else if (num == 120 || num == 123) { keys = 0; waitTill = -1.0; for (let i = 0; i < 4; i++) release(strings[i]); }
   controls();
 }
 
@@ -275,9 +293,11 @@ export function partControl(part: i32, num: i32, value: f32): void { if (part <=
   return x < 0 ? -y : y;
 }
 
+let sendNow: f64 = 1.0;
 export function process(numFrames: i32): void {
   controls();
   now += <f64>numFrames / sr;
+  if (waitTill >= 0.0 && now > waitTill) goOn();
   mono.fill(0, 0, numFrames);
   let lead: Str | null = null;
   for (let i = 0; i < 4; i++) {
@@ -335,12 +355,14 @@ export function process(numFrames: i32): void {
   const airLp = 1.0 - Math.exp(-2.0 * Math.PI * (15000.0 - 11000.0 * hallDamp) / sr);
   const left = changetype<usize>(outBuf), right = left + (<usize>MAX_FRAMES << 2);
   let peak = 0.0;
+  const sendTo = labRecorded ? 1.0 : intoHall(lastGap, now - lastOn), sendK = 1.0 - Math.exp(-1.0 / (0.04 * sr));
   for (let i = 0; i < numFrames; i++) {
     volume += (expression - volume) * 0.002;
     const g = gain * volume;
     unchecked(mono[i] *= g); unchecked(side[i] *= g);
     hallIn += (0.5 * (unchecked(mono[i]) + unchecked(side[i])) - hallIn) * airLp; // the hall hears both sides
-    unchecked(hallBuf[i] = hallIn);
+    sendNow += (sendTo - sendNow) * sendK;
+    unchecked(hallBuf[i] = hallIn * sendNow);
   }
   if (wet > 0.0) { smear[0].run(hallBuf, numFrames); smear[1].run(hallBuf, numFrames); }
   for (let i = 0; i < numFrames; i++) {

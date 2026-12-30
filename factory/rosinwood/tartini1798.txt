@@ -1,0 +1,319 @@
+# Giuseppe Tartini, sonata in G minor "Le Trille du Diable", read from J. B. Cartier, L'Art du violon, Paris 1798, pp. 307-313
+# (IMSLP #361282, public domain). One bar a line: violin | second voice of the violin | bass.
+# note = letter, printed accidental, octave, duration (h q e s t, S = sixteenth of a triplet, dots); the duration stays until changed.
+# ~ short trill or trill   % tr   ^ small note before the next   ( ) slur   + sounding together   _ tied to the next   key: B flat, E flat
+== I 12/8 6 Larghetto Affettuoso
+d5e. e5s d5e e5s f5 g5e e5 e5 d5h d5e | g4q. c5 g4e g4h g4e | g3q. g3 g3 g2q g3e
+c5q c5e b4 a4 b4 b4 a4q a4q. | c4q c4e c#4q. d4e d4q d4q. | e3e. d3s c3e g3q g2e d3q._ d3q c3e
+b4e. c5s b4e bn4q. c5e b4 c5 c5q c#5e | rq. g4 g4 g4 | b2e. a2s g2e f3q f3e e3q._ e3q e3e
+(d5e c5s b4 a4 g4) b4e. c5s b4e ^a4 g4h. | rh. g3h. | d3q g3e d3q d2e g2q. rq.
+f5e. g5s f5e g5s a5 b5e g5 g5 f5h f5e | b4q. e5 b4 b4q d4e | b2q. b2 b2q c3e d3q b2e
+f5q e5e db5 c5 db5 db5 c5q c5q. | e4q e4e en4q. f4 f4 | g3q a3e b3q b2e f3q. f2
+b4e. c5s b4e f5 d5 b4 b4q a4e b4q. | d4q. d4 e4 rq. | f3q f3e f3q f3e g3e. a3s g3e g3q g2e
+b4e. c5s b4e f5 d5 b4 b4q a4e b4q. | f4q. f4 g4 rq. | d3q d3e d3q d3e e3e. f3s e3e e3q d3e
+g5q g5e c5 d5 b4 a4q b4e c5q e5e | en4q e4e e4q. f4q g4e f4q. | c3q c3e c3q c3e f3q. f2q f3e
+d5e. c5s b4e c5q.~ b4e g5q g5q. | f4q. f4q. b4e en5q en5q. | b3q b3e f3q f3e g3q c3e c3q b2e
+f5e. (eb5s d5 c5t b4) c5q. b4e g5q g5q. | rq. f4q. b4e en5q en5q. | a2q b2e f3q f3e g3q c3e c3q b2e
+f5e. (eb5s d5 c5t b4) c5q. b4h. | rq. f4q. f4+b3h. | a2q b2e f3q f2e b2h.
+:|
+bn4e. c5s b4e f5q b4e c5e. b4s c5e c5q. | d4q. d4 e4 rq. | f3q. f3 e3e. d3s c3e c3q e3e
+c#5e. d5s c5e c5q g5e f#5e. en5s d5e d5q. | en4q. e4 rh. | g3q. g3q c#3e d3q en3e f#3q d3e
+d5q. rq. e5e. f5s e5e e5q d5e | b4e. c5s b4e b4q a4e~ g4q. rq. | g3e. a3s g3e g3q fn3e e3q. rq.
+c5q. rq. d5e. e5s d5e d5q c5e | a4e. b4s a4e a4q g4e f4q. rq. | f3e. g3s f3e f3q e3e d3q. rq.
+b4q. rq. c5e. d5s c5e c5q b4e | g4e. a4s g4e g4q f4e e4q. rq. | e3e. f3s e3e e3q d3e c3q. rq.
+a4q. a4q c5e (c5e b4s a4 g4e) g4q b4e | f#4e. g4s f4e f4q d4e g4q. rq c#4e | d3e. e3s d3e d3q f#3e g3q g2e g2q g3e
+(a4e g4s f#4 e4 d4) d4q c5e b4q e5e d5q f#5e | d4q. rh. rq. | d3q d2e d2q f#2e g2q g2e g2q a2e
+g5q._ g5 g5_ g5q e5e | rw. | b2q b2e b2q bn2e c3q c3e c3q c#3e
+(d5e. c5s b4 a4t g4) a4q.~ g4e en5q e5q. | rh. re c#5q c5q. | d3q g3e d3q d2e g2q g3e g3q g3e
+d5e. (cn5s b4 a4t g4) b4e. c5s ^b4 a4e g4 en5q e5q. | rh. re c#5q c5q. | f#3q g3e d3q d3e en3q g3e g3q g3e
+d5e. (cn5s b4 a4t g4) b4e. c5s ^b4 a4e~ ^a4 g4h. | rh. g3h. | f#3q g3e d3q d2e g2h.
+:|
+== II 2/4 2 Tempo giusto della Scuola Tartinista
+* rs d5s | re | re
+g5q d5 | rh | rh
+g4q. f4s e4 | rh | re g2 b2 c3
+^e4 d4e c4s b3 ^d4 c4e b3s a3 | rh | d3q d2
+(b3S a3 g3) g3q rs f5s | rh | g2q rq
+b5q f5 | rh | rh
+b4q. a4s g4 | rh | re b2 d3 e3
+^g4 f4e e4s d4 ^f4 e4e d4s c4 | rh | f3q f2
+(d4S c4 b3) b3q re | rh | b2q rq
+b5s~ a5 b5~ a5 b5 d6 c6 b5 | rh | d4e d4 d4 en4
+a5s g5 f5 en5 ^e5 f5q | rh | f4e f3 f3 a3
+g5s~ f#5 g5~ f5 g5 b5 a5 g5 | rh | b3e b3 b3 c#4
+fn5s en5 d5 c#5 ^c5 d5q | rh | d4e d3 d3 f3
+eb5s~ d5 e5~ d5 e5 g5 f5 e5 | rh | g3e g3 g3 a3
+d5s c5 b4 a4 b4 d5 f4 d5 | rh | b3e b2 b2 b3
+en4s d5 f4 d5 e4 d5 c5% b4 | rh | b3e b3 b3 en3
+a4s g4 f4% en4 f4 eb5 g4 e5 | rh | f3e c3 f2 c4
+f#4s e5 g4 e5 f4 e5 d5% c5 | rh | c4e c4 c4 f#3
+b4s a4 g4 f#4 g4 g5 b4 g5 | rh | g3e d3 g2 e4
+a4s g5 b4 g5 a4 g5 f5% e5 | rh | e4e e4 e4 a3
+d5s c5 b4 a4 b4 ab5 g5 bn4 | rh | b3e f3 b2 f3
+c5s~ bn4 c5 b4 c5 b5 a5 c#5 | rh | e3e c3 c3 g3
+d5s~ c#5 d5~ c5 d5e cn5s b4 | rh | f3e d3 d3 g3
+a4s g4 f#4 g4 g4e.% f4t en4 | rh | c3e c3 c#3 c3
+(d4s f#4)(a4 d5) b4 g4 f4~ g4 | rh | d3e f#3 g3 c#3
+(d4s f#4)(a4 d5) b4 g4 f4~ g4 | rh | d3e f#3 g3 c#3
+d4s f#4 a4 d5 c5~ bn4 ab5 f5 | rh | d3e d2 f3 bn3
+(e5s d5) c5 e5 (d5 c#5) b5 g5 | rh | c4e c3 a3 c#4
+f5s~ en5 d5 c#5 d5 e5 f5 g5 | rh | d4e d3 b3 b3
+a5e~ g5s f5 (en5 d5 c#5) d5 | rh | en3e e3 g3 g3
+a4s c#5 en5 a5 f5 d5 c5~ d5 | rh | a3e c#4 d4 g#3
+a4s c#5 en5 a5 f5 d5 c5~ d5 | rh | a3e c#4 d4 g#3
+a4s c#5 en5 a5 g5~ f#5 g5 a5 | rh | a3e a2 a3 a3
+c5s~ bn4 c5 c5 e4 c5 d4 c5 | rh | f3e a3 g3 f#3
+(g4s c5 b4) g5 ^g5 f5~ en5 f5 g5 | rh | g3e g2 g3 g3
+b4s~ (a4 b4) b4 d4 b4 c4 b4 | rh | c3e g3 f3 en3
+f4s b4 a4 d5 c#5 d5 a5 d5 | rh | f3e f2 f3 f3
+en5s% (d5 d5) a4 g4 a4 d4 a4 | rh | f3e f3 f3 f3
+en4s a4 g4 c5 bn4 c5 g5 c5 | rh | en3e en2 e3 e3
+d5s~ (c5 c5) g4 f4 g4 c4 g4 | rh | e3e e3 e3 e3
+d4s g4 f4 b4 a4 b4 f5 b4 | rh | d3e d2 d3 d3
+c5s~ (b4 b4) f4 en4 f4 b3 f4 | rh | d3e d3 d3 d3
+c4s f4 en4 c5 (bn4~ c5)(b4~ c5) | rh | c3e c2 c3 c3
+bb4s~ a4 b4 g5 en5 c5 b4 c4 | rh | d3e d3 en3 e3
+f4s b4 a4 f5 (en5~ f5)(e5~ f5) | rh | f3e f2 f3 f3
+eb5s~ d5 e5 c6 a5 f5 e5 f4 | rh | g3e g3 a3 a3
+b4s e5 d5 g5 a5~ g5 c6 g5 | rh | b3e b2 b3 b3
+a4s c5 g5 f5 g5~ f5 c6 f5 | rh | a3e a3 a3 a3
+(g4s c5 f5) e5 f5~ e5 b5 e5 | rh | g3e g3 g3 g3
+f4s a4 e5 d5 c5~ b4 en4 d5 | rh | f3e f3 en3 e3
+c5s~ b4 f4 d5 c5~ b4 en4 d5 | rh | f3e f3 en3 e3
+c5s~ b4 f4 g4 a4 b4 c5 d5 | rh | f3e f3 f3 f3
+e5s bn4 c5 d5 e5 f5 g5 a5 | rh | c3e c3 c4 c4
+b5s (f#5~ g5)(d5~ e5)(b4~ c5) g4 | rh | g3e g3 g3 g3
+f4s e5 d5 c5 c5e.~ b4s | rh | a3e b3 f3 f2
+(b3s f4 b4) c5~ d5 b4~ e5 c5~ | rh | b2q b2e c3
+f5s d5 c5~ b4 e5 c5 b4~ a4 | rh | d3e g3 e3 f3
+(b3s a4 b4) c5~ d5 b4~ e5 c5~ | rh | b2q b2e c3
+f5s d5 c5~ b4 e5 c5 b4~ a4 | rh | d3e g3 c3 f3
+* b4+b3q. | rq. | b2q.
+:|
+* rs f5s | re | re
+b5q f5 | rh | rh
+b4q. a4s g4 | rh | re b2 d3 e3
+^g4 f4e e4s d4 ^f4 e4e d4s c4 | rh | f3q f2
+(d4S c4 b3) b3q rs d5s | rh | b2q rq
+g5q d5 | rh | rh
+g4q. f4s e4 | rh | re g2 b2 c3
+d4e c4s b3 ^d4 c4e b3s a3 | rh | d3q d2
+(b3S a3 g3) g3q. | rh | g2q rq
+g5s~ f#5 g5~ f5 g5 b5 a5 g5 | rh | c#4e c4 c4 c4
+f5s en5 d5~ c#5 ^c5 d5q | rh | d4e a3 d3 d4
+f5s~ en5 f5~ e5 f5 ab5 g5 f5 | rh | bn3e b3 b3 b3
+en5s d5 c5~ bn4 ^b4 c5q | rh | c4e g3 c3 c4
+e5s~ d5 e5~ d5 e5 g5 f5 e5 | rh | a3e a3 a3 a3
+d5s c5 b4~ a4 b4 d5 c5 e5 | rh | b3e f3 b2 a2
+d5s f5 e5 g5 f5 d5 c5~ b4 | rh | b2e c3 d3 en3
+a4s c5 b4 d5 c5 e5 d5 f5 | rh | f3e g3 a3 bn2
+e5s g5 f5 ab5 g5 e5 d5~ c5 | rh | c3e d3 e3 f#3
+b4s d5 c5 e5 d5 f5 en5 g5 | rh | g3e a3 b3 c#3
+f5s an5 g5 b5 a5 f5 en5~ d5 | rh | d3e en3 f3 g3
+c#5s en5 d5 f5 e5 g5 f5 a5 | rh | a3e bn3 c#4 d4
+g5s en5 a4 e5 g5 b5 a5~ g5 | rh | a3e a3 a3 a3
+f5s d5 a4 d5 f5 a5 g5~ f5 | rh | a3e a3 a3 a3
+en5s c#5 a4 c5 e5 g5 f5~ e5 | rh | a3e a3 a3 a3
+d5s a4 f4 a4 d5 f5 en5~ d5 | rh | f3e f3 d3 d3
+g4s g5 b5 g5 f4 f5 a5 f5 | rh | g3e g3 f3 f3
+en4s en5 g5 e5 d4 d5 f5 d5 | rh | en3e e3 d3 d3
+(a3s a4 a4) a5 f5 d5 c#5~ d5 | rh | g3e c#4 d4 g#3
+(a3s a4 a4) a5 f5 d5 c#5~ d5 | rh | a3e c#4 d4 g#3
+(a3s a4 a4) eb5 d5 cn5 b4~ a4 | rh | a3e a2 f#3 f3
+g4s~ f#4 g4 b4 d4 b4 c#4 b4 | rh | g3e g3 g3 g3
+d4s b4 a4 d5 c5 b4 a4 g4 | rh | f3e d3 e3 f3
+f4s~ en4 f4 a4 c4 a4 bn3 a4 | rh | f3e f3 f3 f3
+c4s a4 g4 c5 b4 a4 g4 f4 | rh | e3e c3 e3 e3
+eb4s~ d4 e4 g4 b3 g4 a3 g4 | rh | e3e e3 e3 e3
+b3s g4 f4 b4 a4 g4 f4 en4 | rh | d3e b2 d3 d3
+d4s~ c#4 d4 f4 a3 f4 g#3 f4 | rh | d3e d3 d3 d3
+a3s f4 en4 a4 en5 a4 e5 g4 | rh | c#3e a2 a2 a2
+(a3s d4 f4) a4 d5 a4 d5 f4 | rh | a2e a2 a2 a2
+(a3s c#4 en4) a4 en5 a4 e5 g4 | rh | a2e a2 a2 a2
+(a3s d4 f4) a4 d5 a4 d5 f4 | rh | a2e a2 a2 a2
+(a3s c#4 en4) a4 g#4~ a4 g4~ a4 | rh | a2e a2 a3 a3
+d5s b4 a4 g#4 g4~ a4 g4~ a4 | rh | f3e f3 d3 d3
+en5s b4 a4 g#4 g4~ a4 g4~ a4 | rh | c#3e c3 a2 a2
+(f5s d5)(g5 en5) e5q~ | rh | d3e b3 a3 a2
+d5e. d6s bn5 g5 f5 g4 | rh | d3q g3e bn3
+(c5s f5 en5) c6 a5 f5 eb5 f4 | rh | c4e c3 f3 a3
+(b4s e5 d5) b5 g5 en5 db5 en4 | rh | b3e b2 en3 g3
+(a4s d5 c#5) a5 f#5 d5 cn5 d4 | rh | a3e a2 d3 f#3
+g3s g4 b4 g4 a3 a4 c5 a4 | rh | g3e g2 a2 a2
+b3s b4 d5 b4 c#4 c#5 en5 c5 | rh | b2e b2 c#3 c3
+d4s d5 f#5 a5 g5 d5 b4 g4 | rh | d3e d2 b3 g3
+(c#4s g4 b4) b5 g5 en5 b4 g4 | rh | en3e c#3 c3 c3
+d4s f#4 a4 a5 g5 d5 b4 g4 | rh | d3e d2 b3 g3
+(c#4s g4 b4) b5 g5 en5 b4 g4 | rh | en3e c#3 c3 c3
+d4s f#4 a4 d5 c5~ bn4 a4 g4 | rh | d3e d2 d3 d3
+g4s g4 d5 d6 f5 d6 d5 d6 | rh | bn2e b2 b2 b2
+e5s d6 c6 c5 b4 a4 g4~ f4 | rh | cn3e c3 c3 c3
+f4s f4 c5 c6 e5 c6 c5 c6 | rh | a2e a2 a2 a2
+d5s c6 b5 b4 a4 g4 f4~ e4 | rh | b2e b2 b2 b2
+e4s e4 b4 b5 d5 b5 b4 b5 | rh | g2e g2 g2 g2
+c5s b5 a5 a4 g4 f#4 en4~ d4 | rh | a2e a2 a2 a2
+d4s d4 a4 a5 c5 a5 a4 a5 | rh | f#2e f2 f2 f2
+b4s a5 g5 d5 c5~ bn4 g5 e5 | rh | g2e g2 g3 g3
+d5s~ c5 g5 en5 d5~ c#5 b5 g5 | rh | g3e g3 g3 g3
+d4s d5 f#5 d6 c6 a5 b5 g5 | rh | f#3e d3 d3 d3
+d4s d5 a5 d6 c6 a5 b5 g5 | rh | d3e d2 d3 d3
+d4s d5 a5 e6 d6 f#5 g5 b5 | rh | d3e d2 g3 g3
+a5s c#5 d5 a5 g5 bn4 cn5 d5 | rh | f#3e d3 c4 c4
+e5s f#4 g4 a4 b4 bn4 c5 c#5 | rh | b3e g3 g3 g3
+d5s c#5 d5 d5 e5 en5 f5 f#5 | rh | f#3e d3 c4 c4
+g5s~ f#5 g5 c#5 d5~ c5 d5 en4 | rh | b3e g3 f#3 en3
+d4s (c5 b4) a4 a4q~ | rh | d3e g3 d3 d2
+g3s d4 g4 a4 (b4~ a4t b4)(c5s~ b4t c5) | rh | g2q g2e a2
+d5s b4 a4~ g4 c5 a4 g4~ f#4 | rh | b2e e3 a2 d3
+g3s d4 g4 a4 (b4~ a4t b4)(c5s~ b4t c5) | rh | g2q g2e a2
+d5s b4 a4~ g4 c5 a4 g4~ f#4 | rh | b2e e3 a2 d3
+* g4+g3q. | rq. | g2q.
+:|
+== III 4/4 4 Andante
+g5e g5s g5 g5e.% f#5t g5 ^g5 a5q d5 | rw | g2q e3 d3q. b2e
+e5e d5s c5 ^c5 b4e. a4s b4 a4 g4q. | rw | c3q d3 g2h
+^g5 ^a5 b5e a5s g5 f5e e5 d5e. e5s f5q | rw | g3q a3 b3 b2
+g5q g5s. a5t b5s a5t g5 g5q~ f5 | rw | e4q e3 b3 b2
+g5q g5s. a5t b5s a5t g5 g5q~ f5 | rw | e4q e3 b3 b2
+^g5 ^a5 b5e b5s b5 (b5s. c6t d6s)(c6t b5) b5e.% a5t g5 f5e% (g5S f5 e5) | rw | d3q en3 f3 a3
+d5e~ (e5S d5 c5) c5q~ b4q. g5e | rw | b3e e3 f3 f2 b2q. re
+== IV 2/4 2 Allegro assai
+g5e d5 d5 b4 | rh | g3q g3
+b4e g4 g4 b4 | rq. g4e | g3q g3
+b4e g4 g4 d4 | g4e d4 d4 b3 | g2q g2
+d4e d4 d4 g4s f#4 | b3e g3 g3 re | g2q g2
+g4e d4 d4 d4 | re g3s a3 b3 a3 b3 c4 | rq g3
+d4q. b4s a4 | rh | d3q d2
+b4e f4 f4 f4 | re b3s c4 d4 c4 d4 en4 | rq b3
+f4q. c5s bn4 | rh | f3q f2
+c5e g4 g4 g4 | re c4s d4 e4 c4 e4 f#4 | rq c4
+g4q. d5e | rh | g3q g2
+(c5s d5)(b4 d5)(a4 d5)(g4 d5) | rh | rh
+d5e d5 d5 d5 | a4+f4e a4+f4 a4+f4 re | d3q d2
+(c5s d5)(b4 d5)(a4 d5)(g4 d5) | rh | rh
+d5e d5 d5 d5 | a4+d4e a4+d4 a4+d4 re | d3q d2
+(e5s d5)(e5 d5) e5e e5 | rq re g4 | c4q c4
+c5q. c#5e | a4s g4 a4 g4 a4q | f3q f3
+(d5s c#5)(d5 c5) d5e d5 | rq re f#4 | b3q b3
+b4q. bn4e | g4s f#4 g4 f4 g4q | e3q e3
+(c5s bn4)(c5 b4) c5e c5 | rq re en4 | a3q a3
+a4e b4 c5 b4 | f#4s d4 g4 d4 a4 d4 g4 d4 | d3q d3
+a4e b4 c5 b4 | f#4s d4 g4 d4 a4 d4 g4 d4 | d3q d3
+a4e d5s c5 (b4 a4 g4 f#4) | f#4s d4 re rq | d3q rq
+f#4s g4 d4e e4 fn4 | re bn3s g3 c4 g3 d4 g3 | g3q g3
+e4e en5s d5 (c#5 bn4 a4 g#4) | c4s g3 re rq | c3q rq
+g#4s a4 en4e f4 gn4 | re c#4s a3 d4 a3 en4 a3 | a3q a3
+f4e a5s g5 (f5 en5 d5 c#5) | d4s a3 re rq | d3q rq
+c5s d5 f5 en5 d5 c5 bn4 a4 | rh | f3q f3
+a4s b4 d5 c5 b4 a4 g4 f#4 | rh | g3q g3
+f#4s g4 b4 a4 g4 fn4 en4 d4 | rh | g2q g2
+c#4s bn3 a3q en4e~ | rq. a3e | a2q rq
+en4h~ | a3e c#4 c4 en4 | rq a3
+en4q.~ f4e | re a3e a3 a3 | a3q a2
+f4h~ | a3e d4 d4 f4 | rq d3
+f4q.~ f4e | re a3q d4e | d3q d2
+a4h~ | d4e f#4 f4 a4 | rq d3
+a4q.~ b4e | re d4q d4e | d3q d2
+b4h~ | d4e g4 g4 b4 | rq g3
+b4q.~ bn4e~ | re d4q en4e | g3q g2
+bn4h~ | en4e g#4 g4 bn4 | rq en3
+bn4q.~ c5e~ | re en4q e4e | en3q en2
+c5h~ | en4e a4 a4 c5 | rq a3
+c5q.~ en5e | re en4q a4e | a3q a2
+en5h~ | a4e c#5 c5 en5 | rq a3
+en5q.~ f5e | re a4q a4e | a3q a2
+f5h~ | a4e d5 d5 f5 | rq a3
+f5q.~ g5e | re a4q a4e | a3q a2
+g5h~ | a4e en5 e5 g5 | rq a3
+g5h | rh | a3h
+== V 4/4 4 Andante
+a5e g5s f5 (en5 f5)(g5s. d5t) c#5e.% d5t en5 d5q | rw | d3q g3 a3 d3
+a5e g5s f5 (en5 f5)(g5s. d5t) c#5e.% d5t en5 d5q | rw | f3q g3 a3 d3
+d6e d6s d6 d6e.% c6t b5 ^a5 b5e.% a5t b5 a5e g5 | rw | f3q g3 a3 c#3
+(f5s en5t f5 g5s d5) en5q~ d5h | rw | d3e b3 a3 a2 d3 a2 f2 d2
+c5e c5s c5 c5e. a4s b4e.% a4t b4 a4e. g4s | rw | f#3q d3 g3 d3
+g4s. a4t d4s. g4t en4q~ d4q. d6e | rw | g2e b2 a2 a2 d2q. re
+== VI 2/4 2 Allegro assai
+d6e a5 a5 f5 | rh | d4q d4
+f5e d5 d5 f5 | rq. d5e | d4q d4
+f5e d5 d5 a4 | d5e a4 a4 f4 | d3q d3
+a4e f4 f4 d5s c#5 | d4e d4 d4 re | d3q d3
+d5e a4 a4 a4 | re d4s en4 f4 d4 f4 g4 | rq d3
+a4q. f5s en5 | rh | f3q a2
+f5e c5 c5 c5 | re f4s g4 a4 f4 a4 bn4 | rq f3
+c5q. g5s f#5 | rh | c4q c3
+g5e d5 d5 d5 | g4e g4s a4 b4 g4 b4 c#5 | rq g3
+d5q. d5e | rh | d4q d3
+e5q. e5e | (d5e c5s bn4) c5e c5 | g3q a3
+d5q. d5e | (c5e b4s a4) b4e b4 | b3q b2
+c5q. c5e | (b4e a4s g4) a4e a4 | en3q f#3
+b4q. b4e | (a4e g4s f#4) g4e g4 | g3q g2
+a4e b4 c5 b4 | f#4s d4 g4 d4 a4 d4 g4 d4 | d3q d3
+a4q. b4e | f#4e% en4s f4 d4e g4 | d3q d2
+a4e b4 c5 b4 | f#4s d4 g4 d4 a4 d4 g4 d4 | d3q d3
+a4q. d5s c5 | f#4e% en4s f4 d4e re | d3q d2
+(bn4s c5 d5 e5)(f5 ab5 g5 f5) | rh | g3q g3
+(e5s d5 c5 bn4 c5 e5 bb4 e5) | rh | c3q c3
+(a4s c5 e5 g5 f5 a5 c6 e5) | rh | f3q f3
+(d5s c5 b4 a4 b4 d5 a4 d5) | rh | b2q b2
+(g4s b4 d5 f5 e5 g5 b5 d5) | rh | e3q e3
+(c5s b4 a4 g4 a4 c5 g4 c5) | rh | a2q a2
+(f#4s a4 c5 e5 d5 f#5 a5 c5) | rh | d3q d3
+(b4s a4 g4 f#4) g4e d4 | rq. g3e | g2q g2
+d4h~ | g3e b3 b3 d4 | rq g3
+d4q.~ e4e | re g3e g3 g3 | g3q g2
+e4h~ | g3e c4 c4 e4 | rq c3
+e4q.~ en4e~ | re g3e g3 a3 | c3q c2
+en4h~ | a3e c#4 c4 en4 | rq a3
+en4q.~ f4e | re a3e a3 a3 | a3q a2
+f4h~ | a3e d4 d4 f4 | rq d3
+f4q.~ a4e | re a3e a3 d4 | d3q d2
+a4h~ | d4e f#4 f4 a4 | rq d3
+a4q.~ b4e | re d4e d4 d4 | d3q d2
+b4h~ | d4e g4 g4 b4 | rq d3
+b4q.~ c5e | re d4e d4 d4 | d3q d2
+c5h~ | d4e a4 a4 c5 | rq d3
+c5h | rh | d3h
+== VII 4/4 4 Andante
+d5e c5s b4 (a4s. b4t c5s g4) f#4e.% g4t a4 g4q | rw | b2q c3 d3 g2
+d5e c5s b4 a4e g4 f#4e.% g4t a4 g4q | rw | b2q c3 d3 g2
+g5e g5s g5 g5e.% f5t e5 ^f5 e5e.% d5t e5 d5e. c5s | rw | b2q c3 d3 f#2
+(b4s a4t b4 c5s g4) a4q~ a4h | rw | g2e e3 d3 d3 g3 d3 b2 g2
+f4e f4s. f4t f4e. d4s e4e.% d4t e4 d4e. c4s | rw | bn2q g2 c3 g2
+c4s. d4t g3s. c4t a3q~ g3q. g5s f#5 | rw | c3e e3 d3 d2 g2q. re
+== VIII 2/4 2 Allegro assai
+g5e g5 g5 g5 | re d5 d5 b4 | g3q g3
+g5e d5 d5 g5s f#5 | b4e g4 g4 re | g3q g2
+g5e g5 g5 g5 | re e5 e5 c5 | g3q g3
+g5q. g5s f#5 | c5e g4 g4 re | g3q g2
+g5e g5 g5 g5 | re d5 d5 b4 | g3q g3
+g5e b4 b4 d4s c4 | b4e g4 g4 re | g3q g2
+d4q d4 | b3s a3 g3 a3 b3 a3 b3 c4 | g3q g3
+d4q. d5e | rh | d3q d2
+d5h~ | re a4 a4 f#4 | rq d3
+d5q.~ d5e | f#4e d4 d4 re | d3q d2
+d5h~ | re b4 b4 g4 | rq g3
+d5q.~ d5e | g4e d4 d4 re | g3q g2
+d5h~ | re a4 a4 f#4 | rq d3
+d5q.~ d5e | f#4e d4 d4 re | d3q d2
+d5h~ | re b4 b4 g4 | rq g3
+d5q.~ d5e | g4e d4 d4 re | g3+g2q g2
+e5s d5 e5 d5 e5 d5 c5 b4 | rh | c3q c3
+a4s g4 f4 en4 f4 a4 b4 c#5 | rh | f3q f3
+d5s c#5 d5 c5 d5 cn5 b4 a4 | rh | b2q b2
+g4s f4 e4 d4 e4 g4 a4 bn4 | rh | e3q e3
+c5s bn4 c5 b4 c5 bb4 a4 g4 | rh | a2q a2
+f#4s en4 d4 e4 d4 a5 g5 f#5 | rh | d3q d3
+g5s d5 b4 d5 g4 e5 d5 c#5 | rh | b3q g3
+d5s a4 f#4 a4 d4 a4 g4 f4 | rh | f#3q d3
+g4s d4 b3 d4 g3 a3 b3 c4 | rh | b2q g2
+d4q d4s b4 a4 b4 | rq rs g4 f#4 g4 | f#2q d2
+c5s b4 a4 b4 c5 b4 a4 b4 | a4s g4 f#4 g4 a4 g4 f4 g4 | rh
+d4e d4 d4s b4 a4 b4 | rq rs g4 f#4 g4 | d3q d2
+c5e b4 c5 b4 | a4e g4 a4 g4 | rh
+d4h | rh | d3q d2
+== IX 4/4 4 Adagio
+c5e c5s c5 c5e g5 f#5q fn5 | e4e e4s e4 e4q g4 g4 | c3q c3 d3 bn2
+en5q eb5 d5h | c5q c5 c5h | c3q c3 f#3h
+d5e d5s d5 c5e b4 a4q% b4q | b4e b4s b4 a4e g4 f#4q% g4e. g3s | g3q c3 d3 d2
+b4q a4 g5+b4h | g4+c4e. c4s f#4+d4e. d4s d4+g3h | c3q d3 g2h

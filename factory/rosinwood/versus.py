@@ -8,13 +8,24 @@ score Mutopia bwv-1004_4_giga.mid: versus.py <recording> <score.mid> fast 120 80
 The model plays the score with the player's own timing and note loudness.
 Writes to demo/: real-violin-solo.wav, model-solo-<violin>.wav, solo-real-then-model-<violin>.wav (phrase by phrase, equal loudness; a voice says which is which).
 """
-import sys, wave
+import sys, wave, os, json
 from pathlib import Path
 HERE = Path(__file__).resolve().parent; sys.path[:0] = [str(HERE), str(HERE / "fit")]
 import env, numpy as np, data, metric, midi, phrases, say
 SR, HOP, WIN = 44100, 1024, 4096
 BEATS = 64  # the first half, sixteen bars
 BPMS = (50, 60, 70, 80, 90)
+KNOBS = {int(k): v for k, v in json.loads(os.environ.get("KNOBS", "{}")).items()}  # the model's room should be the recording's (fit/reverb.py): KNOBS='{"12":1,"21":0.6}'
+ROOM = float(os.environ.get("ROOM", 0))  # for a recording without any room: put both into the same hall, this loud
+
+def hall(x):
+    """the same hall for both: noise that dies away, low tones slower than high ones"""
+    if not ROOM: return x
+    r = np.random.default_rng(3); n = int(3.2 * SR); t = np.arange(n) / SR; f = np.fft.rfftfreq(n, 1 / SR); ir = np.zeros((n, 2))
+    for lo, hi, rt in ((60, 300, 2.3), (300, 1000, 2.1), (1000, 2500, 1.8), (2500, 5000, 1.3), (5000, 10000, .8)):
+        N = np.fft.rfft(r.normal(size=(n, 2)), axis=0); N[(f < lo) | (f >= hi)] = 0; ir += np.fft.irfft(N, n, axis=0) * 10 ** (-3 * t / rt)[:, None] * (.7 if lo > 2000 else 1)
+    ir *= np.minimum(1, np.maximum(0, t - .012) / .02)[:, None]; ir /= np.sqrt((ir ** 2).sum(0).mean()); m = len(x) + n; w = np.fft.irfft(np.fft.rfft(x.mean(1)[:, None], m, axis=0) * np.fft.rfft(ir, m, axis=0), m, axis=0)
+    return x + ROOM * w[:len(x)]
 
 def spectra(x):
     w = np.hanning(WIN)[:, None]
@@ -43,6 +54,7 @@ def align(cx, cy):
     return path, cost
 
 def save(name, x):
+    x = x * min(1, .97 / np.abs(x).max())
     with wave.open(str(HERE / "demo" / name), "wb") as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(x, -.99, .99) * 32767).astype("<i2").tobytes())
     print(f"demo/{name}  {len(x) / SR:.0f} s, peak {np.abs(x).max():.2f}")
@@ -78,11 +90,11 @@ if __name__ == "__main__":
     name = sys.argv[3] if len(sys.argv) > 3 else "solo"
     if len(sys.argv) > 5: BEATS, BPMS = int(sys.argv[4]), tuple(int(v) for v in sys.argv[5].split(","))
     real, ns, at, _ = matched(sys.argv[1], sys.argv[2])
-    t0 = ns[0][0] - .1; end = ns[-1][1] + .3
+    real = hall(real); t0 = ns[0][0] - .1; end = ns[-1][1] + .3
     save(f"real-violin-{name}.wav", even(real[int(max(t0, 0) * SR):int(end * SR)]))
     ev = sorted([e for a, b, m, v in ns for e in ([a - t0, 1, m, v], [b - t0 - .004, 0, m])], key=lambda e: (e[0], e[1]))
     for violin in (0,):
-        x = phrases.play([dict(events=ev, dur=end - t0, params={'violin': violin})])[0]; save(f"model-{name}-{'AB'[violin]}.wav", even(x)); out = []
+        x = phrases.play([dict(events=ev, dur=end - t0, params={'violin': violin, **KNOBS})])[0]; x = hall(x); save(f"model-{name}-{'AB'[violin]}.wav", even(x)); out = []
         for q in range(0, BEATS, 8):
             a, b = at(q) - .03, at(min(q + 8, BEATS)) + (.2 if q + 8 >= BEATS else -.03)
             r, y = real[int(max(a, 0) * SR):int(b * SR)], x[int((a - t0) * SR):int((b - t0) * SR)]

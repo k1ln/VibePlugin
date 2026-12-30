@@ -1,4 +1,4 @@
-// ---- Rosinwood: a physically modelled violin ---------------------------------
+// ---- Rosewood: a physically modelled violin ---------------------------------
 //
 // String   : modal (stiff, lossy), one set of transverse and one of torsional modes.
 //            Every mode is an exactly solved damped oscillator, so pitch and decay
@@ -64,6 +64,7 @@ class Str {
   // what the string was still doing when a new stroke began: it fades out in the second plane, so nothing jumps
   tail: i32 = 0; tn: i32 = 0;
   // this one note, as this hand played it: no two are alike
+  sw: f64 = 1.0; swA: f64 = 0; swC: f64 = 0.45; swL: f64 = 0.3; swT: f64 = 0; // the stroke's arc: gain now, depth (dB), where its crest is, how long it is meant to last, time in it
   env: f64 = 1.0;      // how far the bow is on its way to full speed
   tauB: f64 = 0.03;    // and how fast it gets there
   grow: f64 = 1.0;     // the swing of the string grows by this per step as the bow speeds up
@@ -147,6 +148,9 @@ class Str {
   muD: f64 = 0.3;
   muS: f64 = 1.0;
 
+  hillA: f64 = 0; hillB: f64 = 0; hillK: f64 = 0; hillT: f64 = 0; airy: f64 = 0; // the overtones that open up (hill)
+  soft: f64 = 0;  // 1: a note of moderate pace joined to the one before (0: quick, or after a rest): it takes over, it does not strike
+  vibA: f64 = 0; vibOn: f64 = 0; vibR: f64 = 1; vibT: f64 = 0; bare: bool = false; // the left hand (hand()): full swing in cents, how much of it is there from the start, speed; an open string
   // pluck / strike
   pLeft: i32 = 0; pLen: i32 = 1; pAmp: f64 = 0; click: f64 = 0;
   thLeft: i32 = 0; thLen: i32 = 1; thAmp: f64 = 0;
@@ -154,7 +158,7 @@ class Str {
 
   reset(): void {
     this.a.fill(0); this.v.fill(0); this.ta.fill(0); this.tv.fill(0); this.a2.fill(0); this.v2.fill(0);
-    this.tail = 0; this.shelf = 0; this.press = 0; this.hair = 0; this.grow = 1.0; this.temp = 0; this.noise = 0; this.jit = 0; this.vb = 0; this.fn_ = 0;
+    this.hillA = 0; this.hillB = 0; this.airy = 0; this.tail = 0; this.shelf = 0; this.press = 0; this.hair = 0; this.grow = 1.0; this.temp = 0; this.noise = 0; this.jit = 0; this.vb = 0; this.fn_ = 0;
   }
 }
 
@@ -182,22 +186,43 @@ const DRIFT: f64 = 1.8, DRIFTQ: f64 = 0.9; // unevenness of the stroke (fit/aliv
 // Within a note the colour shifts by 2.5 to 5.8 dB from its first half to its second with every player (fit/many.py).
 // Here: colour (dB), its drift within a note (dB), pitch (semitones), how far quick strokes ease off after the crest, pitch drift,
 // how much a stroke swells or dies away as it is drawn (neper).
-const LIFE: StaticArray<f64> = [3.0, 6.5, 0.055, 0.4, 0.05, 0.24];
+const LIFE: StaticArray<f64> = [3.0, 7.0, 0.055, 0.25, 0.05, 0.24];
 export function labLife(i: i32, v: f64): void { LIFE[i] = v; }
+const HUEMAX: f64 = 0.75; // no overtone louder than 6.5 dB above its place: about one note in a hundred used to jump out
+let hueDepth: f64 = 1.0;
+// The bridge of a violin favours the overtones around 2 to 3 kHz. Played louder they grow faster than the tone itself (8 dB from
+// pianissimo to fortissimo at 1.2 to 3.5 kHz, 12 dB above), through a long note they open up, and they shimmer with the vibrato: that is
+// what sings, or cries (fit/bright.py, fit/many.py). Gain at the top of the hill: middle, by loudness, by vibrato; air above 7 kHz.
+const HILL: StaticArray<f64> = [0.62, 1.0, 0.35, 1.2];
+const HILL_BY: StaticArray<f64> = [0.75, 0.85, 1.0, 1.05];
+const HILL_HZ: StaticArray<f64> = [2300.0, 2300.0, 2300.0, 2000.0];
+let cry: f64 = 1.0; // 0: none (a section, another instrument); set by the Brilliance knob
+export function labHill(i: i32, v: f64): void { HILL[i] = v; }
+// an instrument whose low strings are too bright there: taken away instead (strings C G D A of the cello alone)
+let hillCut: bool = false;
+const CUT: StaticArray<f64> = [-0.5, -0.4, -0.35, -0.5];
+function hill(st: Str): void {
+  // quick notes have it at once, and it grows towards the end of the stroke: a tone that only darkens sounds struck (fit/shape.py)
+  const open = lerp(1.5, 1.0, st.pace) + lerp(0.4, 0.12, st.pace) * smooth((st.t - 0.05) / lerp(0.2, 0.6, st.pace));
+  const k = (HILL[0] + HILL[1] * (st.dynNow - 0.6)) * open + HILL[2] * clamp(st.bend * 2.7, -1.0, 1.0);
+  if (hillCut) { st.hillT = st.two ? 0.0 : unchecked(CUT[st.idx]); return; }
+  st.hillT = labRecorded || st.two ? 0.0 : cry * unchecked(HILL_BY[st.idx]) * clamp(k, -0.2, 1.6);
+}
 function newHue(st: Str): void {
-  const on = labRecorded || st.two ? 0.0 : 0.1151 * Math.min(1.6, uVary);
+  const on = labRecorded || st.two ? 0.0 : 0.1151 * Math.min(1.6, uVary) * hueDepth;
+  const low = lerp(-0.25, -1.4, st.pace); // nor far below it in a quick note, which would be lost
   const c = on * LIFE[0], d = on * LIFE[1], e0 = c * c, e1 = c * c + d * d;
   for (let m = 0; m < MAXM; m++) {
-    const g = m == 0 ? 0.5 : 1.0, x = 1.67 * g * chance() * c, y = x + 1.67 * g * chance() * d;
-    st.hue[m] = Math.exp(x - g * g * e0); st.hue0[m] = st.hue[m]; st.hueT[m] = Math.exp(y - g * g * e1); // as loud on average as without
+    const g = m == 0 ? 0.5 : m < 6 && hueDepth < 1.0 ? 0.5 : 1.0, x = 1.67 * g * chance() * c, y = x + 1.67 * g * chance() * d;
+    st.hue[m] = Math.exp(clamp(x - g * g * e0, low, HUEMAX * hueDepth)); st.hue0[m] = st.hue[m]; st.hueT[m] = Math.exp(clamp(y - g * g * e1, low, HUEMAX * hueDepth)); // as loud on average as without
   }
 }
 // in a long note the colour goes on wandering, around the note's own
 function turnHue(st: Str): void {
-  const c = 0.1151 * Math.min(1.6, uVary) * 0.35 * LIFE[1];
-  for (let m = 0; m < MAXM; m++) { const g = m == 0 ? 0.5 : 1.0; st.hueT[m] = st.hue0[m] * Math.exp(1.67 * g * chance() * c - g * g * c * c); }
+  const c = 0.1151 * Math.min(1.6, uVary) * 0.35 * LIFE[1] * hueDepth;
+  for (let m = 0; m < MAXM; m++) { const g = m == 0 ? 0.5 : m < 6 && hueDepth < 1.0 ? 0.5 : 1.0; st.hueT[m] = Math.min(Math.exp(HUEMAX * hueDepth), st.hue0[m] * Math.exp(1.67 * g * chance() * c - g * g * c * c)); }
 }
-const SWAY: StaticArray<f64> = [5.0, 3.6];
+const SWAY: StaticArray<f64> = [6.5, 3.6];
 let swayQ: f64 = 50.0;
 export function labSway(a: f64, b: f64, q: f64): void { SWAY[0] = a; SWAY[1] = b; swayQ = q; }
 function sway(st: Str, fresh: bool): void {
@@ -208,7 +233,7 @@ function sway(st: Str, fresh: bool): void {
       st.ws[m] = g * Math.sin(x); st.wc[m] = g * Math.cos(x);
     }
     newHue(st); st.turn = 0.35;
-    for (let m = 0; m < MAXM; m++) st.w[m] = st.hue[m];
+    for (let m = 0; m < MAXM; m++) st.w[m] = st.hue[m] * st.sw;
     return;
   }
   const x = 2.0 * Math.PI * swayQ * 0.05776 * st.bend, depth = labRecorded ? 0.0 : 0.1151 * SWAY[player];
@@ -221,7 +246,7 @@ function sway(st: Str, fresh: bool): void {
     const u = unchecked(st.ws[m]) * co + unchecked(st.wc[m]) * si;
     const h = unchecked(st.hue[m]) + (unchecked(st.hueT[m]) - unchecked(st.hue[m])) * hueK;
     unchecked(st.hue[m] = h);
-    unchecked(st.w[m] = (1.0 + u + 0.5 * u * u) * even * h);
+    unchecked(st.w[m] = (1.0 + u + 0.5 * u * u) * even * h * st.sw);
   }
   st.w[0] = st.w[0] / even / Math.sqrt(1.0 + q0 + 0.09375 * q0 * q0);
 }
@@ -231,6 +256,7 @@ function sway(st: Str, fresh: bool): void {
 let strings: Str[] = [];
 let lowest: f64 = 55.0, evenShift: f64 = 0.0;
 // one of many in a section: overtones up to here, a string too soft to be heard among them (against its level) sleeps, the ring is shorter
+let roundHz: f64 = 1500.0; // a light bow softens the tone from here on up
 let topHz: f64 = 17500.0, sleepAt: f64 = 2e-5, ringLoss: f64 = 1.0;
 // one set of gestures per violin (each recorded player) and style
 const gest: StaticArray<f64> = new StaticArray<f64>(2 * NSTYLE * NG);
@@ -341,7 +367,13 @@ function tune(st: Str, f0: f64): void {
 }
 
 // evens out the notes the body makes much louder or softer than the rest (dB, bowed notes)
+let evenOwn: bool = false; // an instrument with a table of its own, from its lowest note up (ensemble.ts)
+const EVEN_OWN: StaticArray<f64> = new StaticArray<f64>(50);
 function evenDb(sounding: f64): f64 {
+  if (evenOwn) {
+    const x = clamp(sounding - lowest, 0.0, 48.0), i = <i32>x;
+    return lerp(unchecked(EVEN_OWN[i]), unchecked(EVEN_OWN[i + 1]), x - <f64>i);
+  }
   const x = clamp(sounding + evenShift - 55.0, 0.0, 45.0);
   const i = min(44, <i32>x);
   return lerp(unchecked(EVEN[player * 46 + i]), unchecked(EVEN[player * 46 + i + 1]), x - <f64>i);
@@ -372,6 +404,34 @@ function setBow(st: Str): void {
   st.noiseAmp = lerp(G(s, G_N0), G(s, G_N1), d) * uNoise * (labRecorded || s == S_PONT ? 1.0 : TAME[player]); // ponticello lives on its friction noise
 }
 
+// The momentum of a stroke. A violinist leans into a note, lets it swell and gives way before the next: 5 to 6 dB up and down again in notes
+// of an eighth to half a second, more in long ones, where a level held by a machine moves by 1 or 2 (fit/swing.py). Colour does not follow it.
+// How long the note will be nobody has told us: like the one before. If it goes on longer the tone recovers.
+let uSwing: f64 = 1.0;
+// How much of a player goes into the hall. In a trill or a run each note would drown in the tail of those before it (a low trill stood out from
+// its own echo by 6 dB with the hall and by 10 without, a violin's lowest notes most of all), so quick notes send less; the hall opens again as they slow.
+const CLEAR: StaticArray<f64> = [0.25, 0.06, 0.15]; // what is left at the quickest; seconds a note where it begins, and how far it reaches
+function intoHall(gap: f64, since: f64): f64 { return lerp(CLEAR[0], 1.0, smooth((Math.max(gap, since) - CLEAR[1]) / CLEAR[2])); }
+let lastGap: f64 = 0.3, lastMidi: f64 = 69.0;
+const ARC_ON: f64 = 0.15;
+const ARC: StaticArray<f64> = [2.6, 0.44]; // depth in dB, place of the crest
+export function labArc(a: f64, c: f64): void { ARC[0] = a; ARC[1] = c; }
+function newArc(st: Str): void {
+  st.swL = clamp(lastGap, 0.08, 0.9); st.swT = 0;
+  st.swA = labRecorded || st.two ? 0.0 : uSwing * ARC[0] * clamp(1.0 + 0.5 * chance(), 0.4, 1.4) * smooth((st.swL - 0.08) / 0.2) * (1.0 + 0.35 * smooth((st.swL - 0.3) / 0.4));
+  st.swC = clamp(ARC[1] + 0.2 * chance(), 0.25, 0.75);
+}
+function swing(st: Str, h: f64): void {
+  st.swT += h;
+  let g = 0.0;
+  if (st.swA > 0.0) {
+    const u = st.swT / st.swL; // it starts firmly (the bow getting up to speed is soft enough), crests and gives way
+    g = u < st.swC ? lerp(-ARC_ON * st.swA, st.swA, smooth(u / st.swC)) : lerp(st.swA, -st.swA, smooth((u - st.swC) / (1.0 - st.swC)));
+    if (u > 1.0) g += st.swA * smooth((u - 1.0) / 1.2);
+  }
+  st.sw += (Math.pow(10.0, g / 20.0) - st.sw) * clamp(h / 0.012, 0.0, 1.0);
+}
+
 // a number around 0, seldom beyond +-1
 function chance(): f64 { return (rnd() + rnd() + rnd()) * 0.6; }
 
@@ -385,12 +445,36 @@ const CROSS: StaticArray<f64> = [5.0, 17.0];
 const FREE: StaticArray<f64> = [0.5, 3.0];
 export function labFree(a: f64, b: f64, c: f64, d: f64): void { CROSS[0] = a; CROSS[1] = b; FREE[0] = c; FREE[1] = d; }
 
-// played without a finger, as far as one can tell: a long note at the pitch of the D, A or E string is usually stopped on the one below
+// played without a finger: hand() decides whether a note at the pitch of the D, A or E string is
 function rings(st: Str): bool {
   if (st.harmonic != 1 || Math.abs(st.midi - 12.0 * Math.log2(unchecked(OPEN_HZ[st.idx]) / 440.0) - 69.0) > 0.4) return false;
-  return st.idx == 0 || st.lasted < 0.6 || G(st.style, G_VDEPTH) * uVibDepth < 1.0;
+  return st.idx == 0 || st.bare || labRecorded || G(st.style, G_VDEPTH) * uVibDepth < 1.0;
 }
 
+// When a violinist vibrates (fit/vibrato.py: ten soloists playing alone, some 3000 notes). On nearly every stopped note longer than 0.3 s, with
+// the full swing from its first moment, cresting before the middle; the hand does not wait. Notes shorter than 0.2 s go by without. Between the two
+// it is there more often than not, and narrower. An open string has none, and notes that can be played on one often are. The swing is wider high up,
+// in loud notes and at the top of a line, and never twice the same.
+let handDepth: f64 = 1.0, handRate: f64 = 1.0; // of the family: a cellist's is narrower and slower
+const HAND: StaticArray<f64> = [21.0, 6.7, 0.24, 0.4]; // cents to either side (the string follows about two thirds of it: 14 to 16 are heard), per second, spread from note to note, how often a long note at an open string's pitch is played open
+export function labHand(a: f64, r: f64, s: f64, o: f64): void { HAND[0] = a; HAND[1] = r; HAND[2] = s; HAND[3] = o; }
+function hand(st: Str, midi: f64, dyn: f64, up: f64, long: f64, first: bool): void {
+  st.vibT = 0; st.bare = false; st.vibA = 0; st.vibOn = 0; st.vibR = 1;
+  if (labRecorded) return;
+  const style = st.style, s0 = Math.max(0.1, G(S_SUS, G_VDEPTH));
+  const settled = smooth((long - 0.15) / 0.17); // how long the notes are just now: nobody knows yet how long this one will be
+  let open = false;
+  for (let i = 0; i < 4; i++) if (Math.abs(12.0 * Math.log2(unchecked(OPEN_HZ[i]) / 440.0) + 69.0 - midi) < 0.3) open = true;
+  if (open && st.harmonic == 1 && (midi < lowest + 0.4 || 0.5 + 0.5 * rnd() < lerp(0.85, HAND[3], settled))) { st.bare = true; return; }
+  let a = HAND[0] * handDepth * clamp(G(style, G_VDEPTH) / s0, 0.0, style == S_MOLTO ? 1.5 : 1.0) * Math.exp(HAND[2] * uVary * chance());
+  a *= clamp(1.0 + 0.013 * (midi - lowest - 14.0), 0.8, 1.25) * lerp(0.9, 1.1, dyn) * (up > 0.5 ? 1.05 : up < -0.5 ? 0.97 : 1.0);
+  if (0.5 + 0.5 * rnd() < uVary * lerp(0.24, 0.05, settled)) a *= 0.2; // left plain
+  st.vibA = a; st.vibOn = settled * (first ? 0.7 : 0.85);
+  st.vibR = Math.exp(0.09 * uVary * chance()) * clamp(G(style, G_VRATE) / Math.max(0.1, G(S_SUS, G_VRATE)), 0.9, 1.1);
+}
+
+const STAY: f64 = 0.024;
+let slideTime: f64 = 0.035; // the finger's way to the next note under one bow, seconds
 function isPlucked(s: i32): bool { return s == S_PIZZ || s == S_SNAP; }
 
 // Start (or slur into) a note on a string.
@@ -418,12 +502,14 @@ function startNote(st: Str, id: i32, midi: f64, dyn: f64, style: i32, harmonic: 
   st.quiet = 0; st.tRel = -1.0; st.lasted = 0; st.hurry = false; st.damp = false; st.wish = natural(midi);
   for (let i = 0; i < 4; i++) { const o = strings[i]; if (o != st && o.active && o.tRel >= 0.0 && o.tRel < 0.15) moveOn(o, st); }
   if (slur && st.active && wasStyle == style && !isPlucked(style)) {
+    if (now - lastOn > 0.03 && now - lastOn < 1.2) lastGap = now - lastOn;
+    hand(st, midi, dyn, midi - st.midi, lastGap, false);
     st.midi = midi;
     const dist = midi - st.cur;
     st.env = Math.min(st.env, 0.62); // the finger comes down: the tone gives way for a moment
     st.tauB = 0.025;
-    lastOn = now; lastRest = 0.0;
-    st.glide = Math.abs(dist) / Math.max(1.0, 0.035 * sr * <f64>over / <f64>CTRL);
+    lastPace = clamp((now - lastOn) / 0.3, 0.2, 1.0); lastOn = now; lastRest = 0.0;
+    st.glide = Math.abs(dist) / Math.max(1.0, slideTime * sr * <f64>over / <f64>CTRL);
     setBow(st);
     return;
   }
@@ -434,6 +520,7 @@ function startNote(st: Str, id: i32, midi: f64, dyn: f64, style: i32, harmonic: 
     for (let i = 0; i < 4; i++) if (strings[i] != st && strings[i].held) others = true;
     lastOthers = others;
     lastRest = others || ringing ? 0.0 : clamp((now - lastOff - 0.1) / 0.4, 0.0, 1.0);
+    if (now - lastOn < 1.2) lastGap = now - lastOn;
     lastPace = clamp((now - lastOn) / 0.3, 0.2, 1.0); // quick notes are played with quick strokes
     lastOn = now;
   }
@@ -451,13 +538,13 @@ function startNote(st: Str, id: i32, midi: f64, dyn: f64, style: i32, harmonic: 
   // a quick stroke crests and gives way before the next; a long one is carried on
   st.ease = human * LIFE[3] * clamp(1.0 + chance(), 0.2, 2.0) * clamp(1.6 - lastPace, 0.6, 1.0);
   st.easeT = 0.3 * lastPace;
-  st.arc = human * LIFE[5] * clamp(1.67 * chance() - 0.35, -2.0, 1.4); // more often dying away than growing
+  st.arc = human * LIFE[5] * clamp(1.67 * chance() - 0.25, -1.7, 0.7) * lerp(0.4, 1.0, st.pace); // quick notes have no time for it
   st.bite = labRecorded ? 0.0 : uBite * lerp(uLater, 1.0, lastRest) * Math.exp(1.0 * human * chance());
   st.biteLp = 0.022 * Math.exp(0.4 * human * chance()) * (0.5 + 0.5 * lastPace);
   st.tail = 0;
   if (st.active && !isPlucked(style) && style != S_BATT && !labRecorded) {
     // hand the old vibration over to the second plane, where it dies in some 25 ms
-    const r = Math.exp((ringing ? -40.0 : -220.0) * dt);
+    const r = Math.exp((ringing ? -40.0 : lerp(-220.0, -185.0, (1.0 - lastRest) * smooth((lastPace - 0.3) / 0.25))) * dt);
     for (let m = 0; m < st.n; m++) {
       const g = st.w[m]; // as loud as it was sounding
       st.a2[m] = g * st.a[m] + (st.two ? st.a2[m] : 0.0); st.v2[m] = g * st.v[m] + (st.two ? st.v2[m] : 0.0);
@@ -469,15 +556,19 @@ function startNote(st: Str, id: i32, midi: f64, dyn: f64, style: i32, harmonic: 
   }
   st.active = true;
   st.dynNow = dyn;
+  const fresh = st.tail == 0;
   st.midi = midi; st.cur = midi; st.glide = 0; st.bent = 0;
   sway(st, true);
-  st.t = 0; st.vibPhase = 0; st.trillPhase = 0; st.vibDrift = 0; st.temp = 0;
+  st.soft = labRecorded ? 0.0 : (1.0 - lastRest) * smooth((lastPace - 0.3) / 0.25);
+  hand(st, midi, dyn, midi - lastMidi, lastRest > 0.5 ? Math.max(0.4, lastGap) : lastGap, lastRest > 0.5); lastMidi = midi;
+  st.t = 0; st.vibPhase = labRecorded ? 0.0 : 2.0 * Math.PI * rnd(); st.trillPhase = 0; st.vibDrift = 0; st.temp = 0;
   st.pLeft = 0; st.bounce = 0; st.bounceAt = -1.0; st.click = 0;
   // the knock that goes into the wood itself when a string is plucked, struck or bitten by the bow
   st.thLen = <i32>(0.005 * sr) + 1; st.thLeft = st.thLen;
   st.thAmp = G(style, G_THUMP) * (0.15 + 1.6 * dyn * dyn);
   st.two = isPlucked(style) || style == S_BATT;
   if (!st.two && !labRecorded) st.thAmp *= 0.12 * st.bite; // a bow laid on softly hardly knocks
+  newArc(st); if (fresh) st.sw = Math.pow(10.0, -ARC_ON * st.swA / 20.0);
   if (st.tail == 0) { st.a2.fill(0); st.v2.fill(0); }
   st.rise = 1.0;
   if (st.two) { st.rise = 0.0; st.riseK = 1.0 - Math.exp(-1.0 / (Math.max(0.0003, G(style, G_A0) * 0.1) * sr)); }
@@ -567,7 +658,7 @@ function control(st: Str): void {
   const h = <f64>CTRL * dt;
   st.t += h;
   const releasing = st.tRel >= 0.0;
-  if (releasing) st.tRel += h;
+  if (releasing) st.tRel += h; else swing(st, h);
 
   // seamless dynamics: the bow moves to a new dynamic in about a twentieth of a second
   if (Math.abs(st.dyn - st.dynNow) > 1e-4) {
@@ -626,7 +717,9 @@ function control(st: Str): void {
     }
     if (releasing) {
       const rel = Math.max(0.01, leaving(st));
-      const u = st.tRel / rel;
+      // between two separate strokes the bow stays on the string and only turns round: it is lifted when nothing has followed at once
+      const stays = labRecorded || st.damp || st.hurry || contact > 0.0 ? 0.0 : STAY;
+      const u = Math.max(0.0, st.tRel - stays) / rel;
       if (labRecorded || st.damp) { vT *= Math.max(0.0, 1.0 - u); fT *= Math.max(0.0, 1.0 - 0.8 * u); }
       else { vT *= Math.max(0.0, 1.0 - 0.5 * u); fT *= Math.max(0.0, 1.0 - u); } // it keeps moving: braking would kill the string
       if (u > 1.0) fT = 0;
@@ -643,7 +736,7 @@ function control(st: Str): void {
     const loose = labRecorded ? 1.0 : Math.exp(uVary * clamp(4.0 * st.wanA + 2.0 * st.wanB, -2.2, 0.7));
     st.grain = labRecorded ? 1.0 : Math.min(3.0, st.scr * loose);
     const moving = Math.abs(st.vb) / st.be;
-    st.hair = uScratch * (labRecorded ? 1.0 : TAME[player] * TAME[player]) * unchecked(HAIR[player]) * st.scr * loose * moving
+    st.hair = st.sw * uScratch * (labRecorded ? 1.0 : TAME[player] * TAME[player]) * unchecked(HAIR[player]) * st.scr * loose * moving
       + BITE * st.bite * st.vbT / st.be * Math.exp(-st.t / st.biteLp) * Math.min(1.0, st.t / 0.004);
   } else {
     st.vb = 0; st.fn_ = 0; st.hair = 0; st.grow = 1.0;
@@ -658,15 +751,17 @@ function control(st: Str): void {
   }
 
   // pitch: vibrato grows in after the start of the note, with its own slow unsteadiness
-  let depth = labDepth >= 0.0 ? labDepth : G(s, G_VDEPTH) * uVibDepth * (player == 0 ? 1.7 : 1.0); // the soloist of A: 7 to 9 cents rms measured
+  let depth = labDepth >= 0.0 ? labDepth : labRecorded ? G(s, G_VDEPTH) * (player == 0 ? 1.7 : 1.0) : st.vibA * uVibDepth;
   if (labDepth < 0.0 && !labRecorded) {
-    if (isOpen(st, st.midi)) depth = 0.0;
-    else if (strings[0].held && strings[0] != st && isOpen(strings[0], strings[0].midi)) depth *= 0.5; // a chord over the open string
+    if (strings[0].held && strings[0] != st && isOpen(strings[0], strings[0].midi)) depth *= 0.5; // a chord over the open string
   }
-  const rate = labDepth >= 0.0 ? labRate : G(s, G_VRATE) * uVibRate;
+  const free = labDepth < 0.0 && !labRecorded;
+  const rate = labDepth >= 0.0 ? labRate : labRecorded ? G(s, G_VRATE) * uVibRate : HAND[1] * handRate * uVibRate * st.vibR;
   const delay = labDelay >= 0.0 ? labDelay : G(s, G_VDELAY);
   st.vibDrift += (rnd() - st.vibDrift * 0.5) * clamp(h * 6.0, 0.0, 1.0);
-  const grow = clamp((st.t - delay) / 0.35, 0.0, 1.0);
+  st.vibT += h; // (runs on from the finger's change under one bow, where the stroke's own time does not start again)
+  let grow = free ? lerp(st.vibOn, 1.0, smooth((st.vibT - 0.1) / 0.25)) : clamp((st.t - delay) / 0.35, 0.0, 1.0);
+  if (free) grow *= 1.0 - 0.12 * smooth((st.vibT - 0.4) / 0.6); // it crests and eases off
   st.vibPhase += h * rate * (1.0 + 0.12 * st.vibDrift) * 2.0 * Math.PI;
   // the finger lands a little under the note and slides into it, most on a first note
   const scoop = labRecorded ? 0.0 : st.scoop * Math.exp(-st.t / 0.035);
@@ -698,15 +793,18 @@ function runString(st: Str, out: StaticArray<f64>, frames: i32): void {
   const lp = clamp(2.0 * Math.PI * noiseF * dt, 0.001, 1.0);
   const hairLp = 1.0 - Math.exp(-2.0 * Math.PI * clamp(6500.0 * st.colour, 1500.0, 16000.0) / sr);
   const shelfK = 1.0 - Math.exp(-2.0 * Math.PI * 3000.0 / sr), treble = unchecked(TREBLE[player * 4 + st.idx]);
-  const pressK = 1.0 - Math.exp(-2.0 * Math.PI * 1500.0 / sr);
-  const round = labRecorded || st.two ? 1.0 : clamp(Math.pow(st.force, unchecked(ROUND[player * 4 + st.idx])), 0.3, 1.7);
+  const pressK = 1.0 - Math.exp(-2.0 * Math.PI * roundHz / sr);
+  const round = labRecorded || st.two ? 1.0 : clamp(Math.pow(st.force, unchecked(ROUND[player * 4 + st.idx])), evenOwn ? 0.12 : 0.3, 1.7);
   let peak = 0.0, bright = round;
+  const quiet = 0.68 * Math.min(2.0, cry);
+  const hg = Math.tan(Math.PI * unchecked(HILL_HZ[st.idx]) / sr), hq = 1.5, ha = 1.0 / (1.0 + hg * (hg + hq)), airK = 1.0 - Math.exp(-2.0 * Math.PI * 7000.0 / sr);
   for (let i = 0; i < total; i++) {
     if ((i & (CTRL - 1)) == 0) {
       control(st);
       // the overtones come with the bow's speed, they are not there before the tone (thirteen players, fit/starts.py)
-      if (!labRecorded && !st.two) bright = round * lerp(0.4, 1.0, smooth(st.t / 0.045));
+      if (!labRecorded && !st.two) bright = round * lerp(0.4 - 0.04 * st.soft, 1.0, smooth(st.t / (0.045 + 0.01 * st.soft)));
       if (!st.two) sway(st, false);
+      hill(st);
     }
     const n = st.n, nt = st.nt, grow = labRecorded ? 1.0 : st.grow;
     // free motion of all modes, and the string speed under the bow
@@ -830,7 +928,14 @@ function runString(st: Str, out: StaticArray<f64>, frames: i32): void {
       st.shelf += (raw - st.shelf) * shelfK;
       const z = st.shelf + (raw - st.shelf) * treble;
       st.press += (z - st.press) * pressK;
-      const y = amp * st.rise * (st.press + (z - st.press) * bright);
+      let y = amp * st.rise * (st.press + (z - st.press) * bright);
+      st.hillK += (st.hillT - st.hillK) * 0.002;
+      if (st.hillK != 0.0) {
+        const v1 = ha * (st.hillA + hg * (y - st.hillB)), v2 = st.hillB + hg * v1;
+        st.hillA = 2.0 * v1 - st.hillA; st.hillB = 2.0 * v2 - st.hillB;
+        st.airy += (y - st.airy) * airK;
+        y = (y + st.hillK * (hq * v1 + HILL[3] * (y - st.airy))) / (1.0 + 0.487 * clamp(st.hillK, 0.0, quiet)); // richer, not louder
+      }
       unchecked(out[frame] += y);
       const ay = Math.abs(y);
       if (ay > peak) peak = ay;
@@ -920,14 +1025,15 @@ class Wood {
   y1: StaticArray<f64> = new StaticArray<f64>(NWOOD); y2: StaticArray<f64> = new StaticArray<f64>(NWOOD);
   x1: f64 = 0; x2: f64 = 0; n: i32 = 0;
   // side: 0 left, 1 right of violin A; 2, 3 of violin B
-  design(side: i32, shift: f64, q: f64): void {
+  // band: no resonance narrower than this many Hz (a low note would come and go with the smallest change of pitch)
+  design(side: i32, shift: f64, q0: f64, band: f64 = 0.0): void {
     this.n = 0;
     const step = Math.log(9500.0 / 330.0) / <f64>NWOOD;
     // so many of them overlap at any one frequency: together they shall be as strong as the straight path
-    const even = Math.sqrt(q * step / 1.5708);
     for (let i = 0; i < NWOOD; i++) {
       const fc = 330.0 * Math.exp(step * (<f64>i + unchecked(WOOD_U[side * NWOOD + i]))) * shift;
       if (fc > sr * 0.45) break;
+      const q = band > 0.0 ? Math.min(q0, Math.max(4.0, fc / band)) : q0, even = Math.sqrt(q * step / 1.5708);
       const w = 2.0 * Math.PI * fc / sr, al = Math.sin(w) / (2.0 * q), a0 = 1.0 + al;
       this.b[i] = unchecked(WOOD_G[side * NWOOD + i]) * al / a0 * even;
       this.c[i] = 2.0 * Math.cos(w) / a0; this.d[i] = -(1.0 - al) / a0;

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Joins dsp/{tables,violin}.ts with plugin.ts (the violin) or ensemble.ts (Rosinwood Strings) and compiles both.
+// Joins dsp/{tables,violin}.ts with plugin.ts (the violin) or ensemble.ts (Rosewood Strings) and compiles both.
 //   node factory/rosinwood/build.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";

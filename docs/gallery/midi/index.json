@@ -41,7 +41,7 @@
    }
   ],
   "loadFor": [
-   "rosinwood-violin"
+   "rosewood-violin"
   ],
   "credit": "Solo line taken from the score typeset by Anonymous (Mutopia Project), CC BY-SA 4.0; tempo and loudness added",
   "source": "https://www.mutopiaproject.org/ftp/VivaldiA/O8/summer/"
@@ -58,38 +58,73 @@
    }
   ],
   "loadFor": [
-   "rosinwood-strings"
+   "rosewood-strings"
   ],
   "credit": "Score typeset by Anonymous (Mutopia Project), CC BY-SA 4.0; tempo, loudness and the double bass line added",
   "source": "https://www.mutopiaproject.org/ftp/VivaldiA/O8/summer/"
  },
  {
-  "id": "tartini-devils-trill-rosinwood",
-  "title": "Tartini: Devil's Trill Sonata (for Rosinwood Strings)",
-  "composer": "Tartini",
-  "seconds": 1059,
-  "full": "tartini-devils-trill.mid",
+  "id": "vivaldi-summer-rosewood",
+  "title": "Vivaldi: Summer, the whole concerto (for Rosewood Strings)",
+  "composer": "Vivaldi",
+  "seconds": 628,
+  "full": "vivaldi-summer-rosewood.mid",
   "files": [
    {
-    "file": "tartini-devils-trill-solo.mid",
-    "name": "Solo violin"
-   },
+    "file": "vivaldi-summer-rosewood.mid"
+   }
+  ],
+  "loadFor": [],
+  "credit": "Score typeset by Anonymous (Mutopia Project), CC BY-SA 4.0; tempo, loudness, trills and the double bass line added",
+  "source": "https://www.mutopiaproject.org/ftp/VivaldiA/O8/summer/",
+  "human": 0.3
+ },
+ {
+  "id": "bach-air-rosewood",
+  "title": "Bach: Air, complete, for three violins and cello (for Rosewood Strings)",
+  "composer": "Bach",
+  "seconds": 268,
+  "full": "bach-air-rosewood.mid",
+  "files": [
    {
-    "file": "tartini-devils-trill-violin2.mid",
-    "name": "Single violin II"
-   },
+    "file": "bach-air-rosewood.mid"
+   }
+  ],
+  "loadFor": [],
+  "credit": "Typeset by jeff covey (Mutopia Project), CC BY-SA 4.0; viola part given to a third violin, repeats, tempo, loudness and slurs added",
+  "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1068/bach-air/",
+  "human": 0.5
+ },
+ {
+  "id": "tartini-devils-trill-rosewood",
+  "title": "Tartini: Devil's Trill Sonata (for Rosewood Strings)",
+  "composer": "Tartini",
+  "seconds": 1059,
+  "full": "tartini-devils-trill-rosewood.mid",
+  "files": [
    {
-    "file": "tartini-devils-trill-violin3.mid",
-    "name": "Single violin III"
-   },
-   {
-    "file": "tartini-devils-trill-cello.mid",
-    "name": "Single cello"
+    "file": "tartini-devils-trill-rosewood.mid"
    }
   ],
   "loadFor": [],
   "credit": "Tempo and loudness after Alfredo Campoli and Eric Gritton (1949); the four lines are shaped by this arrangement",
   "source": "https://archive.org/details/tartini-violin-sonata-the-devils-trill-alfredo-campoli-dvg"
+ },
+ {
+  "id": "tartini-devils-trill-1798",
+  "title": "Tartini: Devil's Trill Sonata, Paris print of 1798, violin and cello (for Rosewood Strings)",
+  "composer": "Tartini",
+  "seconds": 986,
+  "full": "tartini-devils-trill-1798.mid",
+  "files": [
+   {
+    "file": "tartini-devils-trill-1798.mid"
+   }
+  ],
+  "loadFor": [],
+  "credit": "Read from J. B. Cartier's L'Art du violon, Paris 1798 (public domain); tempo and trills by this arrangement",
+  "source": "https://imslp.org/wiki/Special:ReverseLookup/361282",
+  "human": 0.5
  },
  {
   "id": "tartini-devils-trill-solo",

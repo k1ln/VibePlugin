@@ -9,7 +9,8 @@ import { setupMidiPanel } from "./midi.js";
 
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
-const id = qs.get("id") || "";
+const RENAMED = { "rosinwood-violin": "rosewood-violin", "rosinwood-strings": "rosewood-strings" }; // old links go on working
+const id = RENAMED[qs.get("id")] || qs.get("id") || "";
 const embed = qs.get("embed") === "1";       // embedded mode: slim chrome, GUI fills the pane
 const autostart = qs.get("autostart") === "1"; // begin audio immediately (uses sticky activation)
 const intro = qs.get("intro") === "1";         // homepage: the GUI runs a staged "build" animation

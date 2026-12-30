@@ -1,4 +1,4 @@
-// Rosinwood Strings: every chair sounds and falls silent, quick notes are heard, nothing hangs or bursts, parts are kept apart.
+// Rosewood Strings: every chair sounds and falls silent, quick notes are heard, nothing hangs or bursts, parts are kept apart.
 import { readFileSync } from "node:fs";
 const m = new WebAssembly.Module(readFileSync(new URL("../strings.wasm", import.meta.url))), LOW = [55, 55, 55, 48, 36, 28, 55, 55, 48, 36], HIGH = [96, 93, 91, 86, 79, 62, 91, 91, 86, 79];
 const SR = 48000; let bad = 0;
@@ -16,11 +16,13 @@ for (let s = 0; s < 10; s++) {
   for (let k = LOW[s]; k <= HIGH[s]; k += 3) for (const v of [.3, .75]) {
     const p = make(SR, { 16: 0 }); p.ex.noteOn(id(k, 1, s), hz(k), v); p.run(.4); const r = p.run(.6); lev.push([r.db, k, v]); if (Number.isNaN(r.top)) hang++;
     p.ex.noteOff(id(k, 1, s)); p.run(5); if (p.run(.2).db > -75) hang++;
-    if (v > .5) { const q = make(SR, { 16: 0 }); for (let i = 0; i < 6; i++) { q.ex.noteOn(id(k, 1, s), hz(k), v); q.run(.085); q.ex.noteOff(id(k, 1, s)); q.run(.013); } let e = 0; for (let i = 0; i < 6; i++) { q.ex.noteOn(id(k, 1, s), hz(k), v); e = Math.min(e || 1e9, q.run(.085).db - r.db + 100); q.ex.noteOff(id(k, 1, s)); q.run(.013); } quick.push([e - 100, k]); }
+    if (v > .5) { const h = [], z = make(SR, { 16: 0 }); for (let i = 0; i < 5; i++) { z.ex.noteOn(id(k, 1, s), hz(k), v); z.run(.4); h.push(z.run(.6).db); z.ex.noteOff(id(k, 1, s)); z.run(1); } const held = h.sort((a, b) => a - b)[2]; // no two notes are alike: against the middle one of five
+      const l = []; for (let turn = 0; turn < 4; turn++) { const q = make(SR, { 16: 0 }); for (let i = 0; i < turn; i++) { q.ex.noteOn(id(k, 1, s), hz(k), .5); q.run(.06 + .02 * turn); q.ex.noteOff(id(k, 1, s)); q.run(1); } /* another start of the dice */ for (let i = 0; i < 6; i++) { q.ex.noteOn(id(k, 1, s), hz(k), v); q.run(.085); q.ex.noteOff(id(k, 1, s)); q.run(.013); } for (let i = 0; i < 24; i++) { q.ex.noteOn(id(k, 1, s), hz(k), v); l.push(q.run(.085).db - held); q.ex.noteOff(id(k, 1, s)); q.run(.013); } } l.sort((a, b) => a - b); quick.push([l[Math.floor(l.length / 10)], k, l[0]]); }
   }
   const loud = lev.filter((x) => x[2] > .5).map((x) => x[0]), soft = lev.filter((x) => x[2] < .5).map((x) => x[0]), worst = quick.reduce((a, b) => a[0] < b[0] ? a : b);
   say(Math.min(...soft) > -58 && Math.max(...loud) < -8 && hang === 0, `chair ${s}: forte ${Math.min(...loud).toFixed(0)}..${Math.max(...loud).toFixed(0)} dB, piano ${Math.min(...soft).toFixed(0)}..${Math.max(...soft).toFixed(0)} dB, ${hang} hang`);
-  say(worst[0] > -9, `chair ${s}: quick repeated notes at least ${worst[0].toFixed(1)} dB of a held one (key ${worst[1]})`);
+  const least = Math.min(...quick.map((x) => x[2]));
+  say(worst[0] > -7 && least > -12, `chair ${s}: nine in ten quick repeated notes at least ${worst[0].toFixed(1)} dB of a held one (key ${worst[1]}), the weakest of all ${least.toFixed(1)}`);
 }
 for (const sr of [44100, 96000]) { const p = make(sr); for (let s = 0; s < 6; s++) p.ex.noteOn(id(LOW[s] + 12, s + 1, s), hz(LOW[s] + 12), .8); const r = p.run(1.5); say(r.top > .02 && r.top < 1, `all sections at ${sr} Hz: peak ${r.top.toFixed(2)}`); }
 { const p = make(); p.ex.noteOn(id(69, 1, 1), 440, .7); p.ex.noteOn(id(69, 2, 2), 440, .7); p.run(.5); p.ex.noteOff(id(69, 1, 1)); p.run(2); const a = p.run(.3).db; p.ex.noteOff(id(69, 2, 2)); p.run(6); say(a > -45 && p.run(.3).db < -70, "two parts on one key are let go one by one"); }

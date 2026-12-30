@@ -9,9 +9,9 @@ import env, numpy as np, data, lifelike, solo
 from concurrent.futures import ProcessPoolExecutor
 SR = 44100; HOP = 441
 
-def track(m):
-    """YIN over the violin's range: midi pitch and aperiodicity every 10 ms."""
-    w, hi, lo = 1400, 240, 17; n = (len(m) - w - hi) // HOP; f = np.zeros(n); ap = np.ones(n); N = 4096
+def track(m, hi=240):
+    """YIN over the violin's range (hi=720: the cello's): midi pitch and aperiodicity every 10 ms."""
+    w, lo = 1400, 17; n = (len(m) - w - hi) // HOP; f = np.zeros(n); ap = np.ones(n); N = 4096
     for a in range(0, n, 512):
         k = np.arange(a, min(n, a + 512)); I = k[:, None] * HOP + np.arange(w + hi); s = m[I]
         r = np.fft.irfft(np.conj(np.fft.rfft(s[:, :w], N)) * np.fft.rfft(s, N))[:, :hi]; c = np.concatenate([np.zeros((len(k), 1)), np.cumsum(s * s, 1)], 1); t = np.arange(hi)

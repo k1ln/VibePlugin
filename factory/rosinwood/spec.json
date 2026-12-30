@@ -1,5 +1,5 @@
 {
-  "name": "Rosinwood Violin",
+  "name": "Rosewood Violin",
   "isInstrument": true,
   "explanation": "A violin computed in real time from physics: stiff lossy strings, a rosined bow that sticks and slips, and a wooden body whose resonances were fitted to recordings of a real violin. No samples are played. Seventeen playing styles, from legato and spiccato to pizzicato, col legno and harmonics. The mod wheel moves seamlessly from piano to forte while a note sounds.",
   "assembly": "factory/rosinwood/assembly.ts",
@@ -18,7 +18,7 @@
     { "name": "Release", "index": 7, "min": 0, "max": 1, "default": 0.5 },
     { "name": "Vibrato depth", "index": 8, "min": 0, "max": 2, "default": 1 },
     { "name": "Vibrato speed", "index": 9, "min": 0.5, "max": 1.5, "default": 1 },
-    { "name": "Brightness", "index": 10, "min": -1, "max": 1, "default": 0 },
+    { "name": "Brilliance", "index": 10, "min": -1, "max": 1, "default": 0 },
     { "name": "Body size", "index": 11, "min": 0.7, "max": 1.4, "default": 1 },
     { "name": "Hall", "index": 12, "min": 0, "max": 1, "default": 0.5 },
     { "name": "Legato solo", "index": 13, "min": 0, "max": 1, "default": 0 },
@@ -27,11 +27,12 @@
     { "name": "Bite", "index": 16, "min": 0, "max": 1, "default": 0.5 },
     { "name": "Width", "index": 17, "min": 0, "max": 1, "default": 1 },
     { "name": "On later notes", "index": 18, "min": 0, "max": 1, "default": 0.35 },
-    { "name": "Human touch", "index": 19, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Variation", "index": 19, "min": 0, "max": 1, "default": 0.5 },
     { "name": "Body", "index": 20, "min": 0, "max": 1.5, "default": 1 },
     { "name": "Hall length", "index": 21, "min": 0, "max": 1, "default": 0.3 },
     { "name": "Hall damping", "index": 22, "min": 0, "max": 1, "default": 0.4 },
     { "name": "Wood grain", "index": 23, "min": 0, "max": 1, "default": 0.5 },
-    { "name": "String ring", "index": 24, "min": 0, "max": 1, "default": 0.5 }
+    { "name": "String ring", "index": 24, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Swing", "index": 25, "min": 0, "max": 1, "default": 0.5 }
   ]
 }

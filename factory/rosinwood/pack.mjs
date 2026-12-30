@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Rosinwood Violin (assembly.ts, gui.html, spec.json) and Rosinwood Strings (strings.ts, gui-strings.html, spec-strings.json)
+// Rosewood Violin (assembly.ts, gui.html, spec.json) and Rosewood Strings (strings.ts, gui-strings.html, spec-strings.json)
 // -> their .vstai, here and in the web gallery.
 //   node factory/rosinwood/pack.mjs && node scripts/build-gallery.mjs
 import { execFileSync } from "node:child_process";
@@ -20,7 +20,7 @@ const presets = [
   preset("Sul ponticello", 11), preset("Harmonics", 14), preset("Concert hall", 0, { 12: 0.75, 21: 0.68, 22: 0.45 }), preset("Ringing", 0, { 1: 0.75, 24: 0.75 }),
   preset("Folk fiddle", 1, { 5: 0.85, 16: 0.95, 18: 0.7, 19: 0.85, 12: 0.3 }), preset("Clean and even", 0, { 5: 0.25, 16: 0.2, 19: 0.1 }),
 ];
-for (const file of [join(here, "rosinwood-violin.vstai"), join(root, "docs/gallery/data/rosinwood-violin.vstai")]) {
+for (const file of [join(here, "rosewood-violin.vstai"), join(root, "docs/gallery/data/rosewood-violin.vstai")]) {
   const doc = JSON.parse(readFileSync(file, "utf8"));
   doc.presets = presets;
   writeFileSync(file, JSON.stringify(doc, null, 2));
@@ -34,7 +34,7 @@ const ensemble = [
   strings("Large hall", { 16: 0.7, 17: 0.68 }), strings("Dry and close", { 16: 0.15, 19: 0.7 }),
 ];
 const midiParts = JSON.parse(readFileSync(join(here, "strings-parts.json"), "utf8"));
-for (const file of [join(here, "rosinwood-strings.vstai"), join(root, "docs/gallery/data/rosinwood-strings.vstai")]) {
+for (const file of [join(here, "rosewood-strings.vstai"), join(root, "docs/gallery/data/rosewood-strings.vstai")]) {
   const doc = JSON.parse(readFileSync(file, "utf8"));
   writeFileSync(file, JSON.stringify({ ...doc, presets: ensemble, midiParts }, null, 2));
 }

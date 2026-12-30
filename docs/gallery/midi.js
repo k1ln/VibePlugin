@@ -4,6 +4,9 @@
 // midi/index.json). Every track or channel of every file is one "part"; all parts play together.
 // The notes are scheduled inside the AudioWorklet (worklet.js), so timing is sample accurate.
 
+import { humanize } from "./human.js";
+import { Soloist } from "./soloist.js";
+
 const $ = (id) => document.getElementById(id);
 const MAX_FILE = 5 * 1024 * 1024;
 
@@ -16,6 +19,7 @@ export function parseMidi(buffer) {
   const division = word(12, 2);
   const tracks = [];
   const tempi = [{ tick: 0, micro: 500000 }];
+  const metres = [], marks = [];
 
   for (let at = 8 + word(4, 4); at + 8 <= d.length; at += 8 + word(at + 4, 4)) {
     if (tag(at) !== "MTrk") continue;
@@ -30,6 +34,8 @@ export function parseMidi(buffer) {
       if (b === 0xff) {
         const type = d[i++], length = variable();
         if (type === 0x51 && length === 3) tempi.push({ tick, micro: word(i, 3) });
+        else if (type === 0x58 && length >= 2 && d[i] && d[i + 1] < 7) metres.push({ tick, quarters: d[i] * 4 / 2 ** d[i + 1] });
+        else if (type === 0x06) marks.push(tick);
         else if (type === 0x03 && !name) name = new TextDecoder().decode(d.subarray(i, i + length)).trim();
         i += length;
       } else if (b === 0xf0 || b === 0xf7) {
@@ -99,7 +105,22 @@ export function parseMidi(buffer) {
     }
   }
   const length = parts.reduce((m, p) => p.notes.reduce((x, n) => Math.max(x, n.off), m), 0);
-  return { parts, seconds: length };
+  return { parts, seconds: length, bars: division & 0x8000 ? [] : grid(metres, marks, division, seconds, length) };
+}
+
+// Every bar of the file: { t, length (s), quarters, end: the last one before a marker }.
+function grid(metres, marks, division, seconds, length) {
+  metres.sort((a, b) => a.tick - b.tick);
+  if (!metres.length || metres[0].tick) metres.unshift({ tick: 0, quarters: 4 });
+  const bars = [];
+  for (let tick = 0, m = 0; seconds(tick) < length && bars.length < 5000;) {
+    while (m + 1 < metres.length && metres[m + 1].tick <= tick) m++;
+    let next = tick + metres[m].quarters * division;
+    if (m + 1 < metres.length) next = Math.min(next, metres[m + 1].tick);
+    bars.push({ t: seconds(tick), length: seconds(next) - seconds(tick), quarters: (next - tick) / division, end: marks.some((x) => x > tick && x <= next) });
+    tick = next;
+  }
+  return bars;
 }
 
 // ---- which instrument plays a part ---------------------------------------
@@ -146,6 +167,22 @@ export async function setupMidiPanel({ pluginId, instruments, start, send, setSt
   bar.hidden = false;
   let loaded = [];     // { file, url, part, muted, instrument }
   let playing = false, position = 0, duration = 0, seeking = false, full = null;
+  let touch = 0, played = [];   // the human touch 0..1, and every row's part as it is played with it
+
+  // the network that plays like a soloist is fetched when it is first needed; without it the rules in human.js do the work
+  let soloist = null, asked = null;
+  const teach = () => (touch > 0 ? asked ||= Soloist.load().then((s) => { soloist = s; }, () => { asked = null; }) : Promise.resolve());
+
+  // every file is one performance: its parts bend time together
+  function rehearse() {
+    played = [];
+    for (const midi of new Set(loaded.map((row) => row.midi))) {
+      const parts = humanize(midi.parts, midi.bars, touch, undefined, soloist);
+      loaded.forEach((row, p) => { if (row.midi === midi) played[p] = parts[midi.parts.indexOf(row.part)]; });
+    }
+    duration = played.reduce((m, part) => part.notes.reduce((x, n) => Math.max(x, n.off), m), 0);
+    position = Math.min(position, duration);
+  }
 
   const clock = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
   function show() {
@@ -160,11 +197,11 @@ export async function setupMidiPanel({ pluginId, instruments, start, send, setSt
   function events() {
     const list = [];
     loaded.forEach((row, p) => {
-      for (const n of row.part.notes) {
+      for (const n of played[p].notes) {
         const id = instruments ? n.note | (Math.min(15, p + 1) << 7) | ((row.instrument + 1) << 11) : n.note;
         list.push([n.on, 1, n.note, n.vel, id, p], [Math.max(n.off, n.on + 0.001), 0, n.note, 0, id, p]);
       }
-      for (const [t, value] of row.part.expression) list.push([t, 2, value, 0, 11, p]);
+      for (const [t, value] of played[p].expression) list.push([t, 2, value, 0, 11, p]);
     });
     const rank = [0, 2, 1]; // at one moment: releases, then controllers, then new notes
     return list.sort((a, b) => a[0] - b[0] || rank[a[1]] - rank[b[1]]);
@@ -189,7 +226,7 @@ export async function setupMidiPanel({ pluginId, instruments, start, send, setSt
   function render() {
     const root = $("midiList");
     root.textContent = "";
-    duration = loaded.reduce((m, row) => row.part.notes.reduce((x, n) => Math.max(x, n.off), m), 0);
+    rehearse();
     loaded.forEach((row, p) => {
       const li = document.createElement("li");
       const on = document.createElement("input");
@@ -238,11 +275,12 @@ export async function setupMidiPanel({ pluginId, instruments, start, send, setSt
       if (partName && midi.parts.length === 1) part.name = partName;
       // drum tracks start muted when the file has other parts and the plugin has no drums
       const drums = instruments && instruments.includes("Percussion");
-      loaded.push({ file: name, url, part, muted: part.channel === 9 && midi.parts.length > 1 && !drums,
+      loaded.push({ file: name, url, midi, part, muted: part.channel === 9 && midi.parts.length > 1 && !drums,
         instrument: instruments ? instrumentFor(part, name, instruments) : 0 });
     }
   }
 
+  const clamp = (x) => Math.min(1, Math.max(0, +x || 0));
   async function loadExample(example) {
     stop(true);
     const next = await Promise.all(example.files.map(async (f) => {
@@ -254,6 +292,10 @@ export async function setupMidiPanel({ pluginId, instruments, start, send, setSt
     loaded = [];
     for (const { f, url, buffer } of next) add(f.file.split("/").pop(), url, buffer, f.name);
     full = example.full;
+    touch = clamp(example.human || 0);
+    $("midiHuman").value = Math.round(touch * 100);
+    $("midiHumanValue").textContent = Math.round(touch * 100) + " %";
+    await teach();
     if (full) { $("midiGet").href = "midi/" + full; $("midiGet").setAttribute("download", full); }
     render();
     credit(example);
@@ -316,6 +358,17 @@ export async function setupMidiPanel({ pluginId, instruments, start, send, setSt
   $("midiPlay").addEventListener("click", () => { if (playing) stop(false); else play().catch(fail); });
   $("midiStop").addEventListener("click", () => stop(true));
   $("midiClear").addEventListener("click", () => { stop(true); loaded = []; full = null; select.selectedIndex = 0; credit(null); render(); });
+  $("midiHuman").addEventListener("input", () => { $("midiHumanValue").textContent = $("midiHuman").value + " %"; });
+  $("midiHuman").addEventListener("change", async () => {
+    const wanted = $("midiHuman").value; touch = clamp(wanted / 100);
+    await teach();
+    if ($("midiHuman").value !== wanted) return;      // moved again meanwhile
+    const was = duration ? position / duration : 0;
+    rehearse();
+    position = was * duration;
+    if (playing) send({ type: "seq", events: events(), at: position, muted: mutes() });
+    show();
+  });
   $("midiPos").addEventListener("input", () => { seeking = true; $("midiTime").textContent = clock($("midiPos").value / 1000 * duration) + " / " + clock(duration); });
   $("midiPos").addEventListener("change", () => {
     seeking = false;

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Recordings of Rosinwood Strings for listening, into demo/ (not part of the repository).
+"""Recordings of Rosewood Strings for listening, into demo/ (not part of the repository).
 
-    python3 factory/rosinwood/record.py [vivaldi] [tartini]                   # the whole pieces, .wav and .mp3
+    python3 factory/rosinwood/record.py [vivaldi] [tartini] [tartini1798] [summer] [whole] [air] [purcell]               # the whole pieces, .wav and .mp3
     python3 factory/rosinwood/record.py compare <orchestra recording>         # passage by passage; a voice says "real" or "plugin"
 """
 import sys, subprocess, wave, tempfile, os
@@ -10,13 +10,20 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent; sys.path[:0] = [str(HERE / "fit")]
 import env, numpy as np, metric
 SR = 44100; MIDI = HERE.parents[1] / "docs/gallery/midi"
+HUMAN = {"tartini1798": "0.5", "tartini": "0.3", "whole": "0.3", "air": "0.5"}  # the human touch (docs/gallery/human.js), 0-1
+KNOBS = {"summer": '{"16":0.56,"17":0.52}'}  # {piece: '{"parameter index": value}'} where a piece wants other settings than the defaults
 PIECES = {"vivaldi": ("vivaldi-summer-presto-orchestra", "vivaldi-summer-presto-orchestra.mid", ""),
-          "tartini": ("tartini-devils-trill", "tartini-devils-trill.mid", "Solo violin,Single violin II,Single violin III,Single cello")}
+          "tartini": ("tartini-devils-trill", "tartini-devils-trill-rosewood.mid", ""),
+          "tartini1798": ("tartini-devils-trill-1798", "tartini-devils-trill-1798.mid", ""),
+          "summer": ("vivaldi-summer-highlight", str(HERE / "demo/vivaldi-summer-highlight.mid"), ""),   # made by summer_highlight.py
+          "whole": ("vivaldi-summer-whole", "vivaldi-summer-rosewood.mid", ""),   # made by summer_whole.py
+          "air": ("bach-air", "bach-air-rosewood.mid", ""),   # made by air.py
+          "purcell": ("purcell-pavane-chaconne", str(HERE / "demo/purcell-pavane-chaconne.mid"), "")}   # made by purcell.py, not in the repository
 
 def render(piece):
     with tempfile.TemporaryDirectory() as d:
         _, mid, names = PIECES[piece]
-        subprocess.run(["node", str(HERE / "fit/render-midi.mjs"), str(MIDI / mid), d + "/x", "", "", "0", "1e9", *([names] if names else [])], check=True)
+        subprocess.run(["node", str(HERE / "fit/render-midi.mjs"), str(MIDI / mid), d + "/x", "", KNOBS.get(piece, ""), "0", "1e9", names, HUMAN.get(piece, "0")], check=True)
         return np.fromfile(d + "/x", np.float32).reshape(2, -1).T.astype(float)
 
 def save(name, x, lufs=None):
@@ -40,4 +47,4 @@ def compare(recording):
 if __name__ == "__main__":
     if sys.argv[1:2] == ["compare"]: compare(sys.argv[2])
     else:
-        with ThreadPoolExecutor(2) as ex: list(ex.map(lambda p: save(PIECES[p][0], render(p), -18), sys.argv[1:] or list(PIECES)))
+        with ThreadPoolExecutor(2) as ex: list(ex.map(lambda p: save(PIECES[p][0], render(p), -18), sys.argv[1:] or [p for p in PIECES if (MIDI / PIECES[p][1]).exists()]))

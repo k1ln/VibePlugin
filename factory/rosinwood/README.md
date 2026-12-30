@@ -1,4 +1,4 @@
-# Rosinwood Violin
+# Rosewood Violin
 
 A violin computed in real time from a physical model. No samples are played: the recordings in `audio/`
 are only used to fit the model's numbers.
@@ -11,7 +11,7 @@ are only used to fit the model's numbers.
 | Bow | Point contact with rosin friction that falls as the contact warms. Solved in closed form each step. Force is set relative to the playable (Schelleng) range. |
 | Player | Bow speed, force and contact point per style and dynamic; vibrato; corrects its own pitch by timing the stick-slip cycles. |
 | Start of a note | The string begins in its bowed motion, but faintly, and swells as the bow gains speed (**Bow start**, 5 ms to 0.6 s). A separate stroke dips before it grows, a slurred note hardly does, and quick notes get quick strokes. **Bite** is the bow's own sound at the start: full after a rest, less when notes follow on (**On later notes**). |
-| Scratch | Friction grain plus pink hair noise, louder while the string slips. It wanders within a note and differs from note to note (**Human touch** also varies stroke, contact point and pitch a little). |
+| Scratch | Friction grain plus pink hair noise, louder while the string slips. It wanders within a note and differs from note to note (**Variation** also varies stroke, contact point and pitch a little). |
 | Body | 56 resonances plus high- and low-pass, fitted per violin. Violin A has one set per stereo side, as its recordings are very wide; **Width** narrows it, and adding both sides to mono cancels no more than the recordings do. |
 | Wood grain | 120 narrow resonances per side (`fit/wood.py`), and with vibrato a separate slow swell of each overtone, energy-neutral. In the recordings vibrato moves every overtone 3 to 6 dB by itself, and notes without vibrato stand nearly still; a model without this sounds digital (`fit/alive.py`). **Grain** sets the resonances. |
 | Tone corrections | Treble above 3 kHz per string and a cut near 190 / 225 Hz, both set against the solo samples (`fit/strings.py`, `fit/harmonics.py`). |
@@ -25,7 +25,7 @@ on a held note. Expression (CC 11) is volume, aftertouch is vibrato depth.
 
 ## Build and test
 
-    node factory/rosinwood/pack.mjs               # rosinwood-violin.vstai (+ test.html) and the gallery copy
+    node factory/rosinwood/pack.mjs               # rosewood-violin.vstai (+ test.html) and the gallery copy
     python3 factory/rosinwood/tests/behaviour.py  # pitch, every style, every control, silence after release
     python3 factory/rosinwood/tests/dynamics.py   # piano -> forte -> piano on a held note
     node factory/rosinwood/tests/playing.mjs      # notes start softly, fast notes are heard, none dies, no two alike
@@ -113,7 +113,7 @@ Against a real solo violin (Bach) the energy per band is off by 4.0 dB for Cremo
 `fit/lifelike.py` compares repeated notes of a violinist playing alone (Bach, Allemanda and Gigue) with the model's.
 The same note played again differed by about 4 dB per overtone and 7 cents there, 2 to 3 dB between takes of the
 samples, but only 0.7 dB and 1.5 cents in the model: the machine-like part of quick passages. Every stroke now has its
-own colour, drift and pitch (`LIFE` in `dsp/violin.ts`, scaled by Human touch; off while fitting): about 3 dB and 6 cents.
+own colour, drift and pitch (`LIFE` in `dsp/violin.ts`, scaled by Variation; off while fitting): about 3 dB and 6 cents.
 Quick strokes crest and ease off, the open G has no vibrato and rings on, and the bow is lifted at the end of a long note.
 Still short of the recordings: how much the colour moves within one note (about 1.5 dB against 3; for the quick notes of
 the Gigue part of the difference is its hall and inexact note cuts).
@@ -127,6 +127,19 @@ Every note goes to the highest string it can be played on. When the bow crosses 
 on, an open string longest; a new note on that string stops it. **String ring** scales this. In legato mode the finger stays
 on its string for up to seven semitones above the open one and the bow crosses beyond that. `fit/ringing.py` measures it on
 the solo Bach (150 ms after the change a crossed string is 4 to 7 dB louder than a refingered one), `tests/strings.mjs` tests the rule.
+
+**Vibrato.** `fit/vibrato.py` finds the swing of the pitch in every note of a recording. Ten soloists playing alone (some 3000 notes): vibrato on 80 to 95 % of the
+stopped notes longer than 0.3 s, 12 to 22 cents to either side, 6.6 to 7.4 times a second, there from the first moment and widest before the middle of the
+note; hardly any below 0.2 s, about half on notes that can be played on an open string, wider high up. Three cellists: 9 to 10 cents, 6 a second. The model had
+6 cents, 4.8 a second, after a delay. `hand()` in `dsp/violin.ts` now follows the players: 94 % of such notes, 15 cents, 6.4 to 6.6 a second. **Vibrato depth** and **speed** scale it.
+
+**Clear quick notes.** In a run or a trill the hall fills the gaps: a low trill stood out from its own echo by 6 dB, by 10 without the hall. Quick notes
+now send less into it (`intoHall()`), each instrument for itself; slow ones as much as before.
+
+**Swing.** A violinist leans into each stroke, lets it swell and gives way: 8 to 10 dB within a note of a quarter to half a second, where the model
+moved by 4 to 6 (`fit/swing.py`, the same notes at the same times). Each stroke now has such an arc, as long as the note before it, never twice
+the same, none in very quick notes. Only loudness: the colour does not follow it in the recordings either. Knob **Swing**, 0 = as before.
+`fit/reverb.py` measures how much room a recording has, `versus.py` and `versus3.py` make the listening files (`KNOBS`, `ROOM`).
 
 The bow presses with 0.65 of the recorded players' weight, less in quick notes (`LIGHT`), and a light bow now also softens the
 tone (`ROUND`). Against the solo Bach the low notes of violin A went from 4.6 to about 2.8 dB off, the middle ones from 4.8 to 3.3;
@@ -162,7 +175,7 @@ Bow noise and bite are now far lower at the same knob settings (`TAME`, `BITE`),
 The first recording used for quick notes (a Gigue on Wikimedia Commons) was a third of a semitone flat and did not follow the score it was
 aligned to; comparisons made with it, among them the Gigue figures above, are not reliable. It is replaced by Sergey Dolgunov's (see `versus.py`).
 
-## Rosinwood Strings
+## Rosewood Strings
 
 A string orchestra on the same engine (`dsp/ensemble.ts` in place of `dsp/plugin.ts`): a solo violin, 8 first and 7 second violins, 5 violas,
 4 cellos, 2 basses, and four single chairs for chamber music. Every player is computed: own strings, bow, seat, tuning, vibrato and timing.
@@ -171,7 +184,14 @@ A string orchestra on the same engine (`dsp/ensemble.ts` in place of `dsp/plugin
   still missing in tone is a correction in half-octave steps fitted to recorded sections (`fit/section.py --fit`; violins, violas, cellos, and one bass).
 - **Orchestra check.** `fit/orchestra_check.py <recording> <render>` lines the Presto up with a real orchestra and compares tone, loudness, width and
   how clearly notes stand apart. This is the only place where an orchestra recording is a reference.
-- **Pieces.** `orchestra.py <summer-score-2.mid>` makes the full Summer Presto from the Mutopia score. The gallery also has Tartini's Devil's Trill,
+- **Human touch.** A slider of the web player (`docs/gallery/human.js`), for any MIDI file: only tempo and loudness, by rules read from the melody
+  (phrases, climax, endings, leaning on bar starts and peaks, trills that gather speed). 0 is the file as written. The sizes come from `fit/timing.py`, which
+  aligns recordings of solo violinists with their score: they bend time in the same places (correlation 0.8), so it is not noise. `record.py` uses the same module.
+  It cannot be a knob of the plugin in a DAW: bending tempo needs the notes that are still to come. Pink noise on bow and tone was tried and thrown out.
+- **Note to note.** A key pressed while another is down waits 25 ms: if the first is let go it is a slur under one bow, otherwise a double stop. `fit/onset.py` and `fit/shape.py` compare how notes start, run and join with real players.
+- **Overtones that open up.** `HILL` in `dsp/violin.ts`: the bridge's favoured band around 2 to 3 kHz grows with loudness, through a long note and with the vibrato; the **Brilliance** knob sets how much. Checked with `fit/bright.py` and `fit/many.py`.
+- **The cello alone.** The single cello has a voice of its own (`SOLO_*` in `dsp/ensemble.ts`), fitted to a real solo cello on every note from C2 to C6: `python3 factory/rosinwood/fit/cello.py`.
+- **Pieces.** `summer_whole.py <folder with the Mutopia score>` makes the whole of Vivaldi's Summer, `air.py` Bach's Air for three violins and cello. `orchestra.py <summer-score-2.mid>` makes the full Summer Presto from the Mutopia score. `tartini1798.py` plays Tartini's Devil's Trill from the Paris print of 1798 (`tartini1798.txt`), `tartini.py` the older four-part arrangement. The gallery also has Tartini's Devil's Trill,
   one player to a part. `record.py` records both.
 - **Parts.** In the web gallery a MIDI part finds its section by name (`strings-parts.json`). In a DAW choose the section on the panel, one track each.
 - **Tests.** `node factory/rosinwood/tests/ensemble.mjs`. Load: about 30 % of one core with everybody playing (Apple silicon); **Players** lowers it.

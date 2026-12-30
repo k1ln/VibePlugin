@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Rosinwood beside "Cremona in Faust" (https://github.com/sletz/faust-violin, AGPL-3.0) and one real violin playing alone.
+"""Rosewood beside "Cremona in Faust" (https://github.com/sletz/faust-violin, AGPL-3.0) and one real violin playing alone.
     python3 factory/rosinwood/cremona.py DIR <recording> <score.mid>
 DIR holds the engine of its web page (see fit/cremona.mjs); recording and score as in versus.py.
 Both models get the same notes, times and loudness, each with its default settings, and are heard equally loud. Writes to demo/:
-  bach-real-cremona-rosinwood.wav      each phrase three times: real violin, Cremona, Rosinwood A
+  bach-real-cremona-rosinwood.wav      each phrase three times: real violin, Cremona, Rosewood A
   vivaldi-cremona-then-rosinwood.wav   each phrase twice; vivaldi-cremona.wav the whole piece
 and prints the comparison in numbers against the real violin (both models without their room).
 """
@@ -45,7 +45,7 @@ if __name__ == "__main__":
     size = {}
     for name, lo, hi in GROUPS:
         q = [n for n in ns if lo <= n[2] < hi and n[1] - n[0] > .2 and sum(o[0] < n[1] - .02 and o[1] > n[0] + .02 for o in ns) == 1]; ref = None
-        for who, x, off in (("real violin", real, 0), ("Cremona", C[2], t0), ("Rosinwood A", R[2], t0), ("Rosinwood B", R[3], t0)):
+        for who, x, off in (("real violin", real, 0), ("Cremona", C[2], t0), ("Rosewood A", R[2], t0), ("Rosewood B", R[3], t0)):
             cut = [x[int((a - off + .04) * SR):int((b - off) * SR)] for a, b, *_ in q]; B = np.median([bands(c) for c in cut], 0); w = int(.095 * SR)
             nz = [[10 * np.log10(np.nansum(10 ** (between(x[int((n[0] - off + z) * SR):int((n[0] - off + z) * SR) + w], data.hz(n[2]), 4096)[0][:4] / 10))) for n in q] for z in (-.005, .1)]
             lv = [10 * np.log10((x[int((n[0] - off + .005) * SR):int((n[0] - off + .025) * SR)] ** 2).mean() / (x[int((n[0] - off + .08) * SR):int((n[0] - off + .19) * SR)] ** 2).mean() + 1e-9) for n in q]
