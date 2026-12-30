@@ -132,6 +132,51 @@
       ],
       "denied": 0,
       "firstBuildSeconds": 358
+    },
+    {
+      "id": "fm",
+      "side": "vibeplugin",
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "ok": true,
+      "seconds": 512.6,
+      "requests": 1,
+      "outputTokens": 70621,
+      "wasmBytes": 23765,
+      "sourceChars": 27811,
+      "guiChars": 54803,
+      "log": [
+        {
+          "at": 0,
+          "what": "request sent"
+        },
+        {
+          "at": 506.1,
+          "what": "reply received"
+        },
+        {
+          "at": 512.6,
+          "what": "compiled"
+        }
+      ],
+      "date": "2026-12-28"
+    },
+    {
+      "id": "fm",
+      "side": "claude-code",
+      "model": "claude-opus-5-6",
+      "effort": "medium",
+      "ok": true,
+      "seconds": 1064.4,
+      "turns": 15,
+      "outputTokens": 81034,
+      "costUsd": 2.6157233999999994,
+      "vst3": [
+        "build/Fourfold_artefacts/Release/VST3/Fourfold.vst3"
+      ],
+      "denied": 0,
+      "date": "2026-12-28",
+      "firstBuildSeconds": 613
     }
   ]
 }

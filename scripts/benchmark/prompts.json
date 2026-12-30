@@ -16,5 +16,11 @@
     "label": "Analog pad synth",
     "synth": true,
     "prompt": "A warm polyphonic analog pad synth: two detuned saws, a resonant low-pass filter with its own envelope, an amp envelope and a chorus."
+  },
+  {
+    "id": "fm",
+    "label": "FM synth",
+    "synth": true,
+    "prompt": "A polyphonic 4-operator FM synth with 8 selectable algorithms and operator feedback; ratio, detune, level and an ADSR envelope for each operator; a multimode filter with its own envelope; two tempo-syncable LFOs with a 4-slot modulation matrix; chorus, ping-pong delay and reverb; and 12 presets."
   }
 ]

@@ -27,8 +27,8 @@ for (const key of Object.keys(env)) if (/^(CLAUDE|ANTHROPIC)/.test(key)) delete 
 
 const started = performance.now();
 const run = spawnSync('claude', ['-p', prompt, '--model', model, '--effort', effort, '--safe-mode',
-    '--permission-mode', 'auto', '--add-dir', juce, '--output-format', 'json', '--max-budget-usd', '8'],
-    { cwd: out, env, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 45 * 60_000 });
+    '--permission-mode', 'auto', '--add-dir', juce, '--output-format', 'json', '--max-budget-usd', '20'],
+    { cwd: out, env, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 90 * 60_000 });
 const seconds = Number(((performance.now() - started) / 1000).toFixed(1));
 
 const find = dir => readdirSync(dir, { withFileTypes: true }).filter(e => e.isDirectory()).flatMap(e =>
