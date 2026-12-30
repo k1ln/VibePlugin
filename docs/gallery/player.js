@@ -82,7 +82,7 @@ async function boot() {
     setupMidiPanel({
       pluginId: id, instruments: meta.midiParts, setStatus,
       start: async () => { await start(); tryResume(); },
-      send: (m) => { if (node) node.port.postMessage(m); },
+      send: (m) => { if (node) node.port.postMessage(m); }, settings: useSettings,
     }).then((listener) => { onSequence = listener; }, (e) => setStatus("MIDI: " + e.message));
   }
 
@@ -134,6 +134,19 @@ function applyPreset(i) {
   }
   const f = $("gui");
   if (f && f.contentWindow) { try { f.contentWindow.postMessage({ type: "vstai:params", values: preset.values }, "*"); } catch (_) {} }
+}
+// an example piece may bring its own knob settings ("params" in midi/index.json); the next piece gets the defaults back
+let pieceSettings = {};
+function useSettings(values) {
+  const back = {};
+  for (const i of Object.keys(pieceSettings)) { const p = (meta.params || []).find((q) => q.index === +i); if (p) back[i] = p.default; }
+  pieceSettings = values || {};
+  sendSettings({ ...back, ...pieceSettings });
+}
+function sendSettings(values) {
+  if (!Object.keys(values).length) return;
+  if (node) for (const [i, v] of Object.entries(values)) node.port.postMessage({ type: "param", i: +i, v: +v });
+  postToGui({ type: "vstai:params", values });
 }
 $("presetSel").addEventListener("change", (e) => { if (e.target.value !== "") applyPreset(+e.target.value); });
 
@@ -191,6 +204,7 @@ async function bootAudio() {
   analyser.connect(ctx.destination);
   startScope();
   node.port.postMessage({ type: "load", wasm: wasmBytes, sampleRate: ctx.sampleRate, channels: 2 });
+  sendSettings(pieceSettings);
 
   $("guiWrap").hidden = false;
   renderGui();
@@ -533,7 +547,7 @@ function renderGui() {
   const f = $("gui");
   // Once the GUI document (and its arp/audiostart listener) is live, release any
   // pending audiostart. Guards the switch-back race where audio is already running.
-  f.addEventListener("load", () => { guiLoaded = true; maybeAnnounceStart(); }, { once: true });
+  f.addEventListener("load", () => { guiLoaded = true; sendSettings(pieceSettings); maybeAnnounceStart(); }, { once: true });
   f.srcdoc = doc;
 }
 

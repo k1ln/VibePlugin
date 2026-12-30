@@ -128,6 +128,9 @@ on, an open string longest; a new note on that string stops it. **String ring** 
 on its string for up to seven semitones above the open one and the bow crosses beyond that. `fit/ringing.py` measures it on
 the solo Bach (150 ms after the change a crossed string is 4 to 7 dB louder than a refingered one), `tests/strings.mjs` tests the rule.
 
+**The violin alone.** `fit/overtones.py` compares it overtone by overtone with twelve solo recordings. A hard ridge at 2.4 to 3.4 kHz made the E string squeak in Rosewood
+Strings (fourth overtone of E5 8 dB too loud); `LONE` in `dsp/ensemble.ts` takes it away.
+
 **Vibrato.** `fit/vibrato.py` finds the swing of the pitch in every note of a recording. Ten soloists playing alone (some 3000 notes): vibrato on 80 to 95 % of the
 stopped notes longer than 0.3 s, 12 to 22 cents to either side, 6.6 to 7.4 times a second, there from the first moment and widest before the middle of the
 note; hardly any below 0.2 s, about half on notes that can be played on an open string, wider high up. Three cellists: 9 to 10 cents, 6 a second. `hand()` in

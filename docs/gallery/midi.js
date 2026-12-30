@@ -162,7 +162,7 @@ export function instrumentFor(part, file, instruments) {
 // ---- the panel above the plugin -----------------------------------------
 // For a plugin with `instruments` the note id carries the key, the part and its instrument:
 // key | part << 7 | (instrument + 1) << 11. Other plugins get the key number as the id.
-export async function setupMidiPanel({ pluginId, instruments, start, send, setStatus }) {
+export async function setupMidiPanel({ pluginId, instruments, start, send, setStatus, settings = () => {} }) {
   const bar = $("midiBar");
   bar.hidden = false;
   let loaded = [];     // { file, url, part, muted, instrument }
@@ -293,6 +293,7 @@ export async function setupMidiPanel({ pluginId, instruments, start, send, setSt
     for (const { f, url, buffer } of next) add(f.file.split("/").pop(), url, buffer, f.name);
     full = example.full;
     touch = clamp(example.human || 0);
+    settings(example.params);
     $("midiHuman").value = Math.round(touch * 100);
     $("midiHumanValue").textContent = Math.round(touch * 100) + " %";
     await teach();
@@ -346,6 +347,7 @@ export async function setupMidiPanel({ pluginId, instruments, start, send, setSt
     stop(true);
     full = null;
     credit(null);
+    settings(null);
     for (const f of files) {
       try {
         if (f.size > MAX_FILE) throw new Error(f.name + " is larger than 5 MB");

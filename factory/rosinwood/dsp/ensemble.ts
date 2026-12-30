@@ -146,6 +146,7 @@ class Wooden {
       const f: StaticArray<f64> = [188.0, 225.0, 370.0, 830.0], g: StaticArray<f64> = [-15.0, -6.0, 3.0, -4.0], q: StaticArray<f64> = [4.0, 1.5, 1.6, 1.2];
       for (let i = 0; i < 4; i++) { const b = new Biquad(); b.peak(f[i] * shift, g[i], q[i]); eq.push(b); }
       if (cello) for (let i = 0; i < NSOLO; i++) { const b = new Biquad(); b.peak(SOLO_HZ[i], SOLO_TONE[i], 1.4); eq.push(b); }
+      else if (solo) for (let i = 0; i < NLONE; i++) { const b = new Biquad(); b.peak(LONE_HZ[i], LONE[i], LONE_Q[i]); eq.push(b); }
       else if (!solo) for (let i = 0; i < NTONE; i++) { const b = new Biquad(); b.peak(TONE_HZ[i], TONE[kind * NTONE + i], 1.4); eq.push(b); }
     }
     this.ring.design(shift); const fine = cello ? SOLO_WOOD[0] : shift, q = cello ? SOLO_WOOD[1] : woodQ;
@@ -165,6 +166,11 @@ class Wooden {
     for (let i = 0; i < CHUNK; i++) { unchecked(outL[i] += l[i] * this.gain); unchecked(outR[i] += r[i] * this.gain); }
   }
 }
+// the violin alone against twelve recordings of solo violins, overtone by overtone (fit/overtones.py): a hard ridge at 2.4 to 3.4 kHz made
+// the E string squeak (the fourth overtone of E5 8 dB too loud, louder than in any of them), and it was thin at 2 kHz
+const NLONE: i32 = 4;
+const LONE_HZ: StaticArray<f64> = [1100.0, 2050.0, 2800.0, 4700.0], LONE: StaticArray<f64> = [-5.0, 3.0, -7.0, -4.0], LONE_Q: StaticArray<f64> = [3.0, 3.0, 1.8, 1.6];
+export function labLone(i: i32, hz: f64, db: f64, q: f64): void { LONE_HZ[i] = hz; LONE[i] = db; LONE_Q[i] = q; }
 // half-octave steps by which a scaled violin body differs from the recorded sections (fit/section.py)
 const NTONE: i32 = 14;
 const TONE_HZ: StaticArray<f64> = [62.0, 88.0, 125.0, 177.0, 250.0, 354.0, 500.0, 707.0, 1000.0, 1414.0, 2000.0, 2828.0, 4000.0, 5657.0];

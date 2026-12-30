@@ -93,7 +93,15 @@
   "loadFor": [],
   "credit": "Typeset by jeff covey (Mutopia Project), CC BY-SA 4.0; viola part given to a third violin, repeats, tempo, loudness and slurs added",
   "source": "https://www.mutopiaproject.org/ftp/BachJS/BWV1068/bach-air/",
-  "human": 0.5
+  "human": 0.5,
+  "params": {
+   "5": 0.25,
+   "10": -0.4,
+   "16": 0.82,
+   "17": 0.7,
+   "18": 0.6,
+   "20": 0.61
+  }
  },
  {
   "id": "tartini-devils-trill-rosewood",

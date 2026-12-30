@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent; sys.path[:0] = [str(HERE), str(HERE / "f
 import midi
 from orchestra import var, chunk
 G = HERE.parents[1] / "docs/gallery/midi"; Q = 480; BAR = 4 * Q; BPM = 33
-PARTS = [("Violin", "Solo violin", 40, 84), ("Violin II", "Single violin II", 40, 58), ("Viola", "Single violin III", 40, 56), ("Cello", "Single cello", 42, 58)]
+PARTS = [("Violin", "Solo violin", 40, 70), ("Violin II", "Single violin II", 40, 47), ("Viola", "Single violin III", 40, 45), ("Cello", "Single cello", 42, 47)]
 ORDER = [1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 5, 7] + list(range(8, 20)) * 2     # bars of the file: 6 and 7 are the first and second ending
 # how the piece breathes, by bar: louder towards the middle of the second half, home again
 RISE = {1: -4, 2: 0, 3: 4, 4: 3, 5: 6, 6: 0, 7: -2, 8: 2, 9: 5, 10: 7, 11: 2, 12: 6, 13: 2, 14: 4, 15: 8, 16: 6, 17: 9, 18: 5, 19: -3}
