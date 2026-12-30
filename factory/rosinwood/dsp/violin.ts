@@ -204,7 +204,7 @@ const CUT: StaticArray<f64> = [-0.5, -0.4, -0.35, -0.5];
 function hill(st: Str): void {
   // quick notes have it at once, and it grows towards the end of the stroke: a tone that only darkens sounds struck (fit/shape.py)
   const open = lerp(1.5, 1.0, st.pace) + lerp(0.4, 0.12, st.pace) * smooth((st.t - 0.05) / lerp(0.2, 0.6, st.pace));
-  const k = (HILL[0] + HILL[1] * (st.dynNow - 0.6)) * open + HILL[2] * clamp(st.bend * 2.7, -1.0, 1.0);
+  const k = (HILL[0] + HILL[1] * (st.dynNow - 0.6)) * open + HILL[2] * clamp(st.bend * 5.0, -1.0, 1.0);
   if (hillCut) { st.hillT = st.two ? 0.0 : unchecked(CUT[st.idx]); return; }
   st.hillT = labRecorded || st.two ? 0.0 : cry * unchecked(HILL_BY[st.idx]) * clamp(k, -0.2, 1.6);
 }
@@ -452,11 +452,11 @@ function rings(st: Str): bool {
 }
 
 // When a violinist vibrates (fit/vibrato.py: ten soloists playing alone, some 3000 notes). On nearly every stopped note longer than 0.3 s, with
-// the full swing from its first moment, cresting before the middle; the hand does not wait. Notes shorter than 0.2 s go by without. Between the two
+// the full swing from its first moment, cresting before the middle; here it starts at half and opens within a third of a second, which sounds calmer. Notes shorter than 0.2 s go by without. Between the two
 // it is there more often than not, and narrower. An open string has none, and notes that can be played on one often are. The swing is wider high up,
 // in loud notes and at the top of a line, and never twice the same.
 let handDepth: f64 = 1.0, handRate: f64 = 1.0; // of the family: a cellist's is narrower and slower
-const HAND: StaticArray<f64> = [21.0, 6.7, 0.24, 0.4]; // cents to either side (the string follows about two thirds of it: 14 to 16 are heard), per second, spread from note to note, how often a long note at an open string's pitch is played open
+const HAND: StaticArray<f64> = [11.5, 5.2, 0.24, 0.4]; // cents to either side (the string follows about two thirds of it). The soloists have 15 and 6.6 a second: too much to the user's ear, per second, spread from note to note, how often a long note at an open string's pitch is played open
 export function labHand(a: f64, r: f64, s: f64, o: f64): void { HAND[0] = a; HAND[1] = r; HAND[2] = s; HAND[3] = o; }
 function hand(st: Str, midi: f64, dyn: f64, up: f64, long: f64, first: bool): void {
   st.vibT = 0; st.bare = false; st.vibA = 0; st.vibOn = 0; st.vibR = 1;
@@ -469,7 +469,7 @@ function hand(st: Str, midi: f64, dyn: f64, up: f64, long: f64, first: bool): vo
   let a = HAND[0] * handDepth * clamp(G(style, G_VDEPTH) / s0, 0.0, style == S_MOLTO ? 1.5 : 1.0) * Math.exp(HAND[2] * uVary * chance());
   a *= clamp(1.0 + 0.013 * (midi - lowest - 14.0), 0.8, 1.25) * lerp(0.9, 1.1, dyn) * (up > 0.5 ? 1.05 : up < -0.5 ? 0.97 : 1.0);
   if (0.5 + 0.5 * rnd() < uVary * lerp(0.24, 0.05, settled)) a *= 0.2; // left plain
-  st.vibA = a; st.vibOn = settled * (first ? 0.7 : 0.85);
+  st.vibA = a; st.vibOn = settled * (first ? 0.3 : 0.5);
   st.vibR = Math.exp(0.09 * uVary * chance()) * clamp(G(style, G_VRATE) / Math.max(0.1, G(S_SUS, G_VRATE)), 0.9, 1.1);
 }
 
@@ -760,7 +760,7 @@ function control(st: Str): void {
   const delay = labDelay >= 0.0 ? labDelay : G(s, G_VDELAY);
   st.vibDrift += (rnd() - st.vibDrift * 0.5) * clamp(h * 6.0, 0.0, 1.0);
   st.vibT += h; // (runs on from the finger's change under one bow, where the stroke's own time does not start again)
-  let grow = free ? lerp(st.vibOn, 1.0, smooth((st.vibT - 0.1) / 0.25)) : clamp((st.t - delay) / 0.35, 0.0, 1.0);
+  let grow = free ? lerp(st.vibOn, 1.0, smooth((st.vibT - 0.08) / 0.35)) : clamp((st.t - delay) / 0.35, 0.0, 1.0);
   if (free) grow *= 1.0 - 0.12 * smooth((st.vibT - 0.4) / 0.6); // it crests and eases off
   st.vibPhase += h * rate * (1.0 + 0.12 * st.vibDrift) * 2.0 * Math.PI;
   // the finger lands a little under the note and slides into it, most on a first note

@@ -130,8 +130,9 @@ the solo Bach (150 ms after the change a crossed string is 4 to 7 dB louder than
 
 **Vibrato.** `fit/vibrato.py` finds the swing of the pitch in every note of a recording. Ten soloists playing alone (some 3000 notes): vibrato on 80 to 95 % of the
 stopped notes longer than 0.3 s, 12 to 22 cents to either side, 6.6 to 7.4 times a second, there from the first moment and widest before the middle of the
-note; hardly any below 0.2 s, about half on notes that can be played on an open string, wider high up. Three cellists: 9 to 10 cents, 6 a second. The model had
-6 cents, 4.8 a second, after a delay. `hand()` in `dsp/violin.ts` now follows the players: 94 % of such notes, 15 cents, 6.4 to 6.6 a second. **Vibrato depth** and **speed** scale it.
+note; hardly any below 0.2 s, about half on notes that can be played on an open string, wider high up. Three cellists: 9 to 10 cents, 6 a second. `hand()` in
+`dsp/violin.ts` follows them in when there is vibrato and when not. In how much it does not: at the players' 15 cents and 6.6 a second the user found it far too
+strong and too fast, so it swings 6 cents, 4.8 a second, and opens within a third of a second. **Vibrato depth** and **speed** scale it.
 
 **Clear quick notes.** In a run or a trill the hall fills the gaps: a low trill stood out from its own echo by 6 dB, by 10 without the hall. Quick notes
 now send less into it (`intoHall()`), each instrument for itself; slow ones as much as before.
