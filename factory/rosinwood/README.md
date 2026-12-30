@@ -262,7 +262,7 @@ the opening (up to 2.3 dB) and the solo violin's quick string crossings (about 7
 - **Bow width** (52 / 30, mm, default 8; single players only). The ribbon of hair touches at its two edges and its middle, each with its own warmth and its own slipping,
   solved together (one after the other they fought and loud notes broke).
 - **Whistling notes.** Look at every key alone, not only at averages: E flat 6 had its first two overtones in two holes of the solo's wood and the third on a peak, 13 dB above
-  the note (15 in the Violin), heard as a squeak in the Summer's last solo. Four narrow filters at the end of `LONE` mend it. No overtone from the third up may stand above the first two.
+  the note (15 in the Violin), heard as a squeak in the Summer's last solo. Four narrow filters at the end of `LONE` mend it, two more a peak at 3136 Hz that made every G5 sharp. Measure notes with the human touch at 0: it changes loudness, and with it the treble. No overtone from the third up may stand above the first two.
 - **High solo notes.** `TOP`: from A5 up the 4th to 6th overtones were 6 to 10 dB stronger than the real soloist's (the metal in the tone). `DUO`: one bow on two strings shares its weight, each string gives less treble.
 - After changing either: `fit/chairs`, all tests, and EVERY semitone checked for roughness; testing every second one missed a wolf on F sharp 5.
 

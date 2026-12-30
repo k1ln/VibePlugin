@@ -1431,10 +1431,10 @@ class Biquad {
 // the body of the violin alone, fitted to real ones (fit/lone.py: two sets of single notes, twelve solo recordings), overtone by overtone, in thirds of an
 // octave. (590 Hz by the notes of a whole piece: D5 was all ground tone.)
 // Without it E5 squeaked at 3 kHz, G5 was nasal at 1.6 kHz and F sharp 5 hollow like a clarinet at 2 kHz.
-const NLONE: i32 = 18;
-const LONE_HZ: StaticArray<f64> = [349.0, 440.0, 590.0, 698.0, 879.0, 1108.0, 1396.0, 1759.0, 2216.0, 2792.0, 3518.0, 4432.0, 5584.0, 7035.0, 1250.0, 2490.0, 3735.0, 2352.0];
-const LONE: StaticArray<f64> = [-0.9, 12.0, -9.0, 2.3, 1.9, -3.6, 0.9, -2.3, -2.9, -3.6, -0.5, -6.7, -1.0, -1.2, 7.0, 4.0, -7.0, -9.0]; // the last four: E flat 6 fell into two holes of the wood with its first two overtones and whistled on the third, 13 dB above the note
-const LONE_Q: StaticArray<f64> = [4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 9.0, 9.0, 9.0, 9.0];
+const NLONE: i32 = 20;
+const LONE_HZ: StaticArray<f64> = [349.0, 440.0, 590.0, 698.0, 879.0, 1108.0, 1396.0, 1759.0, 2216.0, 2792.0, 3518.0, 4432.0, 5584.0, 7035.0, 1250.0, 2490.0, 3735.0, 2352.0, 3136.0, 4704.0];
+const LONE: StaticArray<f64> = [-0.9, 12.0, -9.0, 2.3, 1.9, -3.6, 0.9, -2.3, -2.9, -3.6, -0.5, -6.7, -1.0, -1.2, 7.0, 4.0, -7.0, -9.0, -11.0, -4.0]; // the last two: a peak at 3136 Hz made G5 sharp on its 4th overtone (13 dB over its neighbours'); the four before: E flat 6 fell into two holes of the wood with its first two overtones and whistled on the third, 13 dB above the note
+const LONE_Q: StaticArray<f64> = [4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 4.3, 9.0, 9.0, 9.0, 9.0, 20.0, 20.0];
 
 class Wood {
   b: StaticArray<f64> = new StaticArray<f64>(NWOOD); c: StaticArray<f64> = new StaticArray<f64>(NWOOD); d: StaticArray<f64> = new StaticArray<f64>(NWOOD);

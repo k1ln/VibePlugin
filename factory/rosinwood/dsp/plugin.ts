@@ -93,7 +93,7 @@ function loadBody(b: i32): void {
 }
 
 // single notes the wood makes much louder or softer than their neighbours, taken back to within 1.5 dB of them (fit/chairs.py)
-const VIOLIN_EVEN: StaticArray<f64> = [7.5, 0.3, -6.2, -3.6, 0.0, 1.2, -2.3, 4.8, 1.0, 1.3, -0.7, 0.0, -0.2, -2.8, -7.6, -5.6, -0.1, 4.6, 2.2, 3.2, -2.2, 7.4, 0.8, -4.7, 2.2, -4.0, -2.6, -5.4, -2.4, 0.8, -8.1, -0.4, -3.0, 0.2, 0.9, -1.4, -0.7, -3.1, 1.9, -3.8, -0.7, -0.7, -3.3, 5.9, 0.1, 1.7, 0.0, 0.0, 0.0, 0.0];
+const VIOLIN_EVEN: StaticArray<f64> = [7.5, 0.3, -6.2, -3.6, 0.0, 1.2, -2.3, 4.8, 1.0, 1.3, -0.7, 0.0, -0.2, -2.8, -7.6, -5.6, -0.2, 4.7, 2.2, 3.2, -2.2, 7.3, 0.8, -4.7, 2.3, -4.0, -2.8, -5.4, -2.4, 0.8, -8.1, -0.4, -3.0, -0.0, 0.9, -1.5, 1.9, -3.1, 1.7, -3.8, -0.7, -0.7, -3.3, 6.3, 0.1, 1.7, 0.0, 0.0, 0.0, 0.0];
 export function init(rate: f32, maxFrames: i32, channels: i32): void {
   sr = <f64>rate;
   over = sr < 70000.0 ? 2 : 1;
