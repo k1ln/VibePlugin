@@ -33,7 +33,7 @@ for (const f of files) {
 const site = join(here, "factory/rosinwood/site"); for (const f of readdirSync(site)) copyFileSync(join(site, f), join(to, "docs", f)); writeFileSync(join(to, "docs/.nojekyll"), "");
 { // the version under the headline is the one the plugins are built with
   const page = join(to, "docs/index.html"), version = readFileSync(join(here, "scripts/export-native.py"), "utf8").match(/"rosewood-strings": "([\d.]+)"/)[1];
-  writeFileSync(page, readFileSync(page, "utf8").replace(/>Version [\d.]+</, `>Version ${version}<`));
+  writeFileSync(page, readFileSync(page, "utf8").replace(/>Version [\d.]+</, `>Version ${version}<`).replace(/>v[\d.]+</, `>v${version}<`));
 }
 if (existsSync(kept)) renameSync(kept, audio); else mkdirSync(audio);
 for (const [f, out, from, long] of [["vivaldi-summer-presto-orchestra", "summer-presto"], ["tartini-devils-trill", "devils-trill", 795, 100], ["vivaldi-summer-whole", "summer-whole"], ["tartini-devils-trill-1798", "devils-trill-1798"], ["bach-air", "air"], ["folk-the-boatman", "the-boatman"]]) {
