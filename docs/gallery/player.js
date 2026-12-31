@@ -174,9 +174,20 @@ function maybeAnnounceStart() {
   announcedStart = true;
   postToGui({ type: "audiostart" });
 }
+function playWaiting() {
+  if (sounding) return;
+  sounding = true;
+  const keys = [...waiting]; waiting.clear();
+  for (const [note, k] of keys) { sendNote(true, note, k.vel); if (!k.held) setTimeout(() => sendNote(false, note), 400); }
+}
 function afterRunning() {
   const running = ctx && ctx.state === "running";
-  $("startWrap").hidden = running;
+  if (running && node) playWaiting();
+  if (embed) $("startWrap").hidden = running;
+  else if (running) {        // the row stays, or the keys would move away under the mouse
+    $("startBtn").hidden = true;
+    $("startWrap").querySelector("p").textContent = meta.isInstrument ? "Sound is on. Click the keys, or type A to L." : "Sound is on. Pick an input.";
+  }
   setStatus(running ? (meta.isInstrument ? "Ready — play the keyboard." : "Ready — pick an input.")
                     : "Click or play a key to enable sound 🔊");
   maybeAnnounceStart();
@@ -233,7 +244,7 @@ async function bootAudio() {
   renderGui();
   $("deck").hidden = false;
   populatePresetSelect();
-  if (meta.isInstrument) { $("kbdWrap").hidden = false; buildKeyboard(); updateOctaveLabel(); setupMidi(); }
+  if (meta.isInstrument) { $("kbdWrap").hidden = false; if (!$("keys").children.length) buildKeyboard(); updateOctaveLabel(); setupMidi(); }
   else { $("inputBar").hidden = false; await loadSampleList(); restoreInput(); }
 
   // resume now (works inside a click gesture); otherwise resume on the first gesture.
@@ -241,6 +252,7 @@ async function bootAudio() {
     gestureHooked = true;
     const go = () => tryResume();
     window.addEventListener("pointerdown", go, true);
+    window.addEventListener("pointerup", go, true);      // on a touch screen only the end of a touch counts as a gesture
     window.addEventListener("keydown", go, true);
   }
   tryResume();
@@ -292,8 +304,15 @@ function startScope() {
 
 // ---- note helpers (used by keyboard + MIDI) ------------------------
 let guiArpOn = false;          // mirrors the GUI arpeggiator's running state
+// Keys pressed while the sound is still starting: they sound as soon as it is there, a short click as a short note.
+const waiting = new Map();
+let sounding = false;
 function sendNote(on, note, vel) {
-  if (!node) return;
+  if (!node || !sounding) {
+    if (on) { waiting.set(note, { vel, held: true }); start(); }
+    else if (waiting.has(note)) waiting.get(note).held = false;
+    return;
+  }
   if (on) postToGui({ type: "userplay", note: note | 0 });   // re-root the arp to this note
   if (guiArpOn) return;        // arp is driving the synth — your keys just steer it, don't double-trigger
   node.port.postMessage({ type: "note", on, note: note | 0, vel: vel == null ? 0.9 : vel });
@@ -400,7 +419,7 @@ for (const b of document.querySelectorAll("#inputBar .seg-btn"))
   b.addEventListener("click", () => setInput(b.dataset.src));
 
 // ---- on-screen keyboard (synths) -----------------------------------
-const KEY_ROW = "awsedftgyhujk";              // computer keys → semitones from C
+const KEY_ROW = "awsedftgyhujkolp";           // computer keys → semitones from C: A to L are the white keys
 const PC_NAMES = ["C", "", "D", "", "E", "F", "", "G", "", "A", "", "B"];
 let octave = 0;                                // keyboard octave shift (×12 semitones)
 const baseMidi = () => 60 + octave * 12;       // leftmost C of the on-screen keyboard
@@ -461,7 +480,10 @@ function onKeyUp(key) {
   const midi = keyDownByChar.get(k); keyDownByChar.delete(k);
   noteVisual(midi, false); sendNote(false, midi);
 }
-window.addEventListener("keydown", (e) => onKeyDown(e.key, e.repeat));
+window.addEventListener("keydown", (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey) onKeyDown(e.key, e.repeat); });
+window.addEventListener("blur", releaseAllKeys);
+// a list that has been used must not take the letters that play
+document.addEventListener("change", (e) => { if (e.target.tagName === "SELECT") e.target.blur(); });
 window.addEventListener("keyup", (e) => onKeyUp(e.key));
 $("octDown").addEventListener("click", () => changeOctave(-1));
 $("octUp").addEventListener("click", () => changeOctave(1));
@@ -541,7 +563,7 @@ const SHIM = `<meta charset="utf-8"><meta name="viewport" content="width=device-
   };
   // forward computer-key play up to the player (so A–K / Z–X work while the GUI
   // has focus — e.g. right after dragging a knob).
-  window.addEventListener('keydown', function(e){ post({type:'keydown', key:e.key, repeat:e.repeat}); });
+  window.addEventListener('keydown', function(e){ if(!e.metaKey&&!e.ctrlKey&&!e.altKey) post({type:'keydown', key:e.key, repeat:e.repeat}); });
   window.addEventListener('keyup',   function(e){ post({type:'keyup',   key:e.key}); });
 })();
 <\/script>`;
@@ -628,6 +650,7 @@ window.addEventListener("message", (e) => {
     }
     return;
   }
+  if (m.type === "note" && !sounding) { sendNote(m.on, m.note, m.vel); if (ctx) tryResume(); return; }
   if (m.type === "size") { fitGui(m.h, m.w); return; }
   if (!node) {
     if (navigator.userActivation && navigator.userActivation.isActive && !embed) {   // a hand, not the plugin setting itself up

@@ -74,7 +74,7 @@ footer{border-top:1px solid var(--hair);padding-top:26px;padding-bottom:60px;fon
 <article><h3>Rosewood Strings</h3><p>A solo violin, two violin sections, violas, cellos and basses: 27 players, each with a hand and a sense of time of their own. Single chairs play chamber music.</p></article>
 </div>
 <div class="go pick"><a href="https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-strings" data-play="strings" aria-current="true">Rosewood Strings</a><a href="https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-violin" data-play="violin">Rosewood Violin</a></div>
-<p>Choose a piece and press Play, or use the keyboard.</p>
+<p>Click the keys, or type A to L on your keyboard; Z and X change the octave. Or choose a piece and press Play.</p>
 <iframe id="plugin" title="Rosewood Strings, playable" src="https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-strings&amp;page=1" loading="lazy" allow="autoplay; midi; microphone"></iframe>
 <p style="margin-top:24px">Every string is a set of vibrating modes, and a bow sticks and slips on it as a real one does. <a href="https://github.com/k1ln/Rosewood/blob/main/factory/rosewood/README.md">How the model works, and where it still falls short</a></p>
 </section>
@@ -108,6 +108,14 @@ footer{border-top:1px solid var(--hair);padding-top:26px;padding-bottom:60px;fon
   var frame = document.getElementById("plugin"), now = "strings", links = document.querySelectorAll("[data-play]");
   window.addEventListener("message", function (e) {
     if (e.source === frame.contentWindow && e.data && e.data.type === "pageheight" && e.data.h > 200) frame.style.height = Math.min(4000, e.data.h) + "px";
+  });
+  // the letters are typed into this page, the plugin sits in a frame of its own
+  ["keydown", "keyup"].forEach(function (type) {
+    window.addEventListener(type, function (e) {
+      if (type === "keydown" && (e.metaKey || e.ctrlKey || e.altKey)) return;
+      var r = frame.getBoundingClientRect(); if (type === "keydown" && (r.bottom < 0 || r.top > innerHeight)) return;
+      frame.contentWindow.postMessage({ __vstai: 1, type: type, key: e.key, repeat: e.repeat }, "*");
+    });
   });
   links.forEach(function (a) {
     a.addEventListener("click", function (e) {

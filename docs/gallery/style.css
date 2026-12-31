@@ -93,7 +93,7 @@ html,body{height:100%}
 
 /* player */
 .player{max-width:1280px;margin:0 auto;padding:16px 20px 24px}
-.start{display:flex;align-items:center;justify-content:center;gap:16px;padding:0 0 14px}
+.start{display:flex;align-items:center;justify-content:center;gap:16px;min-height:62px;padding:0 0 14px}
 .start[hidden]{display:none}
 .start .muted{margin:0;font-size:13px}
 .inputbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
@@ -144,7 +144,8 @@ body.embed .deck{flex:0 0 auto;margin-bottom:0}
 body.embed .deck .scope canvas{height:56px}
 body.embed .key{height:78px}
 body.embed .key.black{height:50px}
-body.embed .start{position:absolute;top:7px;right:12px;padding:0;text-align:right;z-index:10}
+.start .btn[hidden]{display:none}
+body.embed .start{min-height:0;position:absolute;top:7px;right:12px;padding:0;text-align:right;z-index:10}
 body.embed .start .muted{display:none}
 body.embed .start .btn.big{font-size:13px;padding:7px 13px}
 body.embed .midibar{flex:0 0 auto;margin-bottom:0}

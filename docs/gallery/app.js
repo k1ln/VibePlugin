@@ -142,10 +142,11 @@ function render() {
 search.addEventListener("input", render);
 
 // forward computer-key play to the player iframe when the gallery (not the search
-// box) has focus — so A–K / Z–X reach the synth wherever you clicked.
+// box) has focus — so A–L / Z–X reach the synth wherever you clicked.
 function forwardKey(type) {
   return (e) => {
     if (document.activeElement === search) return;
+    if (type === "keydown" && (e.metaKey || e.ctrlKey || e.altKey)) return;
     const w = frame.contentWindow;
     if (w) w.postMessage({ __vstai: 1, type, key: e.key, repeat: e.repeat }, "*");
   };
