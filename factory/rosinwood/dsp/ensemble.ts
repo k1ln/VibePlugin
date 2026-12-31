@@ -357,6 +357,10 @@ function sound(id: i32, midi: f64, dyn: f64): void {
   const style = playStyle();
   let k = style == S_AHARM ? 4 : style == S_NHARM ? 2 : 1, low = midi - 12.0 * Math.log2(<f64>k);
   if (low < lowest) { k = 1; low = midi; }
+  if (k == 1 && !isPlucked(style) && style != S_BATT) {
+    const f = under(low, true); if (f) { f!.age = 0; startNote(f!, id, low, dyn, style, 1, true); return; }
+    const g = under(low, false); if (g) { const o = g!, n = pick(low); if (n != o) { n.age = 0; startNote(n, id, low, dyn, style, 1, false); release(o); return; } }
+  }
   const st = pick(low); st.age = 0;
   startNote(st, id, low, dyn, style, k, false);
 }
@@ -375,7 +379,8 @@ function give(sec: i32, id: i32, midi: f64, dyn: f64): void {
     if (COUNT[sec] == 1) {
       const style = playStyle(), bowed = !isPlucked(style) && style != S_BATT && style != S_SPIC && style != S_NHARM && style != S_AHARM;
       q.goOn();
-      if (nth == 1 && bowed && now - q.on > 0.06) { q.wait(id, midi, clamp(dyn, 0.0, 1.0)); continue; }
+      q.turn(); const sure = under(midi, true) != null || under(midi, false) != null; q.done();
+      if (nth == 1 && bowed && !sure && now - q.on > 0.06) { q.wait(id, midi, clamp(dyn, 0.0, 1.0)); continue; }
     }
     if (nth >= 2 && n > 1 && k % 2 != nth % 2) continue; // more than two tones at once: the desks divide them
     const p = players[first[sec] + k], alone = COUNT[sec] == 1;

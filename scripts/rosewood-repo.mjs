@@ -29,6 +29,6 @@ for (const f of files) {
   if (/\.(mjs|js|ts|py|sh|md|json|html|c|txt)$|\.gitignore$/.test(f)) { writeFileSync(out, name(readFileSync(from, "utf8"))); chmodSync(out, statSync(from).mode); } else copyFileSync(from, out);
 }
 writeFileSync(join(to, "README.md"), readFileSync(join(here, "factory/rosinwood/REPOSITORY.md"), "utf8"));
-writeFileSync(join(to, "package.json"), JSON.stringify({ name: "rosewood", private: true, type: "module", license: "AGPL-3.0-only", scripts: { build: "node factory/rosewood/pack.mjs", test: ["params", "strings", "playing", "ensemble"].map((t) => `node factory/rosewood/tests/${t}.mjs`).join(" && ") }, devDependencies: { assemblyscript: "^0.27.30" } }, null, 2) + "\n");
+writeFileSync(join(to, "package.json"), JSON.stringify({ name: "rosewood", private: true, type: "module", license: "MIT", scripts: { build: "node factory/rosewood/pack.mjs", test: ["params", "strings", "playing", "ensemble"].map((t) => `node factory/rosewood/tests/${t}.mjs`).join(" && ") }, devDependencies: { assemblyscript: "^0.27.30" } }, null, 2) + "\n");
 writeFileSync(join(to, ".gitignore"), "node_modules/\npackage-lock.json\n__pycache__/\n.DS_Store\n/audio/\n");
 console.log(`${files.length} files -> ${to}`);

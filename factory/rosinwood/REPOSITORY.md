@@ -38,6 +38,6 @@ Please send changes there.
 
 ## Licences
 
-The code is under the AGPL-3.0 (`LICENSE`). Fonts: SIL OFL (`factory/rosewood/fonts`). The scores of Vivaldi and Bach were typeset for the
+The code is under the MIT licence (`LICENSE`). Fonts: SIL OFL (`factory/rosewood/fonts`). The scores of Vivaldi and Bach were typeset for the
 Mutopia Project and are under CC BY-SA 4.0, as are the MIDI files made from them; the Devil's Trill of 1798 was read from a print in the public domain.
 The recordings the model was fitted to are not part of this repository.

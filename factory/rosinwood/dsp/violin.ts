@@ -135,7 +135,7 @@ class Str {
   vb: f64 = 0; vbT: f64 = 0;       // speed
   fn_: f64 = 0; fnT: f64 = 0;      // normal force
   dir: f64 = 1;
-  temp: f64 = 0; bent_: f64 = 0; light: f64 = 1; slid: bool = false; // (temp: how warm the rosin is; how far it is bent, m; whether it slipped last)
+  temp: f64 = 0; bent_: f64 = 0; began: f64 = -1; light: f64 = 1; slid: bool = false; // (temp: how warm the rosin is; how far it is bent, m; whether it slipped last)
   noise: f64 = 0;
   noiseAmp: f64 = 0;
   rough: f64 = 0;      // unevenness of the friction itself (moves the string, adds no sound of its own)
@@ -532,6 +532,7 @@ function lot(key: i32, n: i32): f64 { let q: u32 = <u32>(key * 7919 + n + 1) * 0
 const ARMS: StaticArray<f64> = [1.7, 3.4, 0.55, 0.5, 1.4, 20.0]; // wave (dB), start of a phrase (dB), how much of it carries on, down against up (dB), swell of a long note (dB), dB from the softest to the loudest dynamic
 export function labArms(i: i32, v: f64): void { ARMS[i] = v; }
 class Arm {
+  m1: f64 = 0; m2: f64 = 0; // the two notes before
   key: i32 = 0; n: i32 = 0; wave: f64 = 0; down: bool = false; at: f64 = 0.1; used: f64 = 0; room: f64 = 0.5; midi: f64 = 69; speed: f64 = 1.0; weight: f64 = 1.0; since: f64 = 0;
   reset(): void { this.n = 0; this.wave = 0; this.down = false; this.at = 0.1; this.used = 0; this.speed = 1.0; this.weight = 1.0; this.since = 0; }
   stroke(turned: bool): void { // a new note; turned: with the bow going the other way
@@ -648,8 +649,13 @@ let lastGap: f64 = 0.3, lastMidi: f64 = 69.0;
 let uStroke: f64 = 0.0;
 const STROKE: StaticArray<f64> = [9.0, 7.0, 0.42, 0.22, 2.5, 2.0, -45.0, 1.0]; // dB below the crest at the start and at the end; where the crest is and how far that strays; made up for (dB); tone (dB an octave); how the old note dies (1/s); up-bow against down-bow
 export function labStroke(i: i32, v: f64): void { STROKE[i] = v; }
+// Only where the bow turns: in a trill or a slur one stroke goes on under the moving fingers, and at the very quickest the arm has no room for it either.
+let turned: bool = true;
+const TURN: StaticArray<f64> = [0.055, 0.035, 0.0]; // seconds a note where it begins, over how much it grows; share left under a slur
+export function labTurn(i: i32, v: f64): void { TURN[i] = v; }
+function strokes(gap: f64): f64 { return uStroke * (1.0 - lastRest) * (1.0 - smooth((gap - 0.14) / 0.16)) * smooth((gap - TURN[0]) / TURN[1]) * (turned ? 1.0 : TURN[2]); }
 function newStroke(st: Str): void {
-  st.qk = labRecorded || st.two ? 0.0 : uStroke * (1.0 - lastRest) * (1.0 - smooth((st.swL - 0.14) / 0.16));
+  st.qk = labRecorded || st.two ? 0.0 : strokes(st.swL);
   if (st.qk <= 0.0) { st.qk = 0.0; return; } // (nothing drawn by lot: without the knob every note is as it was)
   const up = st.dir > 0.0 ? STROKE[7] : -STROKE[7]; // an up-bow swells, a down-bow begins with the weight of the arm
   st.qkOn = STROKE[0] * clamp(1.0 + 0.9 * chance() + 0.2 * up, 0.15, 2.0);
@@ -759,14 +765,35 @@ function slideIn(st: Str, dist: f64, whole: f64, gap: f64, often: f64): void {
   slid++; st.sT = 0; st.sLen = Math.min(0.4 * gap, 0.05 + 0.07 * x + 0.008 * Math.abs(st.sOff)); st.cur = st.midi + st.sOff; st.glide = 0;
 }
 
+// A quick note that comes while the one before is still down, or just as it goes up, is the next one under the same bow, not a second tone of a chord: the
+// files of trills and runs let their notes overlap by some hundredths of a second, and each trill sounded as two strings at once (or as a stroke for every note).
+const UNDER: StaticArray<f64> = [0.025, 0.16, 2.6, 0.03, 1.0]; // seconds between two notes: less is a chord, more may be one; furthest step of a finger; how long after the key went up; on
+export function labUnder(i: i32, v: f64): void { UNDER[i] = v; }
+// the string whose finger moves (near), or the one the bow leaves for another (not near)
+function under(midi: f64, near: bool): Str | null {
+  const gap = now - lastOn; if (UNDER[4] < 0.5 || gap <= UNDER[0] || gap >= UNDER[1]) return null;
+  let f: Str | null = null, down = 0;
+  for (let i = 0; i < 4; i++) { const o = strings[i]; if (!o.active || isPlucked(o.style) || o.style == S_BATT || o.style == S_TREM || o.style == S_SPIC || o.harmonic != 1) continue;
+    if (o.held) down++;
+    if (o.began == lastOn && (o.held || (o.tRel >= 0.0 && o.tRel < UNDER[3] && near && Math.abs(midi - arm.m2) < 0.5))) f = o; }
+  if (!f) return null;
+  const o = f!, step = Math.abs(midi - o.midi);
+  if (near) return step > 0.5 && step < UNDER[2] && midi > 12.0 * Math.log2(unchecked(OPEN_HZ[o.idx]) / 440.0) + 68.6 ? f : null;
+  return down == 1 && o.held && step > 0.5 && lastGap > UNDER[0] && lastGap < UNDER[1] ? f : null; // (the second note of a broken chord comes after a rest or a long note)
+}
 function startNote(st: Str, id: i32, midi: f64, dyn: f64, style: i32, harmonic: i32, slur: bool): void {
   const wasStyle = st.style;
   // the key before is still down on this string and the finger moves: the same bow stroke goes on. If it was let go,
   // or the same note comes again, that is a new stroke: the bow turns round and the tone dips between the two.
   const ringing = st.active && st.held && !isPlucked(wasStyle) && wasStyle != S_BATT && Math.abs(midi - st.midi) > 0.5;
+  // two neighbours in turn, quicker than a bow could: a trill, on one bow, even where the file has a gap between its notes
+  const step = Math.abs(midi - arm.m1), trilling = Math.abs(midi - arm.m2) < 0.5 && step > 0.5 && step < 2.5 && now - lastOn < 0.095;
+  let slurred = ringing || trilling; // or the note just before is still held on the next string: a run under one bow
+  if (!slurred && now - lastOn > 0.03) for (let i = 0; i < 4; i++) { const o = strings[i]; if (o != st && o.held && o.active && Math.abs(o.t - (now - lastOn)) < 0.006) slurred = true; }
+  turned = !slurred; arm.m2 = arm.m1; arm.m1 = midi;
   st.id = id; st.held = true; st.style = style; st.dyn = dyn; st.harmonic = harmonic;
   st.fray = slur || st.tRel < 0.0 || st.tRel > 0.06 ? 0.0 : 0.5 * st.fray; // the same string goes on with the bow turned: what is left of the scratch falls into the turn
-  st.tip = Math.abs(luck());
+  st.tip = Math.abs(luck()); st.began = now - lastOn > 0.03 || slur ? now : lastOn;
   st.quiet = 0; st.tRel = -1.0; st.lasted = 0; st.hurry = false; st.damp = false; st.wish = natural(midi);
   for (let i = 0; i < 4; i++) { const o = strings[i]; if (o != st && o.active && o.tRel >= 0.0 && o.tRel < 0.15) moveOn(o, st); }
   if (slur && st.active && wasStyle == style && !isPlucked(style)) {
@@ -821,7 +848,7 @@ function startNote(st: Str, id: i32, midi: f64, dyn: f64, style: i32, harmonic: 
   st.tail = 0;
   if (st.active && !isPlucked(style) && style != S_BATT && !labRecorded) {
     // hand the old vibration over to the second plane, where it dies in some 25 ms
-    const r = Math.exp((ringing ? -40.0 : lerp(lerp(FLOW[0], FLOW[1], (1.0 - lastRest) * smooth((lastPace - 0.3) / 0.25)), STROKE[6], uStroke * (1.0 - lastRest) * (1.0 - smooth((lastGap - 0.14) / 0.16)))) * dt);
+    const r = Math.exp((ringing ? -40.0 : lerp(lerp(FLOW[0], FLOW[1], (1.0 - lastRest) * smooth((lastPace - 0.3) / 0.25)), STROKE[6], strokes(lastGap))) * dt);
     for (let m = 0; m < st.n; m++) {
       const g = st.w[m]; // as loud as it was sounding
       st.a2[m] = g * st.a[m] + (st.two ? st.a2[m] : 0.0); st.v2[m] = g * st.v[m] + (st.two ? st.v2[m] : 0.0);

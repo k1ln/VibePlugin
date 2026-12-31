@@ -254,6 +254,10 @@ export function noteOn(id: i32, freq: f32, velocity: f32): void {
   const s = playStyle(), bowed = !isPlucked(s) && s != S_BATT && s != S_SPIC && s != S_NHARM && s != S_AHARM;
   // a key that comes while another is down may be the next note under the same bow (the old key goes up a moment later)
   // or a second string sounding with the first: it waits a fortieth of a second to find out
+  if (bowed) {
+    const f = under(midi, true); if (f) { sound(id, midi, dyn, true, f); return; }
+    const g = under(midi, false); if (g) { sound(id, midi, dyn, false, null); if (g!.held && g!.id != id) release(g!); return; }
+  }
   if (down == 1 && bowed && now - lastOn > 0.06) { waitId = id; waitMidi = midi; waitDyn = dyn; waitTill = now + 0.025; return; }
   sound(id, midi, dyn, false, null);
 }
