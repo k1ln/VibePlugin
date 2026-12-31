@@ -200,3 +200,12 @@ button.row-dl:hover{background:transparent}
 .dl-menu a:hover{background:#1b2740}
 .dl-groups{max-height:min(70vh,420px);overflow-y:auto;text-align:left}
 .dl-os{padding:8px 10px 3px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+
+/* page=1: set into another web page, whose background shows through */
+html:has(body.page),body.page{background:transparent}
+body.page{--panel:rgba(14,8,6,.88);--line:rgba(207,212,220,.32);--text:#eef0f4;--muted:#b3b8c2;--accent:#cfd4dc}
+body.page>.bar{display:none}
+body.page .player{max-width:none;padding:0}
+body.page .btn,body.page .seg-btn,body.page .seg-sel,body.page .oct-btn{background:rgba(14,8,6,.88);border-color:var(--line);border-radius:0}
+body.page input[type=range]{accent-color:var(--accent)}
+body.page .guiwrap,body.page .deck .scope{border-radius:0}

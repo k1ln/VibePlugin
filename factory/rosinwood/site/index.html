@@ -29,6 +29,8 @@ header img{width:100%;height:auto}
 .go{display:flex;flex-wrap:wrap;gap:14px;margin-top:26px}
 .go a{padding:11px 22px;border:1px solid var(--silver);text-decoration:none;background:var(--night)}
 .go a:first-child{background:linear-gradient(174deg,#f7f8fa,#b9c0cb 60%,#8f97a3);color:#16090b}
+#plugin{display:block;width:100%;height:2200px;border:0;background:transparent;color-scheme:normal}
+.go.pick{margin:12px 0 22px}.go.pick a{background:var(--night);color:var(--pale)}.go.pick a[aria-current]{background:linear-gradient(174deg,#f7f8fa,#b9c0cb 60%,#8f97a3);color:#16090b}
 .go a:hover{border-color:#fff;filter:brightness(1.12)}
 section{padding:34px 0 46px}
 .pieces{list-style:none;margin:0;padding:0;background:var(--night);border:1px solid var(--hair)}
@@ -55,7 +57,7 @@ footer{border-top:1px solid var(--hair);padding-top:26px;padding-bottom:60px;fon
 <header>
 <div><h1>Rosewood</h1>
 <p class="lead">A violin and a string orchestra, computed in real time from string, bow and wood. No samples.</p>
-<div class="go"><a href="#downloads">Download free</a><a href="https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-strings">Play Rosewood Strings</a><a href="https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-violin">Play Rosewood Violin</a></div></div>
+<div class="go"><a href="#downloads">Download free</a><a href="https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-strings" data-play="strings">Play Rosewood Strings</a><a href="https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-violin" data-play="violin">Play Rosewood Violin</a></div></div>
 <img class="roses" src="roses.svg" alt="">
 </header>
 <main>
@@ -66,15 +68,19 @@ footer{border-top:1px solid var(--hair);padding-top:26px;padding-bottom:60px;fon
 <li><div><h3>Bach, Air</h3><p>Three violins and cello</p></div><audio controls preload="none" src="audio/air.mp3" aria-label="Bach, Air"></audio></li>
 <li><div><h3>The Boatman</h3><p>Traditional, violin and strings</p></div><audio controls preload="none" src="audio/the-boatman.mp3" aria-label="The Boatman"></audio></li>
 </ul></section>
-<section id="instruments"><h2>Two instruments</h2>
+<section id="play"><h2>Play them here</h2>
 <div class="two">
-<article><a href="https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-violin"><img src="panel-violin.jpg" width="1280" height="860" alt="The panel of Rosewood Violin: playing styles, four strings, and silver knobs for bow, hand, wood and hall"></a><h3>Rosewood Violin</h3><p>One violin with 17 ways of playing, from sustained and tremolo to pizzicato and harmonics. Swell from very soft to very loud on a held note.</p><p><a href="https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-violin">Play the Violin in your browser</a></p></article>
-<article><a href="https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-strings"><img src="panel-strings.jpg" width="1280" height="860" alt="The panel of Rosewood Strings: the seats of the orchestra, playing styles, and silver knobs"></a><h3>Rosewood Strings</h3><p>A solo violin, two violin sections, violas, cellos and basses: 27 players, each with a hand and a sense of time of their own. Single chairs play chamber music.</p><p><a href="https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-strings">Play the Strings in your browser</a></p></article>
+<article><h3>Rosewood Violin</h3><p>One violin with 17 ways of playing, from sustained and tremolo to pizzicato and harmonics. Swell from very soft to very loud on a held note.</p></article>
+<article><h3>Rosewood Strings</h3><p>A solo violin, two violin sections, violas, cellos and basses: 27 players, each with a hand and a sense of time of their own. Single chairs play chamber music.</p></article>
 </div>
+<div class="go pick"><a href="https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-strings" data-play="strings" aria-current="true">Rosewood Strings</a><a href="https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-violin" data-play="violin">Rosewood Violin</a></div>
+<p>Choose a piece and press Play, or use the keyboard.</p>
+<iframe id="plugin" title="Rosewood Strings, playable" src="https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-strings&amp;page=1" loading="lazy" allow="autoplay; midi; microphone"></iframe>
 <p style="margin-top:24px">Every string is a set of vibrating modes, and a bow sticks and slips on it as a real one does. <a href="https://github.com/k1ln/Rosewood/blob/main/factory/rosewood/README.md">How the model works, and where it still falls short</a></p>
 </section>
 <section id="downloads"><h2>Downloads</h2>
 <p>Both plugins are free and open source. For most music programs, take VST3. Logic needs the Audio Unit. The app plays without any music program.</p>
+<p>For an orchestra in your music program, put Rosewood Strings on one track for each part and choose the section at the top of its panel: solo violin, violins I, violins II, violas, cellos or basses. On “All strings”, a single track plays the whole orchestra and each note goes to the sections that can reach it.</p>
 <div class="wide"><table><caption>Rosewood Strings</caption>
 <tr><th scope="row">macOS</th><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-macos-vst3.zip">VST3</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-macos-au.zip">Audio Unit</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-macos-clap.zip">CLAP</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-macos-lv2.zip">LV2</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-macos-app.zip">App</a></td></tr>
 <tr><th scope="row">Windows</th><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-windows-vst3.zip">VST3</a></td><td></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-windows-clap.zip">CLAP</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-windows-lv2.zip">LV2</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-windows-app.zip">App</a></td></tr>
@@ -97,5 +103,26 @@ footer{border-top:1px solid var(--hair);padding-top:26px;padding-bottom:60px;fon
 <p>Rosewood is under the MIT licence. <a href="https://github.com/k1ln/Rosewood">Source code</a>. Made with <a href="https://github.com/k1ln/VibePlugin">VibePlugin</a>.</p>
 <p>The scores of Vivaldi and Bach were typeset for the <a href="https://www.mutopiaproject.org">Mutopia Project</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; the recordings of them here are under the same licence.</p>
 </footer>
+<script>
+(function () {
+  var frame = document.getElementById("plugin"), now = "strings", links = document.querySelectorAll("[data-play]");
+  window.addEventListener("message", function (e) {
+    if (e.source === frame.contentWindow && e.data && e.data.type === "pageheight" && e.data.h > 200) frame.style.height = Math.min(4000, e.data.h) + "px";
+  });
+  links.forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      if (a.dataset.play !== now) {
+        now = a.dataset.play;
+        frame.contentWindow.location.replace(a.href + "&page=1");
+        frame.title = (now === "violin" ? "Rosewood Violin" : "Rosewood Strings") + ", playable";
+        links.forEach(function (b) { if (b.closest(".pick")) { if (b.dataset.play === now) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); } });
+      }
+      if (!a.closest(".pick")) document.getElementById("play").scrollIntoView();
+    });
+  });
+})();
+</script>
 </body>
 </html>

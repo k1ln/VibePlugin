@@ -11,6 +11,7 @@ const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const RENAMED = { "rosinwood-violin": "rosewood-violin", "rosinwood-strings": "rosewood-strings" }; // old links go on working
 const id = RENAMED[qs.get("id")] || qs.get("id") || "";
+const inPage = qs.get("page") === "1";        // set into another web page: no title bar, as tall as it needs
 const embed = qs.get("embed") === "1";       // embedded mode: slim chrome, GUI fills the pane
 const autostart = qs.get("autostart") === "1"; // begin audio immediately (uses sticky activation)
 const intro = qs.get("intro") === "1";         // homepage: the GUI runs a staged "build" animation
@@ -501,7 +502,7 @@ const SHIM = `<meta charset="utf-8"><meta name="viewport" content="width=device-
   setTimeout(endBoot, 6000);
   function post(m){ try{ m.__vstai=1; parent.postMessage(m,'*'); }catch(e){} }
   // how tall the whole GUI is, so that the page can give it the room
-  function size(){ var b=document.body; if(b) post({type:'size', h:Math.max(b.scrollHeight, document.documentElement.scrollHeight)}); }
+  function size(){ var b=document.body; if(b) post({type:'size', h:Math.max(b.scrollHeight, document.documentElement.scrollHeight), w:document.documentElement.scrollWidth}); }
   window.addEventListener('load', function(){ size(); setTimeout(size,400); setTimeout(size,1500); });
   var wide=innerWidth; window.addEventListener('resize', function(){ if(innerWidth!==wide){ wide=innerWidth; setTimeout(size,60); } });
   async function loadSample(file,onProgress){
@@ -579,13 +580,36 @@ function renderGui() {
 
 // The frame grows until the whole plugin is seen without scrolling inside it. It only ever grows, and only
 // a few times, because a GUI laid out in window heights would otherwise grow with its own frame for ever.
-let grown = 0;
-function fitGui(h) {
-  const f = $("gui"), want = Math.min(Math.ceil(+h) || 0, 3000);
-  if (intro || !want || want <= f.clientHeight + 2 || grown >= 6) return;
+let grown = 0, shrunk = 1;
+function fitGui(h, w) {
+  const f = $("gui"), wrap = $("guiWrap"), want = Math.min(Math.ceil(+h) || 0, 3000), room = wrap.clientWidth;
+  if (intro || !want) return;
+  // a phone: a GUI wider than the screen is laid out at the width it needs and made smaller as a whole
+  if (!embed && shrunk === 1 && room < 720 && w > room + 4) {
+    const wide = Math.min(1200, Math.max(720, Math.ceil(w)));
+    shrunk = room / wide; grown = 0;
+    f.style.cssText = `width:${wide}px;transform-origin:0 0;transform:scale(${shrunk})`;
+    wrap.style.minHeight = "0"; wrap.style.height = f.clientHeight * shrunk + "px";
+    return;                                   // it measures itself again at its new width
+  }
+  if (want <= f.clientHeight + 2 || grown >= 6) return;
   grown++;
-  if (embed) { document.body.classList.add("tall"); $("guiWrap").style.flexBasis = want + "px"; }
-  else f.style.height = want + "px";
+  if (embed) { document.body.classList.add("tall"); wrap.style.flexBasis = want + "px"; }
+  else { f.style.height = want + "px"; if (shrunk !== 1) wrap.style.height = want * shrunk + "px"; }
+}
+let lastWidth = innerWidth;
+window.addEventListener("resize", () => {
+  if (embed || innerWidth === lastWidth) return;
+  lastWidth = innerWidth;
+  if (shrunk === 1 && innerWidth > 760) { grown = 0; return; }
+  shrunk = 1; grown = 0; $("gui").style.cssText = ""; $("guiWrap").style.cssText = "";
+});
+
+// page=1: this page sits inside another one (Rosewood's own), which gives it the height it asks for
+if (inPage) {
+  document.body.classList.add("page");
+  const main = document.querySelector("main");   // the body itself is as tall as its frame
+  new ResizeObserver(() => parent.postMessage({ __vstai: 1, type: "pageheight", h: Math.ceil(main.getBoundingClientRect().height) + 4 }, "*")).observe(main);
 }
 
 window.addEventListener("message", (e) => {
@@ -604,7 +628,7 @@ window.addEventListener("message", (e) => {
     }
     return;
   }
-  if (m.type === "size") { fitGui(m.h); return; }
+  if (m.type === "size") { fitGui(m.h, m.w); return; }
   if (!node) {
     if (navigator.userActivation && navigator.userActivation.isActive && !embed) {   // a hand, not the plugin setting itself up
       if (m.type === "param") touched[m.i] = m.v;
