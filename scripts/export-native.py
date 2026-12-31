@@ -25,6 +25,9 @@ OS = {"Darwin": "macos", "Windows": "windows", "Linux": "linux"}[platform.system
 FORMATS = ["clap", "vst3", "lv2", "app"] + (["au"] if OS == "macos" else [])
 TARGETS = ["clap", "vst3", "lv2", "lv2ui", "lv2ttl", "standalone", "notices"] + (["auv2", "auv2_plist"] if OS == "macos" else [])
 
+# Plugins with releases of their own; everything else stays 1.0.0.
+VERSIONS = {"rosewood-violin": "1.1.0", "rosewood-strings": "1.1.0"}
+
 
 def run(*command, **more):
     return subprocess.run([str(c) for c in command], **more)
@@ -42,7 +45,7 @@ def prepare(hafen, plugins):
     for file in sorted(plugins.glob("*/plugin.json")):
         folder, slug = file.parent, file.parent.name
         m = json.loads(file.read_text(encoding="utf-8"))
-        m.update(vendor="VibePlugin", au_manufacturer="Vibp", version="1.0.0",
+        m.update(vendor="VibePlugin", au_manufacturer="Vibp", version=VERSIONS.get(slug, "1.0.0"),
                  id="com.vibeplugin." + re.sub(r"[^a-z0-9]", "", slug.lower()))
         m["name"] = m["name"].replace("&", "and")  # build commands do not survive an "&"
         # Two names that differ only in case or spaces would be one file on a Mac or on Windows.

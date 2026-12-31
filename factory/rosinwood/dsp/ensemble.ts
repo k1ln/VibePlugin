@@ -314,7 +314,7 @@ function controls(): void {
   uStart = (0.005 + 0.6 * start * start * start) / 2.3;
   uBite = 4.0 * <f64>params[P_BITE] * <f64>params[P_BITE];
   uVary = 2.0 * <f64>params[P_VARY]; uFrom = <f64>params[P_FROM]; uOften = <f64>params[P_OFTEN]; uAnswer = <f64>params[P_ANSWER]; uWide = <f64>params[P_WIDE];
-  uShine = labRecorded ? 0.0 : <f64>params[P_SHINE]; uStroke = labRecorded ? 0.0 : <f64>params[P_STROKE]; uArm = <f64>params[P_ARM]; uSlide = <f64>params[P_SLIDE]; uStage = <f64>params[P_STAGE]; uBond = <f64>params[P_BOND]; uPlane = <f64>params[P_PLANE]; uCatch = labRecorded ? 0.0 : <f64>params[P_CATCH]; uRosin = labRecorded ? 0.0 : <f64>params[P_ROSIN]; uRays = <f64>params[P_RAYS];
+  uShine = labRecorded ? 0.0 : <f64>params[P_SHINE]; uStroke = labRecorded ? 0.0 : <f64>params[P_STROKE]; uArm = <f64>params[P_ARM]; uTurn = Math.min(1.5, 2.0 * uArm); uSlide = <f64>params[P_SLIDE]; uStage = <f64>params[P_STAGE]; uBond = <f64>params[P_BOND]; uPlane = <f64>params[P_PLANE]; uCatch = labRecorded ? 0.0 : <f64>params[P_CATCH]; uRosin = labRecorded ? 0.0 : <f64>params[P_ROSIN]; uRays = <f64>params[P_RAYS];
   uBright = <f64>params[P_BRIGHT]; uRing = <f64>params[P_RING];
   uRes = 4.0 * <f64>params[P_RES] * <f64>params[P_RES];
   const knob = <f64>params[P_DYN];

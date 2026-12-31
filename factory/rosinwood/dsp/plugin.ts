@@ -1,8 +1,8 @@
 // ---- the plugin: controls, keys, strings, room --------------------------------
-const NUM_PARAMS: i32 = 40;
+const NUM_PARAMS: i32 = 41;
 const P_STYLE = 0, P_RES = 1, P_PRESS = 2, P_POS = 3, P_SPEED = 4, P_NOISE = 5, P_START = 6, P_RELEASE = 7;
 const P_VDEPTH = 8, P_VRATE = 9, P_BRIGHT = 10, P_SIZE = 11, P_HALL = 12, P_MODE = 13, P_LEVEL = 14, P_DYN = 15, P_BITE = 16, P_WIDTH = 17;
-const P_LATER = 18, P_VARY = 19, P_BODY = 20, P_LENGTH = 21, P_DAMP = 22, P_GRAIN = 23, P_RING = 24, P_SWING = 25, P_WARM = 26, P_FROM = 27, P_OFTEN = 28, P_ANSWER = 29, P_WIDE = 30, P_ARM = 31, P_SLIDE = 32, P_STAGE = 33, P_BOND = 34, P_PLANE = 35, P_CATCH = 36, P_ROSIN = 37, P_STROKE = 38, P_SHINE = 39;
+const P_TURN = 40, P_LATER = 18, P_VARY = 19, P_BODY = 20, P_LENGTH = 21, P_DAMP = 22, P_GRAIN = 23, P_RING = 24, P_SWING = 25, P_WARM = 26, P_FROM = 27, P_OFTEN = 28, P_ANSWER = 29, P_WIDE = 30, P_ARM = 31, P_SLIDE = 32, P_STAGE = 33, P_BOND = 34, P_PLANE = 35, P_CATCH = 36, P_ROSIN = 37, P_STROKE = 38, P_SHINE = 39;
 const echo = new Echoes();
 
 const inBuf: StaticArray<f32> = new StaticArray<f32>(MAX_FRAMES * 2);
@@ -147,7 +147,7 @@ function controls(): void {
   uLater = <f64>params[P_LATER];
   uVary = 2.0 * <f64>params[P_VARY]; uFrom = <f64>params[P_FROM]; uOften = <f64>params[P_OFTEN];
   uAnswer = <f64>params[P_ANSWER]; uWide = <f64>params[P_WIDE];
-  uShine = labRecorded ? 0.0 : <f64>params[P_SHINE]; uStroke = labRecorded ? 0.0 : <f64>params[P_STROKE]; uArm = <f64>params[P_ARM]; uSlide = <f64>params[P_SLIDE]; uStage = <f64>params[P_STAGE]; uBond = <f64>params[P_BOND]; uPlane = <f64>params[P_PLANE]; uCatch = labRecorded ? 0.0 : <f64>params[P_CATCH]; uRosin = labRecorded ? 0.0 : <f64>params[P_ROSIN]; bridge(0, 1.0, 55.0, 0.328);
+  uShine = labRecorded ? 0.0 : <f64>params[P_SHINE]; uStroke = labRecorded ? 0.0 : <f64>params[P_STROKE]; uArm = <f64>params[P_ARM]; uTurn = <f64>params[P_TURN]; uSlide = <f64>params[P_SLIDE]; uStage = <f64>params[P_STAGE]; uBond = <f64>params[P_BOND]; uPlane = <f64>params[P_PLANE]; uCatch = labRecorded ? 0.0 : <f64>params[P_CATCH]; uRosin = labRecorded ? 0.0 : <f64>params[P_ROSIN]; bridge(0, 1.0, 55.0, 0.328);
   uRelease = Math.pow(6.0, <f64>params[P_RELEASE] - 0.5);
   uVibDepth = wheel >= 0.0 ? wheel * 2.0 : <f64>params[P_VDEPTH];
   const knob = <f64>params[P_DYN];

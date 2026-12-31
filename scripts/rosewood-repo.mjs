@@ -32,7 +32,7 @@ for (const f of files) {
 // the web page (GitHub Pages, from docs) and the pieces to hear on it, out of the recordings in demo, if they are here
 const site = join(here, "factory/rosinwood/site"); for (const f of readdirSync(site)) copyFileSync(join(site, f), join(to, "docs", f)); writeFileSync(join(to, "docs/.nojekyll"), "");
 if (existsSync(kept)) renameSync(kept, audio); else mkdirSync(audio);
-for (const [f, out, from, long] of [["vivaldi-summer-presto-orchestra", "summer-presto"], ["tartini-devils-trill", "devils-trill", 795, 100], ["bach-air", "air"], ["folk-the-boatman", "the-boatman"]]) {
+for (const [f, out, from, long] of [["vivaldi-summer-presto-orchestra", "summer-presto"], ["tartini-devils-trill", "devils-trill", 795, 100], ["vivaldi-summer-whole", "summer-whole"], ["tartini-devils-trill-1798", "devils-trill-1798"], ["bach-air", "air"], ["folk-the-boatman", "the-boatman"]]) {
   const wav = join(here, "factory/rosinwood/demo", f + ".wav"); if (!existsSync(wav)) continue;
   execFileSync("ffmpeg", ["-v", "error", "-y", ...(long ? ["-ss", from, "-t", long] : []), "-i", wav, ...(long ? ["-af", `afade=t=in:d=0.3,afade=t=out:st=${long - 3}:d=3`] : []), "-map_metadata", "-1", "-b:a", "160k", join(audio, out + ".mp3")].map(String));
 }

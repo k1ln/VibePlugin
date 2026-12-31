@@ -81,6 +81,8 @@ class Str {
   hue0: StaticArray<f64> = new StaticArray<f64>(MAXM); turn: f64 = 0; slide: f64 = 0; arc: f64 = 0; // when it turns next; where the pitch leans to
   ease: f64 = 0; easeT: f64 = 0.3; // how much the stroke gives way after its crest, and how soon
   bend: f64 = 0; // how far vibrato has the pitch from the middle of the note, in semitones
+  passing: f64 = 0; ampNow: f64 = 0; trebleNow: f64 = 1.0; pressNow: f64 = 1.0; // gain and colour as they are, on the way from one note to the next
+  come: f64 = 1.0; comes: f64 = 0.045; toTurn: f64 = 0; give: f64 = 1.0; // the bow is about to turn on this held note: in how many seconds, how much of the tone is left meanwhile
   arm: f64 = 0; armQ: f64 = 0;   // slow and quicker drift of the stroke
   wanA: f64 = 0; wanB: f64 = 0;  // slow and quick unsteadiness of the scratch
   grain: f64 = 1.0;    // the same for the grain of the friction itself
@@ -533,14 +535,16 @@ const ARMS: StaticArray<f64> = [1.7, 3.4, 0.55, 0.5, 1.4, 20.0]; // wave (dB), s
 export function labArms(i: i32, v: f64): void { ARMS[i] = v; }
 class Arm {
   m1: f64 = 0; m2: f64 = 0; // the two notes before
+  drawn: f64 = 0; due: f64 = 0; // how long the bow has gone one way, and when it will be out
   key: i32 = 0; n: i32 = 0; wave: f64 = 0; down: bool = false; at: f64 = 0.1; used: f64 = 0; room: f64 = 0.5; midi: f64 = 69; speed: f64 = 1.0; weight: f64 = 1.0; since: f64 = 0;
-  reset(): void { this.n = 0; this.wave = 0; this.down = false; this.at = 0.1; this.used = 0; this.speed = 1.0; this.weight = 1.0; this.since = 0; }
+  reset(): void { this.drawn = 0; this.due = 0; this.n = 0; this.wave = 0; this.down = false; this.at = 0.1; this.used = 0; this.speed = 1.0; this.weight = 1.0; this.since = 0; }
   stroke(turned: bool): void { // a new note; turned: with the bow going the other way
     this.n++; this.since = 0;
     this.wave = ARMS[2] * this.wave + ARMS[0] * 1.3 * lot(this.key, this.n);
     if (lastRest > 0.5) { this.wave = -ARMS[1]; this.down = false; this.at = 0.1; } // lifted, and put down again near the frog
-    if (turned) { this.down = !this.down; this.used = 0; this.room = Math.max(0.15, this.down ? 0.95 - this.at : this.at - 0.05) * 0.62; this.speed = 1.0; }
+    if (turned) { this.drawn = 0; this.due = 0; this.turnBow(); }
   }
+  turnBow(): void { this.down = !this.down; this.used = 0; this.room = Math.max(0.15, this.down ? 0.95 - this.at : this.at - 0.05) * 0.62; this.speed = 1.0; }
   run(h: f64, speed: f64): void {
     this.since += h; const d = Math.abs(speed) * h; this.used += d;
     this.at = clamp(this.at + (this.down ? d : -d) / 0.62, 0.02, 0.98);
@@ -801,6 +805,7 @@ function startNote(st: Str, id: i32, midi: f64, dyn: f64, style: i32, harmonic: 
     hand(st, midi, dyn, midi - st.midi, lastGap, false);
     st.midi = midi;
     const dist = midi - st.cur;
+    st.passing = 0.04;
     st.env = Math.min(st.env, 0.62); // the finger comes down: the tone gives way for a moment
     st.tauB = 0.025;
     if (now - lastOn > 0.03) arm.stroke(false); arm.midi = midi; st.sLen = 0;
@@ -847,19 +852,9 @@ function startNote(st: Str, id: i32, midi: f64, dyn: f64, style: i32, harmonic: 
   st.biteLp = 0.022 * Math.exp(0.4 * human * chance()) * (0.5 + 0.5 * lastPace);
   st.tail = 0;
   if (st.active && !isPlucked(style) && style != S_BATT && !labRecorded) {
-    // hand the old vibration over to the second plane, where it dies in some 25 ms
-    const r = Math.exp((ringing ? -40.0 : lerp(lerp(FLOW[0], FLOW[1], (1.0 - lastRest) * smooth((lastPace - 0.3) / 0.25)), STROKE[6], strokes(lastGap))) * dt);
-    for (let m = 0; m < st.n; m++) {
-      const g = st.w[m]; // as loud as it was sounding
-      st.a2[m] = g * st.a[m] + (st.two ? st.a2[m] : 0.0); st.v2[m] = g * st.v[m] + (st.two ? st.v2[m] : 0.0);
-      st.c2[m] = st.c[m] * r; st.s2[m] = st.s[m] * r;
-      if (st.plane) { st.a2[m] += TWIST[0] * uPlane * g * st.a3[m]; st.v2[m] += TWIST[0] * uPlane * g * st.v3[m]; st.a3[m] = 0; st.v3[m] = 0; }
-      st.a[m] = 0; st.v[m] = 0;
-    }
-    st.tn = st.n;
-    st.tail = <i32>(0.2 / dt);
+    carry(st, ringing ? -40.0 : lerp(lerp(FLOW[0], FLOW[1], (1.0 - lastRest) * smooth((lastPace - 0.3) / 0.25)), STROKE[6], strokes(lastGap)));
   }
-  st.active = true;
+  st.active = true; st.toTurn = 0.0; st.come = 1.0;
   st.dynNow = leaned(st);
   const fresh = st.tail == 0;
   st.midi = midi; st.cur = midi; st.glide = 0; st.bent = 0; st.sLen = 0;
@@ -949,7 +944,52 @@ function startNote(st: Str, id: i32, midi: f64, dyn: f64, style: i32, harmonic: 
     const settled = style == S_PONT ? 0.1 : style == S_TREM ? 0.65 : 1.0;
     const given = settled * (1.0 - st.own);
     helmholtz(st, st.vb * given);
+    const soft = lerp(ONSET[0], ONSET[1], lastRest); if (soft > 0.0) { st.come = 0.0; st.comes = soft; }
   }
+}
+// A stroke must not begin from one sample to the next, or it clicks, most on high notes: it fades in over this time (s) while the one before dies; following on, after a rest
+const ONSET: StaticArray<f64> = [0.008, 0.012];
+export function labOnset(a: f64, b: f64): void { ONSET[0] = a; ONSET[1] = b; }
+
+// hand the old vibration over to the second plane, where it dies in some 25 ms
+function carry(st: Str, rate: f64): void {
+  const r = Math.exp(rate * dt);
+  for (let m = 0; m < st.n; m++) {
+    const g = st.w[m]; // as loud as it was sounding
+    st.a2[m] = g * st.a[m] + (st.two ? st.a2[m] : 0.0); st.v2[m] = g * st.v[m] + (st.two ? st.v2[m] : 0.0);
+    st.c2[m] = st.c[m] * r; st.s2[m] = st.s[m] * r;
+    if (st.plane) { st.a2[m] += TWIST[0] * uPlane * g * st.a3[m]; st.v2[m] += TWIST[0] * uPlane * g * st.v3[m]; st.a3[m] = 0; st.v3[m] = 0; }
+    st.a[m] = 0; st.v[m] = 0;
+  }
+  st.tn = st.n;
+  st.tail = <i32>(0.2 / dt);
+}
+
+// ---- the bow runs out -----------------------------------------------------------
+// No bow is endless: on a held note it has to turn, the louder the sooner. Violinists playing alone (fit/bowturn.py, the same key twice without a rest): the tone
+// gives way by some 5 dB for 65 ms, a quarter of the changes by less than 2.5 dB, the high overtones a little more, and hardly any scratch. The bow slows down,
+// turns, and the string takes up the motion the other way round while the old one dies. In a section everybody turns when their own bow is out.
+let uTurn: f64 = 0.0; // 0: a bow without end; 1: as measured
+const BOWS: StaticArray<f64> = [6.0, 2.6, 0.2, 6.5, 0.5, 0.05, 0.06, 0.025, 0.018]; // seconds a bow lasts, very soft and very loud, how much that differs; how far the tone gives way (dB) and how much that differs; how long before and after the turn (s); how fast the old motion dies and the new one comes (s)
+export function labBows(i: i32, v: f64): void { BOWS[i] = v; }
+let bowSeed: u32 = 0x51ed270b; // its own luck, so that nothing else in the playing changes
+function bowLuck(): f64 { let q: f64 = 0; for (let i = 0; i < 3; i++) { bowSeed ^= bowSeed << 13; bowSeed ^= bowSeed >>> 17; bowSeed ^= bowSeed << 5; q += <f64><i32>bowSeed * 4.656612873077393e-10; } return q; } // about -2..2, mostly within 1
+function endless(s: i32): bool { return s == S_TREM || s == S_SPIC || s == S_STAC || s == S_MART || s == S_BATT || isPlucked(s); }
+function runOut(st: Str, h: f64): void { // the string that leads: is the bow at its end?
+  arm.drawn += h;
+  if (arm.due <= 0.0) arm.due = lerp(BOWS[0], BOWS[1], st.dynNow) * (lowest < 40.0 ? 0.75 : 1.0) * Math.exp(BOWS[2] * (1.0 + crowd) * bowLuck());
+  if (arm.drawn < arm.due || st.t < 0.5 || st.sLen > 0.0 || st.glide > 0.0) return;
+  arm.drawn = 0.0; arm.due = 0.0;
+  const give = Math.pow(10.0, -Math.min(12.0, uTurn * BOWS[3] * Math.exp(BOWS[4] * bowLuck())) / 20.0);
+  for (let i = 0; i < 4; i++) { const o = strings[i]; if (o.active && o.held && !endless(o.style)) { o.give = give; o.toTurn = BOWS[5]; } } // both notes of a chord hang on one bow
+}
+function turnRound(st: Str): void {
+  carry(st, -1.0 / BOWS[7]); st.come = 0.0; st.comes = 2.5 * BOWS[8]; // one motion fades into the other; both at full level or a cut would click
+  st.dir = -st.dir; st.vb = -st.vb; st.tauB = BOWS[6];
+  st.lastSlip = -1.0; st.clock = 0; st.slipping = false; st.stuck = 0;
+  if (st.chord == null) arm.turnBow(); // (once for both notes of a chord; not before, or speed and weight would jump while the old stroke still sounds)
+  st.bent_ = -st.bent_; st.fA = 0.0; st.fB = 0.0; st.fM = 0.0; st.pull = 0.0; // the hair leans the other way
+  helmholtz(st, st.vb);
 }
 
 // Put the string into the motion it settles to under the bow (Helmholtz: one corner running round it,
@@ -1037,6 +1077,8 @@ function control(st: Str): void {
 
   // seamless dynamics: the bow moves to a new dynamic in about a twentieth of a second
   if (uArm > 0.0 && st.held && !one) arm.run(h, st.vb);
+  if (uTurn > 0.0 && st.held && !one && !labRecorded && !endless(s)) runOut(st, h);
+  if (st.toTurn > 0.0) { st.toTurn -= h; if (releasing || st.toTurn <= 0.0) { st.toTurn = 0.0; if (!releasing) turnRound(st); } }
   const wish = leaned(st);
   if (Math.abs(wish - st.dynNow) > 1e-4) {
     st.dynNow += (wish - st.dynNow) * clamp(h / 0.05, 0.0, 1.0);
@@ -1067,6 +1109,7 @@ function control(st: Str): void {
       // a quick stroke is let go before the next one: the tone sinks by some 5 dB while the bow turns (fit/changes.py, the soloist of the Summer)
       const lets = releasing && s != S_TREM ? LETGO[0] * (1.0 - st.pace) : 0.0;
       if (lets > 0.0) st.env += (1.0 - lets - st.env) * (1.0 - Math.exp(-h / LETGO[1]));
+      else if (st.toTurn > 0.0) st.env += (st.give - st.env) * (1.0 - Math.exp(-h * 7.0 * smooth(1.0 - st.toTurn / BOWS[5]) / BOWS[5]));
       else st.env += (1.0 - st.env) * (1.0 - Math.exp(-h / Math.max(0.0015, st.tauB)));
       // a low string would lag many periods behind the bow and quick notes be over before they are heard
       st.grow = Math.pow(st.env / was, (1.0 - (st.t < CATCH[5] ? st.own : 0.0)) / <f64>CTRL);
@@ -1222,7 +1265,12 @@ function runString(st: Str, out: StaticArray<f64>, frames: i32, from: i32, to: i
   const ta = st.ta, tv = st.tv, tc = st.tc, ts = st.ts, tph = st.tph;
   const w = st.w, pre = st.pre;
   if (from == 0) prepare(st);
-  const hq = 1.5, amp = unchecked(pre[0]), lp = unchecked(pre[1]), hairLp = unchecked(pre[2]), shelfK = unchecked(pre[3]), treble = unchecked(pre[4]), pressK = unchecked(pre[5]), round = unchecked(pre[6]), quiet = unchecked(pre[7]), hg = unchecked(pre[8]), ha = unchecked(pre[9]), airK = unchecked(pre[10]), topK = unchecked(pre[13]), topG = unchecked(pre[14]), og = unchecked(pre[15]), oa = unchecked(pre[16]), ok = unchecked(pre[17]);
+  const hq = 1.5, ampTo = unchecked(pre[0]), lp = unchecked(pre[1]), hairLp = unchecked(pre[2]), shelfK = unchecked(pre[3]), trebleTo = unchecked(pre[4]), pressTo = unchecked(pre[5]), round = unchecked(pre[6]), quiet = unchecked(pre[7]), hg = unchecked(pre[8]), ha = unchecked(pre[9]), airK = unchecked(pre[10]), topK = unchecked(pre[13]), topG = unchecked(pre[14]), og = unchecked(pre[15]), oa = unchecked(pre[16]), ok = unchecked(pre[17]);
+  // loudness and colour belong to the note: while the one before is still dying away on this string they go over to the new ones, or it would jump and click
+  const soften = ONSET[0] > 0.0 && (st.tail > 0 || st.passing > 0.0) && !st.two && st.ampNow > 0.0;
+  const softK = 1.0 - Math.exp(-1.0 / (0.004 * sr));
+  if (!soften) { st.ampNow = ampTo; st.trebleNow = trebleTo; st.pressNow = pressTo; }
+  let amp = st.ampNow, treble = st.trebleNow, pressK = st.pressNow;
   let bright = unchecked(pre[11]), peak = unchecked(pre[12]), kicked = 0.0;
   for (let i = from; i < to; i++) {
     if ((i & (CTRL - 1)) == 0) {
@@ -1233,7 +1281,7 @@ function runString(st: Str, out: StaticArray<f64>, frames: i32, from: i32, to: i
       if (!st.two) sway(st, false);
       hill(st);
     }
-    const n = st.n, nt = st.nt, grow = labRecorded ? 1.0 : st.grow;
+    const n = st.n, nt = st.nt, grow = labRecorded ? 1.0 : st.grow, comeK = dt / st.comes;
     // free motion of all modes, and the string speed under the bow
     let vh = 0.0, br = 0.0, pulls = 0.0;
     { // two overtones at a time, with sums of their own: a processor adds the pairs side by side
@@ -1252,6 +1300,7 @@ function runString(st: Str, out: StaticArray<f64>, frames: i32, from: i32, to: i
       }
       vh += vh1; br += br1; pulls += pulls1; kicked = 0.0;
     }
+    if (st.come < 1.0) { st.come = Math.min(1.0, st.come + comeK); br *= smooth(st.come); } // only the new stroke fades in, the old one is still sounding
     if (st.two) {
       for (let m = 0; m < n; m++) {
         const am = unchecked(a2[m]), vm = unchecked(v2[m]), cm = unchecked(c2[m]), sm = unchecked(s2[m]);
@@ -1423,6 +1472,7 @@ function runString(st: Str, out: StaticArray<f64>, frames: i32, from: i32, to: i
       }
       st.rise += (1.0 - st.rise) * st.riseK;
       const raw = br + knock + st.slipNoise * 0.12 / st.z;
+      if (soften) { amp += (ampTo - amp) * softK; treble += (trebleTo - treble) * softK; pressK += (pressTo - pressK) * softK; }
       st.shelf += (raw - st.shelf) * shelfK;
       let z = st.shelf + (raw - st.shelf) * treble;
       st.top1 += (z - st.top1) * topK;
@@ -1449,6 +1499,8 @@ function runString(st: Str, out: StaticArray<f64>, frames: i32, from: i32, to: i
       frame++;
     }
   }
+  if (st.passing > 0.0) st.passing -= <f64>(to - from) / <f64>over / sr;
+  if (soften) { st.ampNow = amp; st.trebleNow = treble; st.pressNow = pressK; }
   if (kicked != 0.0) for (let m = 0; m < st.n; m++) unchecked(a[m] -= kicked);
   unchecked(pre[11] = bright); unchecked(pre[12] = peak);
   if (to < frames * over) return;
