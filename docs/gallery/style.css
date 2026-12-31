@@ -204,9 +204,39 @@ button.row-dl:hover{background:transparent}
 
 /* page=1: set into another web page, whose background shows through */
 html:has(body.page),body.page{background:transparent}
-body.page{--panel:rgba(14,8,6,.88);--line:rgba(207,212,220,.32);--text:#eef0f4;--muted:#b3b8c2;--accent:#cfd4dc}
 body.page>.bar{display:none}
 body.page .player{max-width:none;padding:0}
-body.page .btn,body.page .seg-btn,body.page .seg-sel,body.page .oct-btn{background:rgba(14,8,6,.88);border-color:var(--line);border-radius:0}
-body.page input[type=range]{accent-color:var(--accent)}
-body.page .guiwrap,body.page .deck .scope{border-radius:0}
+
+/* Rosewood's plugins: black and silver, as their own panels are */
+@font-face{font-family:"RW Text";src:url(rw-text.woff2) format("woff2");font-weight:600;font-display:swap}
+body.silver{--bg:#140709;--bg2:#160b0c;--panel:rgba(14,8,6,.88);--line:rgba(207,212,220,.36);--text:#eef0f4;--muted:#b9bec8;--accent:#cfd4dc;--synth:#e9ecf1;
+  --leaf:linear-gradient(172deg,#fbfcfd,#c6cbd4 42%,#8d94a0 58%,#dfe3e9);color-scheme:dark;accent-color:#cfd4dc;font-family:"RW Text",Georgia,serif;font-weight:600}
+html:has(body.silver:not(.page):not(.embed)),body.silver:not(.page):not(.embed){background:#140709}
+body.silver .bar{background:rgba(14,6,7,.86)}
+body.silver button,body.silver select,body.silver .btn{font-family:inherit;font-weight:600}
+body.silver .badge.synth{color:#e9ecf1;border-color:var(--line)}
+body.silver .btn,body.silver .seg-btn,body.silver .seg-sel,body.silver .oct-btn{background:rgba(14,8,6,.88);border:1px solid var(--line);border-radius:0;color:var(--text);font-size:15px}
+body.silver .btn:hover,body.silver .seg-btn:hover:enabled,body.silver .oct-btn:hover{border-color:#fff}
+body.silver .btn.big,body.silver #midiPlay{background:var(--leaf);color:#150b08;border-color:#cfd4dc}
+body.silver .btn.big{font-size:18px}
+body.silver .muted,body.silver .small,body.silver .status{font-size:15px}
+body.silver .midilist li,body.silver .guiwrap,body.silver .deck .scope,body.silver .dl-menu{border-radius:0}
+body.silver .midilist li{font-size:15px;background:rgba(14,8,6,.88)}
+body.silver .midilist .count{font-size:14px}
+body.silver .midilist .dot{background:#4a4448}
+body.silver .dl-menu{background:#160b0c} body.silver .dl-menu a:hover{background:#2c1d1c}
+body.silver .deck .scope{background:rgba(9,3,4,.86)}
+body.silver .deck .scope .cap,body.silver .oct-label{font:600 14px "RW Text",Georgia,serif;letter-spacing:0;text-transform:none}
+body.silver .key{background:linear-gradient(#070405,#171012 86%,#2c2326);border-color:#57494d;border-radius:0;color:#cfd4dc;font-size:13px}
+body.silver .key.black{background:linear-gradient(100deg,#7b818c,#fbfcfd 38%,#b9bfc9 60%,#6d737e);border-color:#1a0d0f}
+body.silver .key.down{background:var(--leaf);color:#150b08}
+body.silver .key.black.down{background:#fff}
+body.silver input[type=checkbox]{appearance:none;-webkit-appearance:none;width:16px;height:16px;margin:0;flex:none;border:1px solid #cfd4dc;background:#0d0506;cursor:pointer;display:grid;place-items:center}
+body.silver input[type=checkbox]:checked{background:var(--leaf)}
+body.silver input[type=checkbox]:checked::after{content:"";width:4px;height:8px;border:solid #150b08;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+body.silver input[type=range]{appearance:none;-webkit-appearance:none;height:20px;background:transparent;cursor:pointer;vertical-align:middle}
+body.silver input[type=range]::-webkit-slider-runnable-track{height:3px;background:linear-gradient(90deg,#8d94a0,#e9ecf1)}
+body.silver input[type=range]::-moz-range-track{height:3px;background:linear-gradient(90deg,#8d94a0,#e9ecf1)}
+body.silver input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:18px;margin-top:-7.5px;background:var(--leaf);border:1px solid #1a0d0f;border-radius:0}
+body.silver input[type=range]::-moz-range-thumb{width:12px;height:18px;background:var(--leaf);border:1px solid #1a0d0f;border-radius:0}
+body.silver :focus-visible{outline:2px solid #fff;outline-offset:2px}

@@ -16,6 +16,11 @@ const embed = qs.get("embed") === "1";       // embedded mode: slim chrome, GUI 
 const autostart = qs.get("autostart") === "1"; // begin audio immediately (uses sticky activation)
 const intro = qs.get("intro") === "1";         // homepage: the GUI runs a staged "build" animation
 
+// Rosewood is black and silver, and so is everything around it
+const silver = id.startsWith("rosewood-");
+if (silver) document.body.classList.add("silver");
+const INK = silver ? { line: "#e9ecf1", low: "#6d737e", high: "#f7f8fa" } : { line: "#4f8dff", low: "#3a63d6", high: "#9d7bff" };
+
 let ctx, node, meta, wasmBytes;
 let inputNode = null;        // current effect input source feeding `node`
 let onSequence = null;       // the MIDI panel's listener for the worklet's playback messages
@@ -283,9 +288,9 @@ function startScope() {
     let w = osc.width, h = osc.height; oc.clearRect(0, 0, w, h);
     oc.strokeStyle = "rgba(255,255,255,.06)"; oc.lineWidth = 1;
     oc.beginPath(); oc.moveTo(0, h / 2); oc.lineTo(w, h / 2); oc.stroke();
-    oc.strokeStyle = "#4f8dff"; oc.lineWidth = 1.6 * dpr; oc.beginPath();
+    oc.strokeStyle = INK.line; oc.lineWidth = 1.6 * dpr; oc.beginPath();
     for (let i = 0; i < T.length; i++) { const x = i / (T.length - 1) * w, y = h / 2 - T[i] * h * 0.46; i ? oc.lineTo(x, y) : oc.moveTo(x, y); }
-    oc.shadowColor = "#4f8dff"; oc.shadowBlur = 8 * dpr; oc.stroke(); oc.shadowBlur = 0;
+    oc.shadowColor = INK.line; oc.shadowBlur = 8 * dpr; oc.stroke(); oc.shadowBlur = 0;
 
     // spectrum (EQ), log-grouped bars
     w = eq.width; h = eq.height; ec.clearRect(0, 0, w, h);
@@ -295,7 +300,7 @@ function startScope() {
       const b = Math.max(a + 1, (lo * Math.pow(hi / lo, (i + 1) / NF)) | 0);
       let mx = 0; for (let j = a; j < b && j < F.length; j++) if (F[j] > mx) mx = F[j];
       const bh = (mx / 255) * h * 0.95, x = i * bw;
-      const g = ec.createLinearGradient(0, h, 0, h - bh); g.addColorStop(0, "#3a63d6"); g.addColorStop(1, "#9d7bff");
+      const g = ec.createLinearGradient(0, h, 0, h - bh); g.addColorStop(0, INK.low); g.addColorStop(1, INK.high);
       ec.fillStyle = g; ec.fillRect(x + 0.5, h - bh, bw - 1.2, bh);
     }
   }
