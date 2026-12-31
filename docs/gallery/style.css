@@ -92,9 +92,10 @@ html,body{height:100%}
 }
 
 /* player */
-.player{max-width:1000px;margin:0 auto;padding:24px 20px}
-.start{text-align:center;padding:60px 0}
-.start .muted{margin-top:12px;font-size:13px}
+.player{max-width:1280px;margin:0 auto;padding:16px 20px 24px}
+.start{display:flex;align-items:center;justify-content:center;gap:16px;padding:0 0 14px}
+.start[hidden]{display:none}
+.start .muted{margin:0;font-size:13px}
 .inputbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .seg-btn{padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);
   color:var(--muted);font-size:13px;cursor:pointer}
@@ -150,12 +151,16 @@ body.embed .midibar{flex:0 0 auto;margin-bottom:0}
 body.embed .midilist{max-height:58px}
 body.embed .guiwrap{flex:1 1 0;min-height:0;border-radius:12px;border:0}
 body.embed .guiwrap iframe{height:100%}
+/* a plugin taller than the pane: the pane scrolls as one, so the plugin is not squeezed into what the controls leave over */
+body.embed.tall .player{overflow-y:auto;scrollbar-gutter:stable}
+body.embed.tall .guiwrap{flex-grow:0;flex-shrink:0}
 body.embed .keys{margin:0;justify-content:center}
 body.embed .status{flex:0 0 auto;padding:0 8px}
 /* .deck/.inputbar set display:flex, which (author > UA) overrides the [hidden]
    attribute — so make hidden actually hide them (intro keeps the deck back; and
    synths no longer show the effect-only input bar). */
-body.embed .deck[hidden], body.embed .inputbar[hidden]{display:none}
+.deck[hidden], .inputbar[hidden]{display:none}
+@media(max-width:760px){ body:not(.embed)>.bar{flex-wrap:wrap} .bar .dls{flex-wrap:wrap} }
 
 /* top deck: oscilloscope + spectrum + keyboard, side by side */
 .deck{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch;margin-bottom:14px}

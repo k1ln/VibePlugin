@@ -86,7 +86,14 @@ async function boot() {
     }).then((listener) => { onSequence = listener; }, (e) => setStatus("MIDI: " + e.message));
   }
 
-  if (embed) {
+  if (!embed) {
+    // on its own page the plugin is there at once; touching it starts the sound
+    $("guiWrap").hidden = false;
+    renderGui();
+    $("deck").hidden = false;
+    populatePresetSelect();
+    if (meta.isInstrument) { $("kbdWrap").hidden = false; buildKeyboard(); updateOctaveLabel(); }
+  } else {
     document.body.classList.add("embed");
     if (autostart) {
       // selected from the gallery: bring up audio right away (sticky activation
@@ -137,6 +144,7 @@ function applyPreset(i) {
 }
 // an example piece may bring its own knob settings ("params" in midi/index.json); the next piece gets the defaults back
 let pieceSettings = {};
+let touched = {};            // knobs turned before the engine was there
 function useSettings(values) {
   const back = {};
   for (const i of Object.keys(pieceSettings)) { const p = (meta.params || []).find((q) => q.index === +i); if (p) back[i] = p.default; }
@@ -145,6 +153,7 @@ function useSettings(values) {
 }
 function sendSettings(values) {
   if (!Object.keys(values).length) return;
+  for (const i of Object.keys(values)) delete touched[i];
   if (node) for (const [i, v] of Object.entries(values)) node.port.postMessage({ type: "param", i: +i, v: +v });
   postToGui({ type: "vstai:params", values });
 }
@@ -214,7 +223,10 @@ async function bootAudio() {
   analyser.connect(ctx.destination);
   startScope();
   node.port.postMessage({ type: "load", wasm: wasmBytes, sampleRate: ctx.sampleRate, channels: 2 });
+  const early = touched;
   sendSettings(pieceSettings);
+  for (const [i, v] of Object.entries(early)) node.port.postMessage({ type: "param", i: +i, v });
+  touched = {};
 
   $("guiWrap").hidden = false;
   renderGui();
@@ -488,6 +500,10 @@ const SHIM = `<meta charset="utf-8"><meta name="viewport" content="width=device-
   window.addEventListener('keydown',     endBoot, true);
   setTimeout(endBoot, 6000);
   function post(m){ try{ m.__vstai=1; parent.postMessage(m,'*'); }catch(e){} }
+  // how tall the whole GUI is, so that the page can give it the room
+  function size(){ var b=document.body; if(b) post({type:'size', h:Math.max(b.scrollHeight, document.documentElement.scrollHeight)}); }
+  window.addEventListener('load', function(){ size(); setTimeout(size,400); setTimeout(size,1500); });
+  var wide=innerWidth; window.addEventListener('resize', function(){ if(innerWidth!==wide){ wide=innerWidth; setTimeout(size,60); } });
   async function loadSample(file,onProgress){
     if(!file) throw new Error('No file given.');
     var AC=window.AudioContext||window.webkitAudioContext; if(!AC) throw new Error('No AudioContext.');
@@ -561,6 +577,17 @@ function renderGui() {
   f.srcdoc = doc;
 }
 
+// The frame grows until the whole plugin is seen without scrolling inside it. It only ever grows, and only
+// a few times, because a GUI laid out in window heights would otherwise grow with its own frame for ever.
+let grown = 0;
+function fitGui(h) {
+  const f = $("gui"), want = Math.min(Math.ceil(+h) || 0, 3000);
+  if (intro || !want || want <= f.clientHeight + 2 || grown >= 6) return;
+  grown++;
+  if (embed) { document.body.classList.add("tall"); $("guiWrap").style.flexBasis = want + "px"; }
+  else f.style.height = want + "px";
+}
+
 window.addEventListener("message", (e) => {
   const m = e.data; if (!m || !m.__vstai) return;
   // computer-key play forwarded from the GUI iframe or the gallery parent
@@ -577,7 +604,14 @@ window.addEventListener("message", (e) => {
     }
     return;
   }
-  if (!node) return;
+  if (m.type === "size") { fitGui(m.h); return; }
+  if (!node) {
+    if (navigator.userActivation && navigator.userActivation.isActive && !embed) {   // a hand, not the plugin setting itself up
+      if (m.type === "param") touched[m.i] = m.v;
+      if (!ctx) start();
+    }
+    return;
+  }
   if (m.type === "param") node.port.postMessage({ type: "param", i: m.i, v: m.v });
   else if (m.type === "note") node.port.postMessage({ type: "note", on: m.on, note: m.note, vel: m.vel });
   else if (m.type === "sample") node.port.postMessage({ type: "sample", channels: m.channels, frames: m.frames, rate: m.rate, data: m.data }, [m.data.buffer]);
