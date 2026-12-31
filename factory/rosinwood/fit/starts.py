@@ -1,42 +1,45 @@
-"""How clean quick notes begin: level per band through the first 90 ms, against the note's own middle, and how regular the string swings.
-A scratch shows as treble that comes before or above the tone, and as periods that do not repeat.
-Usage: starts.py <folder with many.py's recordings> [wasm]     recordings of one violin alone only
+"""How a note begins and how far the sound gives way before it: violinists playing Bach alone against the plugin playing the same bars at the same moments.
+
+    python3 fit/starts.py <vib> <bach violin audio> <wasm> "7=0.25" "7=0.65,58=0.2" ...
+Level of the note's own first four overtones and of everything above 3 kHz, dB against the note once it stands (0.15 to 0.3 s), 10, 20, 40 and 80 ms
+after the new pitch is first heard (-20 dB); and the dip of the whole sound at the change, against the quieter of the two notes.
 """
-import sys
-from pathlib import Path
-sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent)]
-import env, numpy as np, data, many
-SR = 44100; T = (0, .01, .02, .03, .045, .06, .08); B = ((180, 1500), (1500, 3000), (3000, 6000), (6000, 11000)); w = np.hanning(1100); F = np.fft.rfftfreq(4096, 1 / SR)
-def regular(y, f0):
-    """1 - correlation of each stretch with itself one period on, best lag near the pitch: 0 perfectly regular"""
-    out = []
-    for t in T:
-        i = int((t + .002) * SR); p = SR / f0; n = int(max(2.5 * p, 500)); a = y[i:i + n]; best = 1
-        for l in range(int(p * .94), int(p * 1.06) + 2):
-            b = y[i + l:i + l + n]
-            if len(b) < n: return None
-            best = min(best, 1 - a @ b / np.sqrt((a @ a) * (b @ b) + 1e-12))
-        out.append(best)
-    return out
-def note(x, t0, f0):
-    i0 = int(t0 * SR); P = []
-    for t in list(T) + [.05, .07]:
-        i = i0 + int(t * SR); y = x[max(0, i):i + 1100]
-        if len(y) < 1100: return None
-        p = abs(np.fft.rfft(y * w, 4096)) ** 2; P.append([p[(F >= a) & (F < b)].sum() for a, b in B])
-    P = np.array(P); ref = P[-2:].sum() / 2; return 10 * np.log10(P[:-2] / ref + 1e-9)
-def found(m, lo, hi):
-    q, ap = many.track(m); N = many.notes(q, ap); out = []
-    for k, (a, b, p) in enumerate(N):
-        if not (lo <= p < hi and 9 <= b - a <= 30 and k): continue
-        # begin: where the level rises fastest around the first frame of the new pitch
-        e = np.convolve(m[max(0, a * 441 - 2200):a * 441 + 2200] ** 2, np.ones(330) / 330, "same")[::44]; j = int(np.argmin(e[10:75])) + 10
-        out.append(((max(0, a * 441 - 2200) + j * 44) / SR, data.hz(p)))
-    return out
-def study(x, lo, hi):
-    m = x if x.ndim == 1 else x[:, 0]; ns = found(m, lo, hi); L = [note(m, t, f) for t, f in ns]; R = [regular(m[int(t * SR):int(t * SR) + 9000], f) for t, f in ns]
-    L = [v for v in L if v is not None]; R = [v for v in R if v]; return len(L), np.median(L, 0) if L else None, np.median(R, 0) if R else None
+import sys, json, subprocess, tempfile, os, glob, numpy as np
+from concurrent.futures import ProcessPoolExecutor
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from scipy.signal import butter, sosfiltfilt; SR = 44100; LONG = 45.
+def level(e, w): return 10 * np.log10(np.convolve(e, np.hanning(w) / np.hanning(w).sum(), "same")[::44] + 1e-14)
+def every(a):
+    x, notes, tune = a; out = []; t = np.arange(len(x)) / SR; hi = level(sosfiltfilt(butter(4, 3000, "high", fs=SR, output="sos"), x) ** 2, 440); al = level(sosfiltfilt(butter(2, 150, "high", fs=SR, output="sos"), x) ** 2, 660)
+    for s, e, k, alone, gap, step in notes:
+        if not alone or e - s < .3: continue
+        i, j = int((s - .15) * SR), int((s + .33) * SR); y = x[max(0, i):j]; 
+        if i < 0 or j > len(x): continue
+        f0 = tune * 2 ** ((k - 69) / 12); own = 0.
+        for h in (1, 2, 3, 4):
+            z = np.convolve(y * np.exp(-2j * np.pi * h * f0 * np.arange(len(y)) / SR), np.hanning(1100) / 550, "same"); own = own + abs(z) ** 2
+        L = 10 * np.log10(own[::44] + 1e-14); body = np.median(L[300:450]); at = np.arange(len(L)); c = np.flatnonzero((L[80:300] > body - 14) & (np.arange(80, 300) > 80))
+        if not len(c): continue
+        o = 80 + c[0]; b = int(i / 44) + o; hb = np.median(hi[int(i / 44) + 300:int(i / 44) + 450]); before = np.median(al[max(0, b - 130):b - 50]) if b > 140 else np.nan; after = np.median(al[b + 90:b + 200])
+        if o == 80: continue
+        out.append([gap, step, k] + [L[min(o + d, len(L) - 1)] - body for d in (10, 20, 40, 80)] + [hi[b + d] - hb for d in (10, 20, 40, 80)] + [al[max(0, b - 50):b + 50].min() - min(before, after)])
+    return np.array(out).reshape(-1, 12)
 def show(name, r):
-    n, L, R = r
-    if n < 5: print(f"{name:22s} n={n}"); return
-    print(f"{name:22s} n={n:3d} " + " | ".join(" ".join(f"{v:4.0f}" for v in L[:, b]) for b in range(4)) + " | " + " ".join(f"{v:.2f}" for v in R))
+    for w, z in (("after a rest", r[:, 0] > .09), ("straight on", (r[:, 0] <= .09) & (r[:, 1] != 0))):
+        m = np.nanmedian(r[z][:, 3:], 0) if z.sum() > 3 else np.full(9, np.nan); q = np.nanpercentile(r[z][:, 11], (25, 75)) if z.sum() > 3 else (np.nan,) * 2
+        print("%-40s %-12s %3d | tone %5.1f %5.1f %5.1f %5.1f | above 3 kHz %5.1f %5.1f %5.1f %5.1f | dip %5.1f (%.0f to %.0f)" % (name, w, z.sum(), *m, *q))
+if __name__ == "__main__":
+    vib, audio, wasm, *V = sys.argv[1:]; R, score, at = [], [], 0.
+    for name in ("john-garner_bwv1002_mov1", "john-garner_bwv1002_mov2", "john-garner_bwv1002_mov5", "minji-kim_bwv1003_mov1", "minji-kim_bwv1003_mov2", "minji-kim_bwv1003_mov3", "kinga-augustyn_bwv1005_mov2"):
+        f = glob.glob(f"{audio}/*/{name}.*")[0]; d = np.load(f"{vib}/{name}.npz", allow_pickle=True); s, e, k = d["start"], d["start"] + d["real"], d["notes"][:, 2]; o = np.argsort(s); s, e, k, al = s[o], e[o], k[o], d["alone"][o]
+        z = (s > 5) & (s < 5 + LONG); s, e, k, al = s[z], e[z], k[z], al[z]; gap = np.r_[9, s[1:] - np.maximum.accumulate(e)[:-1]]; step = np.r_[1, np.diff(k)]
+        n = np.c_[s - 4.5, e - 4.5, k, al, gap, step].astype(float); x = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-ss", "4.5", "-t", str(LONG + 3), "-i", f, "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"], capture_output=True, check=True).stdout, np.float32).astype(float)
+        R.append((x, n, 440 * 2 ** (float(d["tune"]) / 1200)))
+    d = tempfile.mkdtemp()
+    with ProcessPoolExecutor(8) as ex:
+        A = list(ex.map(every, R)); show("John Garner", np.concatenate(A[:3])); show("Minji Kim", np.concatenate(A[3:6])); show("Kinga Augustyn", A[6]); show("all three", np.concatenate(A)); P = []
+        for i, (_, n, _) in enumerate(R): json.dump([[float(a), float(b), int(c)] for a, b, c in n[:, :3]], open(d + "/n%d" % i, "w"))
+        from concurrent.futures import ThreadPoolExecutor
+        def play(a): v, i = a; p, _, lab = V[v].partition("|"); o = d + "/%d_%d" % a; subprocess.run(["node", "fit/rosin.mjs", d + "/n%d" % i, o, wasm, json.dumps({"16": .5, **{z.split("=")[0]: float(z.split("=")[1]) for z in p.split(",") if z}}), lab], check=True); return np.fromfile(o, np.float32).astype(float), R[i][1], 440.
+        with ThreadPoolExecutor(8) as th: X = list(th.map(play, [(v, i) for v in range(len(V)) for i in range(len(R))]))
+        Q = list(ex.map(every, X))
+        for v in range(len(V)): show(V[v], np.concatenate(Q[v * len(R):(v + 1) * len(R)]))

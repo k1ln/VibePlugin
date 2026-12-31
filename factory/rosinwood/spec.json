@@ -43,6 +43,10 @@
     { "name": "Finger slides", "index": 32, "min": 0, "max": 1, "default": 0 },
     { "name": "Stage echoes", "index": 33, "min": 0, "max": 1, "default": 0.5 },
     { "name": "Shared bridge", "index": 34, "min": 0, "max": 1, "default": 0.5 },
-    { "name": "Second direction", "index": 35, "min": 0, "max": 1, "default": 0.5 }
+    { "name": "Second direction", "index": 35, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Bow catch", "index": 36, "min": 0, "max": 1, "default": 0 },
+    { "name": "Rosin", "index": 37, "min": 0, "max": 1, "default": 0 },
+    { "name": "Strokes", "index": 38, "min": 0, "max": 1, "default": 1 },
+    { "name": "Presence", "index": 39, "min": 0, "max": 1, "default": 0.6 }
   ]
 }

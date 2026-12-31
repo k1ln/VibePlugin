@@ -159,6 +159,12 @@ export function instrumentFor(part, file, instruments) {
   return Math.max(0, find(word));
 }
 
+// several files at once: read as one score, with the bars of the one that has most of them. Gives every part as it is played.
+export function perform(files, touch, soloist) {
+  const parts = files.flatMap((m) => m.parts), bars = files.reduce((b, m) => (m.bars.length > b.length ? m.bars : b), []);
+  return new Map(humanize(parts, bars, touch, undefined, soloist).map((part, i) => [parts[i], part]));
+}
+
 // ---- the panel above the plugin -----------------------------------------
 // For a plugin with `instruments` the note id carries the key, the part and its instrument:
 // key | part << 7 | (instrument + 1) << 11. Other plugins get the key number as the id.
@@ -167,19 +173,17 @@ export async function setupMidiPanel({ pluginId, instruments, start, send, setSt
   bar.hidden = false;
   let loaded = [];     // { file, url, part, muted, instrument }
   let playing = false, position = 0, duration = 0, seeking = false, full = null;
+  const FREE = 0.5;    // the slider's end: as freely as the soloists play whose recordings it learnt from. Twice that is chaos
   let touch = 0, played = [];   // the human touch 0..1, and every row's part as it is played with it
 
   // the network that plays like a soloist is fetched when it is first needed; without it the rules in human.js do the work
   let soloist = null, asked = null;
   const teach = () => (touch > 0 ? asked ||= Soloist.load().then((s) => { soloist = s; }, () => { asked = null; }) : Promise.resolve());
 
-  // every file is one performance: its parts bend time together
+  // all that is loaded is one performance: its parts bend time together, also when each has a file of its own
   function rehearse() {
-    played = [];
-    for (const midi of new Set(loaded.map((row) => row.midi))) {
-      const parts = humanize(midi.parts, midi.bars, touch, undefined, soloist);
-      loaded.forEach((row, p) => { if (row.midi === midi) played[p] = parts[midi.parts.indexOf(row.part)]; });
-    }
+    const parts = perform([...new Set(loaded.map((row) => row.midi))], touch, soloist);
+    played = loaded.map((row) => parts.get(row.part));
     duration = played.reduce((m, part) => part.notes.reduce((x, n) => Math.max(x, n.off), m), 0);
     position = Math.min(position, duration);
   }
@@ -294,8 +298,8 @@ export async function setupMidiPanel({ pluginId, instruments, start, send, setSt
     full = example.full;
     touch = clamp(example.human || 0);
     settings(example.params);
-    $("midiHuman").value = Math.round(touch * 100);
-    $("midiHumanValue").textContent = Math.round(touch * 100) + " %";
+    $("midiHuman").value = Math.round(touch / FREE * 100);
+    $("midiHumanValue").textContent = $("midiHuman").value + " %";
     await teach();
     if (full) { $("midiGet").href = "midi/" + full; $("midiGet").setAttribute("download", full); }
     render();
@@ -362,7 +366,7 @@ export async function setupMidiPanel({ pluginId, instruments, start, send, setSt
   $("midiClear").addEventListener("click", () => { stop(true); loaded = []; full = null; select.selectedIndex = 0; credit(null); render(); });
   $("midiHuman").addEventListener("input", () => { $("midiHumanValue").textContent = $("midiHuman").value + " %"; });
   $("midiHuman").addEventListener("change", async () => {
-    const wanted = $("midiHuman").value; touch = clamp(wanted / 100);
+    const wanted = $("midiHuman").value; touch = clamp(wanted / 100) * FREE;
     await teach();
     if ($("midiHuman").value !== wanted) return;      // moved again meanwhile
     const was = duration ? position / duration : 0;

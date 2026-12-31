@@ -14,8 +14,8 @@
     { "name": "Section", "index": 0, "min": 0, "max": 10, "default": 0 },
     { "name": "Style", "index": 1, "min": 0, "max": 16, "default": 0 },
     { "name": "Players", "index": 2, "min": 0, "max": 1, "default": 1 },
-    { "name": "Looseness", "index": 3, "min": 0, "max": 1, "default": 0.5 },
-    { "name": "Tuning spread", "index": 4, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Looseness", "index": 3, "min": 0, "max": 1, "default": 1 },
+    { "name": "Tuning spread", "index": 4, "min": 0, "max": 1, "default": 1 },
     { "name": "Vibrato depth", "index": 5, "min": 0, "max": 2, "default": 1 },
     { "name": "Vibrato speed", "index": 6, "min": 0.5, "max": 1.5, "default": 1 },
     { "name": "Bow start", "index": 7, "min": 0, "max": 1, "default": 0.5 },
@@ -68,6 +68,12 @@
     { "name": "Finger slides", "index": 54, "min": 0, "max": 1, "default": 0 },
     { "name": "Stage echoes", "index": 55, "min": 0, "max": 1, "default": 0.5 },
     { "name": "Shared bridge", "index": 56, "min": 0, "max": 1, "default": 0.5 },
-    { "name": "Second direction", "index": 57, "min": 0, "max": 1, "default": 0.5 }
+    { "name": "Second direction", "index": 57, "min": 0, "max": 1, "default": 0.5 },
+    { "name": "Bow catch", "index": 58, "min": 0, "max": 1, "default": 0 },
+    { "name": "Rosin", "index": 59, "min": 0, "max": 1, "default": 0 },
+    { "name": "Radiation", "index": 60, "min": 0, "max": 1, "default": 0.6 },
+    { "name": "Strokes", "index": 61, "min": 0, "max": 1, "default": 1 },
+    { "name": "Presence", "index": 62, "min": 0, "max": 1, "default": 0.6 },
+    { "name": "Low string bow", "index": 63, "min": 0, "max": 1, "default": 1 }
   ]
 }

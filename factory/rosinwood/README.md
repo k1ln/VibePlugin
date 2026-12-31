@@ -284,3 +284,25 @@ At 0 the sound is bit for bit what it was without them. They stand at 50 %, mean
   above 0, and is heard when two or more strings sound (chords, or a string still ringing). Single players only.
 - **Second direction.** A bowed string also swings towards and away from the bow, 3 cents apart. Single players only. Letting that motion press on the
   bow as well made loud notes from G3 to B flat 3 rough, so it does not.
+
+### High notes, bow and rosin (2026-12-31)
+
+- **High notes.** The cure for squeaks had taken too much from the 2nd overtone (−8 dB against the note, the real soloist of the Summer +1). `TOP` now follows the note:
+  from about B flat 5 the 2nd overtone is kept full and only what lies above the 3rd is softened. The fixed notches in `LONE` stay, or F sharp 5 and G5 whistle.
+- **Rosin** (knob, off). Each time the string breaks loose from the hair the next hold is a little stronger or weaker (`ROSIN`). At first it was four times as strong and on by default, because
+  violinists alone in Bach have far more sound between the overtones (`fit/rosin.py`). That was wrong: much of it is their room and other notes ringing on, and the plugin "scratched like crazy".
+  Judge it by ear, and by `fit/scratch.py`: held notes should stay near -25 dB, the worst moments near -16.
+- **Strokes** (knob, 100 %). Quick notes were all alike: the arc of a stroke left notes of a tenth of a second alone. Now each has its own crest, early or late, gives way before the next one, and up-bows differ a little from down-bows. `fit/fast_solo.py` lets the plugin play the same notes as five violinists playing fast Bach alone (none of them used for tuning Strokes): how the colour of a repeated note strays, overtone 4: real 4.9 dB, without 3.5, with 4.4; how its shape strays: 3.1, 2.4, 2.9.
+- **Presence** (knob, 60 %). A broad lift from 2 kHz up of what the wood radiates. In fast notes three modern recordings have -3.3 dB at 2-5 kHz against the range below, the violin had -10.6; with Presence and Radiation at 60 % it has -5.7.
+- **Low string bow** (knob, 100 %; Rosewood Strings only). The thick strings - C and G of violas and cellos, all four of the basses - are bowed with the rosin of van Walstijn and
+  others 2026 (friction set by the temperature of the contact, with a little give before it slips; their set for fig. 13) and with a bow that lightens as the note gets louder. A bass's low E
+  found its tone after 0.89 s (half of 50 starts), now after 0.26 s; starts slower than half a second went from 40 to 2. In the Summer the basses play notes of 0.09 s. A light bow in a soft
+  note does not speak at all (viola, cello: 10 to 25 dB too soft), so there it is about twice as heavy. The thin strings and the violins gained nothing and keep their old friction.
+  Woodhouse and Galluzzo's law (2025) helped too, but less. At 0 the bowing is the old one.
+- **Section balance.** Against a real orchestra in the Summer the whole was 5 dB short at 125 Hz: the cello section is 6 dB louder than before and the basses 8 dB, of which 2 dB make up for the lighter bow.
+- **Radiation** (knob, 60 %, only Rosewood Strings). The solo's wood sends every overtone another way. At 100 % single notes had overtones that stuck out (brightness strays by 6.0 dB from note to note, real 4.3, at 60 % 4.6).
+- **Bow catch** (knob, off). How heavily the bow lands. On the short string of a high note that is a scratch: at 50 %, with Variation at 100 %, quick notes from C sharp 6 were 5 dB rougher.
+- **High notes scratch** (`fit/highscratch.py`: every key alone, no vibrato, above 3 kHz). High notes that follow straight on start nearly clean, and the bow grips them more evenly (`WEAVE`).
+- **Variation** and **Bow arm** stay at 50 %: at 100 % the loudness ran 16 dB up and down where every note had the same force (`fit/even.py`; now 11.5). Notes differ more in pitch than before (`LIFE`).
+- **Bow start** stays at 50 %: `fit/starts.py` shows nothing gained by a quicker one, and `tests/playing.mjs` fails.
+- **Orchestra.** Looseness and Tuning spread at 100 % (the players were so exactly together that single overtones stood out like a synthesizer's), and `BLAZE`: 4.5 dB more above 3 kHz.

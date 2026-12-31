@@ -1,8 +1,8 @@
 // ---- the plugin: controls, keys, strings, room --------------------------------
-const NUM_PARAMS: i32 = 36;
+const NUM_PARAMS: i32 = 40;
 const P_STYLE = 0, P_RES = 1, P_PRESS = 2, P_POS = 3, P_SPEED = 4, P_NOISE = 5, P_START = 6, P_RELEASE = 7;
 const P_VDEPTH = 8, P_VRATE = 9, P_BRIGHT = 10, P_SIZE = 11, P_HALL = 12, P_MODE = 13, P_LEVEL = 14, P_DYN = 15, P_BITE = 16, P_WIDTH = 17;
-const P_LATER = 18, P_VARY = 19, P_BODY = 20, P_LENGTH = 21, P_DAMP = 22, P_GRAIN = 23, P_RING = 24, P_SWING = 25, P_WARM = 26, P_FROM = 27, P_OFTEN = 28, P_ANSWER = 29, P_WIDE = 30, P_ARM = 31, P_SLIDE = 32, P_STAGE = 33, P_BOND = 34, P_PLANE = 35;
+const P_LATER = 18, P_VARY = 19, P_BODY = 20, P_LENGTH = 21, P_DAMP = 22, P_GRAIN = 23, P_RING = 24, P_SWING = 25, P_WARM = 26, P_FROM = 27, P_OFTEN = 28, P_ANSWER = 29, P_WIDE = 30, P_ARM = 31, P_SLIDE = 32, P_STAGE = 33, P_BOND = 34, P_PLANE = 35, P_CATCH = 36, P_ROSIN = 37, P_STROKE = 38, P_SHINE = 39;
 const echo = new Echoes();
 
 const inBuf: StaticArray<f32> = new StaticArray<f32>(MAX_FRAMES * 2);
@@ -93,7 +93,7 @@ function loadBody(b: i32): void {
 }
 
 // single notes the wood makes much louder or softer than their neighbours, taken back to within 1.5 dB of them (fit/chairs.py)
-const VIOLIN_EVEN: StaticArray<f64> = [7.5, 0.3, -6.2, -3.6, 0.0, 1.2, -2.3, 4.8, 1.0, 1.3, -0.7, 0.0, -0.2, -2.8, -7.6, -5.6, -0.2, 4.7, 2.2, 3.2, -2.2, 7.3, 0.8, -4.7, 2.3, -4.0, -2.8, -5.4, -2.4, 0.8, -8.1, -0.4, -3.0, -0.0, 0.9, -1.5, 1.9, -3.1, 1.7, -3.8, -0.7, -0.7, -3.3, 6.3, 0.1, 1.7, 0.0, 0.0, 0.0, 0.0];
+const VIOLIN_EVEN: StaticArray<f64> = [7.2, 2.1, -6.1, -2.9, 0.0, 0.8, -3.6, 5.6, -1.7, 1.2, 2.9, -2.1, -1.2, -1.5, -5.3, -4.2, -0.2, 4.7, 3.3, 2.7, -1.4, 7.3, 0.8, -1.9, 6.5, -3.0, -1.1, -5.8, -1.4, -0.1, -5.7, -1.7, -3.2, -4.2, -1.7, -0.0, 1.9, -3.1, 2.7, -0.0, 1.9, 0.2, -3.4, 3.9, 3.0, 0.7, 0.0, 0.0, 0.0, 0.0];
 export function init(rate: f32, maxFrames: i32, channels: i32): void {
   sr = <f64>rate;
   over = sr < 70000.0 ? 2 : 1;
@@ -126,7 +126,7 @@ export function init(rate: f32, maxFrames: i32, channels: i32): void {
   smear[0].set(0.0047); smear[1].set(0.0113);
   keys = 0; waitTill = -1.0; slideTime = 0.014; keyStyle = -1; styleParam = -1; dry = false; expression = 1.0; volume = 1.0; dynCtl = -1.0; dynKnob = -1.0; wheel = -1.0; bend = 0.0; outGain = 1.0;
   labDepth = -1.0; labDelay = -1.0; labRecorded = false;
-  seed = 0x2545f491; fraySeed = 0x1b873593; armSeed = 0x7f4a7c15; arm.reset(); echo.clear(); echo.place(-0.7, 0.0, 1.0);
+  seed = 0x2545f491; fraySeed = 0x1b873593; crumbs = 0x9E3779B9; armSeed = 0x7f4a7c15; arm.reset(); echo.clear(); echo.place(-0.7, 0.0, 1.0);
   controls();
   dynKnob = -1.0; // a restored session writes its knobs after this: that is not a hand on the knob
   styleParam = -1;
@@ -147,7 +147,7 @@ function controls(): void {
   uLater = <f64>params[P_LATER];
   uVary = 2.0 * <f64>params[P_VARY]; uFrom = <f64>params[P_FROM]; uOften = <f64>params[P_OFTEN];
   uAnswer = <f64>params[P_ANSWER]; uWide = <f64>params[P_WIDE];
-  uArm = <f64>params[P_ARM]; uSlide = <f64>params[P_SLIDE]; uStage = <f64>params[P_STAGE]; uBond = <f64>params[P_BOND]; uPlane = <f64>params[P_PLANE]; bridge(0, 1.0, 55.0, 0.328);
+  uShine = labRecorded ? 0.0 : <f64>params[P_SHINE]; uStroke = labRecorded ? 0.0 : <f64>params[P_STROKE]; uArm = <f64>params[P_ARM]; uSlide = <f64>params[P_SLIDE]; uStage = <f64>params[P_STAGE]; uBond = <f64>params[P_BOND]; uPlane = <f64>params[P_PLANE]; uCatch = labRecorded ? 0.0 : <f64>params[P_CATCH]; uRosin = labRecorded ? 0.0 : <f64>params[P_ROSIN]; bridge(0, 1.0, 55.0, 0.328);
   uRelease = Math.pow(6.0, <f64>params[P_RELEASE] - 0.5);
   uVibDepth = wheel >= 0.0 ? wheel * 2.0 : <f64>params[P_VDEPTH];
   const knob = <f64>params[P_DYN];
@@ -339,6 +339,7 @@ export function process(numFrames: i32): void {
       if (twoSided) woodR.run(side, numFrames, direct, grain); else memory.copy(changetype<usize>(side), changetype<usize>(mono), <usize>numFrames << 3);
     }
     resonance.run(mono, side, numFrames, RES[1] * uRes, twoSided);
+    if (curBody == 0) { shine[0].run(mono, numFrames); shine[1].run(side, numFrames); }
     // only the violin recorded in stereo: as wide as its recordings
     if (twoSided) {
       for (let i = 0; i < numFrames; i++) unchecked(apart[i] = 0.5 * (mono[i] + side[i]));
