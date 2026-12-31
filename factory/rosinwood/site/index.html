@@ -19,13 +19,14 @@ main,header,footer{max-width:1060px;margin:0 auto;padding:0 24px}
 a{color:var(--pale);text-underline-offset:3px}
 a:focus-visible,audio:focus-visible{outline:2px solid var(--pale);outline-offset:3px}
 h1,h2{font-family:"RW Script",cursive;font-weight:400;margin:0;background:var(--leaf);-webkit-background-clip:text;background-clip:text;color:transparent}
-h1{font-size:clamp(76px,15vw,168px);line-height:1.12;padding:0 .12em .06em 0}
+h1{font-size:clamp(76px,12.5vw,168px);line-height:1.12;padding:0 .12em .06em 0}
 h2{font-size:clamp(40px,6vw,58px);line-height:1.3;padding-right:.2em;border-bottom:1px solid var(--hair);margin-bottom:26px}
 h3{font-size:23px;margin:0 0 6px;color:var(--pale)}
 p{margin:0 0 14px;max-width:62ch}
 header{padding-top:56px;padding-bottom:64px;display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,300px);gap:24px;align-items:center}
 header img{width:100%;height:auto}
 .lead{font-size:clamp(21px,2.6vw,26px);line-height:1.42;color:var(--pale);max-width:34ch;text-wrap:balance}
+.version{margin:0 0 16px;font-size:19px;font-variant-numeric:lining-nums}.version a{color:var(--silver)}
 .go{display:flex;flex-wrap:wrap;gap:14px;margin-top:26px}
 .go a{padding:11px 22px;border:1px solid var(--silver);text-decoration:none;background:var(--night)}
 .go a:first-child{background:linear-gradient(174deg,#f7f8fa,#b9c0cb 60%,#8f97a3);color:#16090b}
@@ -56,6 +57,7 @@ footer{border-top:1px solid var(--hair);padding-top:26px;padding-bottom:60px;fon
 <body>
 <header>
 <div><h1>Rosewood</h1>
+<p class="version"><a href="https://github.com/k1ln/Rosewood/releases/latest">Version 1.1.0</a></p>
 <p class="lead">A violin and a string orchestra, computed in real time from string, bow and wood. No samples.</p>
 <div class="go"><a href="#downloads">Download free</a><a href="https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-strings" data-play="strings">Play Rosewood Strings</a><a href="https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-violin" data-play="violin">Play Rosewood Violin</a></div></div>
 <img class="roses" src="roses.svg" alt="">
