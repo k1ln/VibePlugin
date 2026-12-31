@@ -30,7 +30,7 @@ Needs Node 20 or newer; the measuring tools also need Python with numpy and scip
     npm run build     # -> docs/gallery/data/rosewood-violin.vstai and rosewood-strings.vstai
     npm test
 
-A `.vstai` file opens in [VibePlugin](https://github.com/k1ln/VibePlugin), which also exports it as a plugin of its own.
+A `.vstai` file opens in [VibePlugin](https://github.com/k1ln/VibePlugin), which also exports it as a plugin of its own. The VST3, AU, CLAP, LV2 and app downloads are built with [Klanghafen](https://github.com/k1ln/Klanghafen).
 How the model works, what it was measured against and where it still falls short: [factory/rosewood/README.md](factory/rosewood/README.md).
 
 ## Where it lives
