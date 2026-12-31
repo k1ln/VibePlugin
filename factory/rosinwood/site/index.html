@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rosewood: a violin and a string orchestra, computed</title>
+<meta name="description" content="Rosewood Violin and Rosewood Strings: free instrument plugins that compute strings, bow and wood in real time. No samples. For macOS, Windows and Linux.">
+<meta property="og:title" content="Rosewood"><meta property="og:description" content="A violin and a string orchestra, computed in real time. No samples."><meta property="og:image" content="https://k1ln.github.io/Rosewood/panel-strings.jpg">
+<style>
+@font-face{font-family:"RW Script";src:url(rw-script.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"RW Text";src:url(rw-text.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{color-scheme:dark;--silver:#cfd4dc;--pale:#e9ecf1;--dim:#b4bac5;--hair:rgba(214,220,230,.28);--night:rgba(9,3,4,.72);
+--leaf:linear-gradient(174deg,#fff 10%,#c5cbd5 34%,#7d8490 52%,#fbfcfd 66%,#9aa2ae 92%)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;background:#140709}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:#140709 url(wood.webp) center/cover}
+body{margin:0;color:var(--silver);font:600 19px/1.55 "RW Text",Georgia,serif}
+main,header,footer{max-width:1060px;margin:0 auto;padding:0 24px}
+a{color:var(--pale);text-underline-offset:3px}
+a:focus-visible,audio:focus-visible{outline:2px solid var(--pale);outline-offset:3px}
+h1,h2{font-family:"RW Script",cursive;font-weight:400;margin:0;background:var(--leaf);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{font-size:clamp(76px,15vw,168px);line-height:1.12;padding:0 .12em .06em 0}
+h2{font-size:clamp(40px,6vw,58px);line-height:1.3;padding-right:.2em;border-bottom:1px solid var(--hair);margin-bottom:26px}
+h3{font-size:23px;margin:0 0 6px;color:var(--pale)}
+p{margin:0 0 14px;max-width:62ch}
+header{padding-top:56px;padding-bottom:64px;display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,300px);gap:24px;align-items:center}
+header img{width:100%;height:auto}
+.lead{font-size:clamp(21px,2.6vw,26px);line-height:1.42;color:var(--pale);max-width:34ch;text-wrap:balance}
+.go{display:flex;flex-wrap:wrap;gap:14px;margin-top:26px}
+.go a{padding:11px 22px;border:1px solid var(--silver);text-decoration:none;background:var(--night)}
+.go a:first-child{background:linear-gradient(174deg,#f7f8fa,#b9c0cb 60%,#8f97a3);color:#16090b}
+.go a:hover{border-color:#fff;filter:brightness(1.12)}
+section{padding:34px 0 46px}
+.pieces{list-style:none;margin:0;padding:0;background:var(--night);border:1px solid var(--hair)}
+.pieces li{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,420px);gap:20px;align-items:center;padding:18px 22px}
+.pieces li+li{border-top:1px solid var(--hair)}
+.pieces p{margin:0;color:var(--dim);font-size:17px}
+audio{width:100%;height:40px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+.two img{width:100%;height:auto;display:block;border:1px solid var(--hair);margin-bottom:16px}
+.wide{overflow-x:auto;background:var(--night);border:1px solid var(--hair);margin-bottom:26px}
+table{border-collapse:collapse;width:100%;min-width:560px}
+caption{text-align:left;padding:16px 22px 6px;font-size:23px;color:var(--pale)}
+th,td{text-align:left;padding:11px 22px;font-weight:600}
+tr+tr th,tr+tr td{border-top:1px solid var(--hair)}
+th{color:var(--dim)}
+code{font:16px ui-monospace,Menlo,Consolas,monospace;color:var(--pale);overflow-wrap:anywhere}
+dl{margin:0 0 18px;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 22px}dt{color:var(--dim)}dd{margin:0}
+footer{border-top:1px solid var(--hair);padding-top:26px;padding-bottom:60px;font-size:16px;color:var(--dim)}
+@media(max-width:760px){table{min-width:0;font-size:16px}th,td{padding:11px 6px}th:first-child,caption{padding-left:12px}header{grid-template-columns:1fr;padding-top:34px}header img{max-width:190px}.two,.pieces li{grid-template-columns:1fr}dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:10px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+<div><h1>Rosewood</h1>
+<p class="lead">A violin and a string orchestra, computed in real time from string, bow and wood. No samples.</p>
+<div class="go"><a href="#downloads">Download free</a><a href="https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-strings">Play in the browser</a></div></div>
+<img class="roses" src="roses.svg" alt="">
+</header>
+<main>
+<section id="listen"><h2>Listen</h2>
+<ul class="pieces">
+<li><div><h3>Vivaldi, Summer: Presto</h3><p>Solo violin and orchestra</p></div><audio controls preload="none" src="audio/summer-presto.mp3" aria-label="Vivaldi, Summer: Presto"></audio></li>
+<li><div><h3>Tartini, Devil's Trill Sonata</h3><p>Excerpt, three violins and cello</p></div><audio controls preload="none" src="audio/devils-trill.mp3" aria-label="Tartini, Devil's Trill Sonata, excerpt"></audio></li>
+<li><div><h3>Bach, Air</h3><p>Three violins and cello</p></div><audio controls preload="none" src="audio/air.mp3" aria-label="Bach, Air"></audio></li>
+<li><div><h3>The Boatman</h3><p>Traditional, violin and strings</p></div><audio controls preload="none" src="audio/the-boatman.mp3" aria-label="The Boatman"></audio></li>
+</ul></section>
+<section id="instruments"><h2>Two instruments</h2>
+<div class="two">
+<article><img src="panel-violin.jpg" width="1280" height="860" alt="The panel of Rosewood Violin: playing styles, four strings, and silver knobs for bow, hand, wood and hall"><h3>Rosewood Violin</h3><p>One violin with 17 ways of playing, from sustained and tremolo to pizzicato and harmonics. Swell from very soft to very loud on a held note.</p></article>
+<article><img src="panel-strings.jpg" width="1280" height="860" alt="The panel of Rosewood Strings: the seats of the orchestra, playing styles, and silver knobs"><h3>Rosewood Strings</h3><p>A solo violin, two violin sections, violas, cellos and basses: 27 players, each with a hand and a sense of time of their own. Single chairs play chamber music.</p></article>
+</div>
+<p style="margin-top:24px">Every string is a set of vibrating modes, and a bow sticks and slips on it as a real one does. <a href="https://github.com/k1ln/Rosewood/blob/main/factory/rosewood/README.md">How the model works, and where it still falls short</a></p>
+</section>
+<section id="downloads"><h2>Downloads</h2>
+<p>Both plugins are free and open source. For most music programs, take VST3. Logic needs the Audio Unit. The app plays without any music program.</p>
+<div class="wide"><table><caption>Rosewood Strings</caption>
+<tr><th scope="row">macOS</th><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-macos-vst3.zip">VST3</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-macos-au.zip">Audio Unit</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-macos-clap.zip">CLAP</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-macos-lv2.zip">LV2</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-macos-app.zip">App</a></td></tr>
+<tr><th scope="row">Windows</th><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-windows-vst3.zip">VST3</a></td><td></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-windows-clap.zip">CLAP</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-windows-lv2.zip">LV2</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-windows-app.zip">App</a></td></tr>
+<tr><th scope="row">Linux</th><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-linux-vst3.zip">VST3</a></td><td></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-linux-clap.zip">CLAP</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-linux-lv2.zip">LV2</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-strings-linux-app.zip">App</a></td></tr>
+</table></div>
+<div class="wide"><table><caption>Rosewood Violin</caption>
+<tr><th scope="row">macOS</th><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-violin-macos-vst3.zip">VST3</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-violin-macos-au.zip">Audio Unit</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-violin-macos-clap.zip">CLAP</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-violin-macos-lv2.zip">LV2</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-violin-macos-app.zip">App</a></td></tr>
+<tr><th scope="row">Windows</th><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-violin-windows-vst3.zip">VST3</a></td><td></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-violin-windows-clap.zip">CLAP</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-violin-windows-lv2.zip">LV2</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-violin-windows-app.zip">App</a></td></tr>
+<tr><th scope="row">Linux</th><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-violin-linux-vst3.zip">VST3</a></td><td></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-violin-linux-clap.zip">CLAP</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-violin-linux-lv2.zip">LV2</a></td><td><a href="https://github.com/k1ln/Rosewood/releases/latest/download/rosewood-violin-linux-app.zip">App</a></td></tr>
+</table></div>
+
+<h3>Install</h3>
+<p>Unzip the file, move the plugin into its folder, then rescan plugins in your music program.</p>
+<dl><dt>macOS, VST3</dt><dd><code>~/Library/Audio/Plug-Ins/VST3</code></dd><dt>macOS, Audio Unit</dt><dd><code>~/Library/Audio/Plug-Ins/Components</code></dd><dt>Windows, VST3</dt><dd><code>C:\Program Files\Common Files\VST3</code></dd><dt>Linux, VST3</dt><dd><code>~/.vst3</code></dd></dl>
+<p>The macOS versions are signed and checked by Apple. The Windows versions are not signed, so Windows may warn you when you open the app.</p>
+<p><a href="https://github.com/k1ln/Rosewood/releases">All releases and what changed</a></p>
+</section>
+</main>
+<footer>
+<p>Rosewood is under the MIT licence. <a href="https://github.com/k1ln/Rosewood">Source code</a>. Made with <a href="https://github.com/k1ln/VibePlugin">VibePlugin</a>.</p>
+<p>The scores of Vivaldi and Bach were typeset for the <a href="https://www.mutopiaproject.org">Mutopia Project</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; the recordings of them here are under the same licence.</p>
+</footer>
+</body>
+</html>

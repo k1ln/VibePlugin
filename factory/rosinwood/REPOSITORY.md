@@ -3,7 +3,9 @@
 A violin and a string orchestra computed in real time from physics. No samples are played: each string is a set of vibrating modes, each bow
 sticks and slips on it, and each player has a hand of their own.
 
-**[Play it in the browser](https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-strings)** · [Rosewood Violin](https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-violin) · downloads as CLAP, VST3, LV2, Audio Unit, app and WebCLAP on the same pages
+**[Listen and download](https://k1ln.github.io/Rosewood/)** · [all releases](https://github.com/k1ln/Rosewood/releases) · play in the browser: [Rosewood Strings](https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-strings), [Rosewood Violin](https://k1ln.github.io/VibePlugin/gallery/play.html?id=rosewood-violin)
+
+VST3, Audio Unit, CLAP, LV2 and a stand-alone app, for macOS, Windows and Linux.
 
 | | |
 |---|---|
@@ -12,7 +14,7 @@ sticks and slips on it, and each player has a hand of their own.
 
 ## Pieces
 
-MIDI files for Rosewood Strings in `docs/gallery/midi`, all of them playable on the page above:
+MIDI files for Rosewood Strings in `docs/gallery/midi`, all of them playable in the browser:
 
 - **Vivaldi, Summer**, the whole concerto for solo violin and strings
 - **Tartini, Devil's Trill Sonata**, from the Paris print of 1798, and an older arrangement for three violins and cello
