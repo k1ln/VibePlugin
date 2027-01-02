@@ -19,7 +19,9 @@ const intro = qs.get("intro") === "1";         // homepage: the GUI runs a stage
 // Rosewood is black and silver, and so is everything around it
 const silver = id.startsWith("rosewood-");
 if (silver) document.body.classList.add("silver");
-const INK = silver ? { line: "#e9ecf1", low: "#6d737e", high: "#f7f8fa" } : { line: "#4f8dff", low: "#3a63d6", high: "#9d7bff" };
+const gold = id === "goldmessing"; // and Goldmessing black and gold
+if (gold) document.body.classList.add("gold");
+const INK = gold ? { line: "#f0c662", low: "#8f6318", high: "#fff0bf" } : silver ? { line: "#e9ecf1", low: "#6d737e", high: "#f7f8fa" } : { line: "#4f8dff", low: "#3a63d6", high: "#9d7bff" };
 
 let ctx, node, meta, wasmBytes;
 let inputNode = null;        // current effect input source feeding `node`

@@ -27,6 +27,8 @@ TARGETS = ["clap", "vst3", "lv2", "lv2ui", "lv2ttl", "standalone", "notices"] + 
 
 # Plugins with releases of their own; everything else stays 1.0.0.
 VERSIONS = {"rosewood-violin": "1.1.0", "rosewood-strings": "1.1.0"}
+# Windows that want another size than the importer's.
+WINDOWS = {"goldmessing": [980, 816]}
 
 
 def run(*command, **more):
@@ -47,6 +49,7 @@ def prepare(hafen, plugins):
         m = json.loads(file.read_text(encoding="utf-8"))
         m.update(vendor="VibePlugin", au_manufacturer="Vibp", version=VERSIONS.get(slug, "1.0.0"),
                  id="com.vibeplugin." + re.sub(r"[^a-z0-9]", "", slug.lower()))
+        m["window"] = WINDOWS.get(slug, m["window"])
         m["name"] = m["name"].replace("&", "and")  # build commands do not survive an "&"
         # Two names that differ only in case or spaces would be one file on a Mac or on Windows.
         name, number = m["name"], 2
