@@ -28,7 +28,7 @@ TARGETS = ["clap", "vst3", "lv2", "lv2ui", "lv2ttl", "standalone", "notices"] + 
 # Plugins with releases of their own; everything else stays 1.0.0.
 VERSIONS = {"rosewood-violin": "1.1.0", "rosewood-strings": "1.1.0"}
 # Windows that want another size than the importer's.
-WINDOWS = {"goldmessing": [980, 816]}
+WINDOWS = {"goldmessing": [980, 830]}
 
 
 def run(*command, **more):
